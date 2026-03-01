@@ -1,5 +1,5 @@
-import { useState, useMemo } from 'react';
-import { AlertTriangle, CheckCircle, AlertCircle, Download, FileText, ChevronLeft, ChevronRight, TrendingUp, Flag, Lightbulb, ClipboardList, Loader2, Maximize2, X } from 'lucide-react';
+import { useState } from 'react';
+import { AlertTriangle, CheckCircle, AlertCircle, Download, FileText, ChevronLeft, ChevronRight, TrendingUp, Flag, Lightbulb, ClipboardList, Loader2, Maximize2, X, Shield, FileSearch } from 'lucide-react';
 import { toast } from 'sonner';
 import { BRAND } from '../config/brand';
 import { generateAnnotatedPdf } from '../utils/generateAnnotatedPdf';
@@ -296,58 +296,136 @@ export function ContractReview({ results, filename, contractText, file }: Contra
     );
   }
 
+  // --- Contract-level metrics ---
+  const totalClauses = results.length;
+  const highCount = results.filter(c => c.risk_level?.toLowerCase() === 'high').length;
+  const mediumCount = results.filter(c => ['medium', 'moderate'].includes(c.risk_level?.toLowerCase())).length;
+  const lowCount = results.filter(c => c.risk_level?.toLowerCase() === 'low' || c.risk_level?.toLowerCase() === 'none').length;
+  const withScores = results.filter(c => typeof c.final_risk_score === 'number');
+  const avgRiskScore = withScores.length > 0
+    ? withScores.reduce((sum, c) => sum + c.final_risk_score, 0) / withScores.length
+    : 0;
+
+  const overallRiskLevel = highCount > 0 ? 'High' : mediumCount > 0 ? 'Medium' : 'Low';
+  const overallRiskGaugeColor = highCount > 0 ? '#ef4444' : mediumCount > 0 ? '#f97316' : '#22c55e';
+  const overallRiskScore = Math.round(avgRiskScore * 10); // 0-100
+
   return (
     <div className="flex-1 overflow-hidden bg-gray-50 flex flex-col">
       <style>{modalScrollbarStyle}</style>
-      {/* Header */}
-      <div className="bg-white border-b border-border px-8 py-6 flex justify-between items-center">
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">Contract Review</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {filename || 'Analyzed Document'}
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={handleDownloadOriginal} disabled={!file}>
-            <Download className="w-4 h-4 mr-2" />
-            Original
-          </Button>
-          <Button
-            variant="outline"
-            onClick={handleDownloadAnnotated}
-            disabled={!file || annotating}
-            title="Download original PDF with AI risk highlights as native PDF annotations"
-          >
-            {annotating ? (
-              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            ) : (
-              <Download className="w-4 h-4 mr-2" />
-            )}
-            {annotating ? 'Annotating…' : 'Download Annotated PDF'}
-          </Button>
-          <Button
-            className="bg-blue-600 hover:bg-blue-700 text-white"
-            onClick={handleDownloadModified}
-            disabled={!results || results.length === 0}
-          >
-            <Download className="w-4 h-4 mr-2" />
-            Risk Report
-          </Button>
+
+      {/* ── Unified Header with Inline Metrics ─────────────────── */}
+      <div className="shrink-0 border-b border-gray-200 bg-white">
+        <div className="px-4 py-2 grid items-center" style={{ gridTemplateColumns: '1fr auto 1fr' }}>
+
+          {/* Left — Title */}
+          <div className="min-w-0">
+            <h1 className="text-sm font-bold text-gray-900 leading-tight truncate">Contract Review</h1>
+            <p className="text-[10px] text-gray-400 truncate max-w-[160px]" title={filename}>{filename || 'Analyzed Document'}</p>
+          </div>
+
+          {/* Center — Metric Chips (always centred) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto px-3" style={{ scrollbarWidth: 'none' }}>
+
+            {/* Overall Risk */}
+            <div className="flex items-center gap-1 px-2 py-1 rounded-md shrink-0"
+              style={{ background: `${overallRiskGaugeColor}14`, border: `1px solid ${overallRiskGaugeColor}33` }}>
+              <Shield className="w-3 h-3 shrink-0" style={{ color: overallRiskGaugeColor }} />
+              <span className="text-[10px] text-gray-500 font-medium">Risk Score</span>
+              <span className="text-[11px] font-bold" style={{ color: overallRiskGaugeColor }}>{overallRiskLevel}</span>
+              <span className="text-[10px] text-gray-400 font-medium">{overallRiskScore}/100</span>
+            </div>
+
+            {/* Total Clauses */}
+            <div className="flex items-center gap-1 px-2 py-1 rounded-md shrink-0"
+              style={{ background: '#eff6ff', border: '1px solid #bfdbfe' }}>
+              <FileSearch className="w-3 h-3 text-blue-500 shrink-0" />
+              <span className="text-[11px] font-bold text-blue-700">{totalClauses}</span>
+              <span className="text-[10px] text-blue-400">clauses</span>
+            </div>
+
+            {/* High Risk */}
+            <div className="flex items-center gap-1 px-2 py-1 rounded-md shrink-0"
+              style={{ background: '#fef2f2', border: '1px solid #fecaca' }}>
+              <AlertTriangle className="w-3 h-3 text-red-500 shrink-0" />
+              <span className="text-[11px] font-bold text-red-600">{highCount}</span>
+              <span className="text-[10px] text-red-400">high</span>
+            </div>
+
+            {/* Medium Risk */}
+            <div className="flex items-center gap-1 px-2 py-1 rounded-md shrink-0"
+              style={{ background: '#fff7ed', border: '1px solid #fed7aa' }}>
+              <AlertCircle className="w-3 h-3 text-orange-500 shrink-0" />
+              <span className="text-[11px] font-bold text-orange-600">{mediumCount}</span>
+              <span className="text-[10px] text-orange-400">medium</span>
+            </div>
+
+            {/* Low / Good */}
+            <div className="flex items-center gap-1 px-2 py-1 rounded-md shrink-0"
+              style={{ background: '#f0fdf4', border: '1px solid #bbf7d0' }}>
+              <CheckCircle className="w-3 h-3 text-green-500 shrink-0" />
+              <span className="text-[11px] font-bold text-green-600">{lowCount}</span>
+              <span className="text-[10px] text-green-400">good</span>
+            </div>
+
+            {/* Avg Score */}
+            <div className="flex items-center gap-1 px-2 py-1 rounded-md shrink-0"
+              style={{ background: '#faf5ff', border: '1px solid #e9d5ff' }}>
+              <TrendingUp className="w-3 h-3 text-violet-500 shrink-0" />
+              <span className="text-[11px] font-bold text-violet-700">{avgRiskScore.toFixed(1)}</span>
+              <span className="text-[10px] text-violet-400">/10 avg</span>
+            </div>
+
+
+
+          </div>
+
+          {/* Right — Action Buttons (same chip sizing) */}
+          <div className="flex items-center gap-1.5 justify-end shrink-0">
+            <button
+              onClick={handleDownloadOriginal}
+              disabled={!file}
+              className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-gray-600 shrink-0 disabled:opacity-40 hover:bg-gray-100 transition-colors"
+              style={{ background: '#f9fafb', border: '1px solid #e5e7eb' }}
+            >
+              <Download className="w-3 h-3" />
+              Original
+            </button>
+            <button
+              onClick={handleDownloadAnnotated}
+              disabled={!file || annotating}
+              className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium text-gray-600 shrink-0 disabled:opacity-40 hover:bg-gray-100 transition-colors"
+              style={{ background: '#f9fafb', border: '1px solid #e5e7eb' }}
+              title="Download original PDF with AI risk highlights as native PDF annotations"
+            >
+              {annotating ? (
+                <Loader2 className="w-3 h-3 animate-spin" />
+              ) : (
+                <Download className="w-3 h-3" />
+              )}
+              {annotating ? 'Annotating…' : 'Annotated'}
+            </button>
+            <button
+              onClick={handleDownloadModified}
+              disabled={!results || results.length === 0}
+              className="flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-semibold text-white shrink-0 disabled:opacity-40 hover:opacity-90 transition-opacity"
+              style={{ background: '#2563eb', border: '1px solid #1d4ed8' }}
+            >
+              <Download className="w-3 h-3" />
+              Report
+            </button>
+          </div>
+
         </div>
       </div>
+      {/* ──────────────────────────────────────────────────────── */}
 
       {/* Split View */}
       <div className="flex-1 flex overflow-hidden">
         {/* Left Panel - Document Viewer */}
         <div className="w-1/2 border-r border-border bg-gray-100 overflow-auto flex flex-col relative">
-          <div className="p-4 bg-white border-b flex items-center justify-between sticky top-0 z-10 shrink-0">
-            <div className="flex gap-2 text-sm text-muted-foreground">
-              <Badge className="bg-red-100 text-red-800">High Risk</Badge>
-              <Badge className="bg-orange-100 text-orange-800">Medium Risk</Badge>
-              <Badge className="bg-green-100 text-green-800">Good</Badge>
-            </div>
-
-            {numPages && (
+          {numPages && (
+            <div className="p-3 bg-white border-b flex items-center justify-center sticky top-0 z-10 shrink-0">
               <div className="flex items-center gap-2">
                 <Button
                   variant="outline"
@@ -371,8 +449,8 @@ export function ContractReview({ results, filename, contractText, file }: Contra
                   <ChevronRight className="h-4 w-4" />
                 </Button>
               </div>
-            )}
-          </div>
+            </div>
+          )}
 
           <div className="flex-1 overflow-auto p-4 flex justify-center bg-gray-100 shadow-inner">
             {file && !pdfError ? (
@@ -518,14 +596,16 @@ export function ContractReview({ results, filename, contractText, file }: Contra
                     </div>
 
                     {/* Business Impact */}
-                    <div className="bg-blue-50 border border-blue-100 rounded-lg p-5">
-                      <h4 className="text-sm font-bold text-blue-900 mb-2 flex items-center gap-2">
-                        <TrendingUp className="w-4 h-4" />
-                        Business Impact Translation
-                      </h4>
-                      <p className="text-sm text-blue-800 leading-relaxed font-medium">
-                        {selectedClause?.business_risk_if_ignored || "No significant business impact if executed as is."}
-                      </p>
+                    <div className={`rounded-lg p-4 text-sm border bg-blue-50 border-blue-200`}>
+                      <div className="flex gap-3 items-start">
+                        <div className="mt-0.5 text-blue-600"><TrendingUp className="w-5 h-5" /></div>
+                        <div>
+                          <h4 className="text-sm font-bold text-blue-900 mb-1">Business Impact Translation</h4>
+                          <p className="text-sm text-blue-800 leading-relaxed font-medium">
+                            {selectedClause?.business_risk_if_ignored || "No significant business impact if executed as is."}
+                          </p>
+                        </div>
+                      </div>
                     </div>
 
                     {/* Original Clause Snippet */}

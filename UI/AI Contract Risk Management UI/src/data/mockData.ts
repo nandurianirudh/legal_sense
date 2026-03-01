@@ -1,4 +1,4 @@
-// Mock data for the Contract Risk Management Tool
+﻿// Mock data for the Contract Risk Management Tool
 
 import { Contract, ClauseAnalysis, GoldenClause, RiskBreakdown } from '../types';
 
@@ -136,58 +136,72 @@ export const mockGoldenClauses: GoldenClause[] = [
   {
     id: 'golden-1',
     type: 'Payment Terms',
-    text: 'Payment shall be made within thirty (30) days from the date of invoice submission. Invoices shall be submitted monthly and include detailed descriptions of services rendered. A 2% discount shall apply for payments made within ten (10) days. Late payments shall accrue interest at the rate of 1.5% per month or the maximum rate permitted by law, whichever is less.',
-    explanation: 'This clause balances the needs of both parties by providing reasonable payment terms, incentivizing early payment, and including penalties for late payment.',
+    definition: 'Clause defining pricing structure, fee schedules, rate cards, payment due dates, invoicing triggers, proration methodology, interest on delayed payments, restrictions on unilateral or indefinite withholding of payments, and anything related to billing or financial charges.',
+    example: 'The fees set forth in Schedule A shall be invoiced monthly and paid within thirty (30) days of receipt. Any undisputed amounts not paid when due shall accrue interest at the rate of 1.5% per month until paid in full.',
     category: 'Financial Terms'
   },
   {
     id: 'golden-2',
-    type: 'Limitation of Liability',
-    text: 'Except for breaches of confidentiality, violations of intellectual property rights, gross negligence, or willful misconduct, each party\'s total liability under this agreement shall be limited to the total fees paid by Client in the twelve (12) months preceding the claim. This limitation applies regardless of the form of action, whether in contract, tort, or otherwise.',
-    explanation: 'This clause provides a balanced liability cap while ensuring that serious breaches (confidentiality, IP violations, gross negligence) are not subject to limitations.',
-    category: 'Risk Allocation'
+    type: 'Term and Termination',
+    definition: 'Clause defining contract duration, commencement and end conditions, automatic renewals, termination for cause, termination for convenience with notice, and settlement of obligations upon termination.',
+    example: 'This Agreement shall commence on the Effective Date and continue for one (1) year unless earlier terminated in accordance with this Agreement. Either party may terminate upon thirty (30) days written notice.',
+    category: 'Term and Termination'
   },
   {
     id: 'golden-3',
-    type: 'Termination for Convenience',
-    text: 'Either party may terminate this agreement for convenience upon sixty (60) days prior written notice to the other party. Upon termination, Client shall pay for all services rendered through the effective date of termination. Provider shall provide reasonable transition assistance for up to thirty (30) days following termination.',
-    explanation: 'This clause provides adequate notice period for both parties to manage the transition and requires the provider to assist with knowledge transfer.',
-    category: 'Term and Termination'
+    type: 'Scope of Services',
+    definition: 'Clause detailing services or products offered, deliverables, included and excluded services, party responsibilities for performance, and change control through mutual written agreement.',
+    example: 'Provider shall perform the Services described in Exhibit A and deliver the specified deliverables in accordance with the terms of this Agreement.',
+    category: 'General Provisions'
   },
   {
     id: 'golden-4',
     type: 'Confidentiality',
-    text: 'Each party agrees to maintain in confidence all Confidential Information disclosed by the other party during the term of this agreement and for five (5) years thereafter. Confidential Information shall not include information that: (a) is publicly available, (b) was rightfully known prior to disclosure, (c) is independently developed, or (d) is received from a third party without breach.',
-    explanation: 'This clause establishes clear confidentiality obligations with standard exceptions and a reasonable time period for maintaining confidentiality.',
+    definition: 'Clause defining confidential information, duration of confidentiality obligations, permitted disclosures, legal exceptions, and data handling or return/destruction upon termination.',
+    example: 'Each party shall maintain in confidence all Confidential Information disclosed by the other party and shall not disclose such information except as expressly permitted under this Agreement.',
     category: 'Confidentiality'
   },
   {
     id: 'golden-5',
-    type: 'Mutual Indemnification',
-    text: 'Each party shall indemnify, defend, and hold harmless the other party from and against any third-party claims, damages, and expenses arising from: (a) breach of this agreement by the indemnifying party, (b) negligence or willful misconduct of the indemnifying party, or (c) violation of applicable laws by the indemnifying party. The indemnifying party shall have sole control over the defense of any such claim.',
-    explanation: 'This clause ensures mutual protection from third-party claims while maintaining fair risk allocation between parties.',
+    type: 'Limitation of Liability',
+    definition: 'Clause defining liability caps linked to fees paid, exclusion of indirect or consequential damages, and clearly defined carve-outs.',
+    example: 'In no event shall either party be liable for any indirect, incidental, or consequential damages, and each party\'s aggregate liability shall not exceed the fees paid under this Agreement.',
     category: 'Risk Allocation'
   },
   {
     id: 'golden-6',
-    type: 'Force Majeure',
-    text: 'Neither party shall be liable for any delay or failure to perform due to causes beyond its reasonable control, including acts of God, war, terrorism, labor disputes, or government actions. The affected party shall promptly notify the other party and use reasonable efforts to resume performance. If the force majeure event continues for more than sixty (60) days, either party may terminate this agreement.',
-    explanation: 'This clause protects both parties from liability for events outside their control while establishing procedures for notification and potential termination.',
-    category: 'General Provisions'
+    type: 'Indemnity',
+    definition: 'Clause limiting indemnity to third-party claims, typically fault-based such as negligence, breach, or infringement, with clear notice, defense, and cooperation obligations.',
+    example: 'Provider agrees to indemnify, defend, and hold Client harmless from any third-party claims alleging that the Deliverables infringe any valid intellectual property rights.',
+    category: 'Risk Allocation'
   },
   {
     id: 'golden-7',
-    type: 'Intellectual Property Rights',
-    text: 'All intellectual property created by Provider in the course of performing services shall be the exclusive property of Client upon full payment of fees. Provider grants Client a perpetual, worldwide, royalty-free license to use any pre-existing intellectual property necessary to utilize the deliverables. Provider retains ownership of its pre-existing IP and general methodologies.',
-    explanation: 'This clause clearly delineates ownership of work product while protecting the provider\'s pre-existing IP and reusable methodologies.',
+    type: 'Intellectual Property',
+    definition: 'Clause clearly distinguishing background and foreground IP, expressly defining ownership, license grants or assignments, and preventing implied transfer or future IP claims.',
+    example: 'All Deliverables created under this Agreement shall be the sole and exclusive property of Client, while Provider retains ownership of its pre-existing intellectual property.',
     category: 'Intellectual Property'
   },
   {
     id: 'golden-8',
-    type: 'Dispute Resolution',
-    text: 'The parties shall attempt to resolve any dispute through good faith negotiation for thirty (30) days. If unsuccessful, the dispute shall be resolved through binding arbitration under the rules of the American Arbitration Association. The arbitration shall be conducted in [Location] and each party shall bear its own costs and attorneys\' fees unless otherwise awarded by the arbitrator.',
-    explanation: 'This clause establishes a clear escalation path for disputes, encouraging negotiation before formal proceedings while keeping costs manageable.',
+    type: 'Service Levels',
+    definition: 'Clause defining measurable KPIs, response or resolution times, availability commitments, uptime percentages, or other quantifiable performance standards, whether or not remedies or service credits are included.',
+    example: 'Provider shall meet the service levels set out in Appendix A, including response and resolution times based on incident priority, and performance shall be measured monthly.',
+    category: 'General Provisions'
+  },
+  {
+    id: 'golden-9',
+    type: 'Governing Law & Jurisdiction',
+    definition: 'Clause specifying governing law, exclusive jurisdiction, arbitration seat and venue if applicable, and ensuring no conflicting dispute resolution mechanisms.',
+    example: 'This Agreement shall be governed by and construed in accordance with the laws of India, and the courts of Bengaluru shall have exclusive jurisdiction.',
     category: 'Dispute Resolution'
+  },
+  {
+    id: 'golden-10',
+    type: 'Force Majeure',
+    definition: 'Clause defining events beyond reasonable control, notice obligations, mitigation requirements, suspension of obligations, and termination only after prolonged force majeure.',
+    example: 'Neither party shall be liable for failure or delay in performance due to events beyond its reasonable control, provided the affected party promptly notifies the other party and resumes performance when practicable.',
+    category: 'General Provisions'
   }
 ];
 

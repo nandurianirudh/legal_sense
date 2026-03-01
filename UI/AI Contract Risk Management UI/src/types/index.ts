@@ -30,9 +30,12 @@ export interface ClauseAnalysis {
 export interface GoldenClause {
   id: string;
   type: string;
-  text: string;
-  explanation: string;
+  definition: string;
+  example: string;
   category: string;
+  // legacy fields kept for search compatibility
+  text?: string;
+  explanation?: string;
 }
 
 export interface RiskBreakdown {

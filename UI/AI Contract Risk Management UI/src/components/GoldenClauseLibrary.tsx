@@ -15,13 +15,13 @@ export function GoldenClauseLibrary() {
   const categories = ['all', ...Array.from(new Set(mockGoldenClauses.map(c => c.category)))];
 
   const filteredClauses = mockGoldenClauses.filter(clause => {
-    const matchesSearch = 
+    const matchesSearch =
       clause.type.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      clause.text.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      clause.explanation.toLowerCase().includes(searchQuery.toLowerCase());
-    
+      clause.definition.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      clause.example.toLowerCase().includes(searchQuery.toLowerCase());
+
     const matchesCategory = categoryFilter === 'all' || clause.category === categoryFilter;
-    
+
     return matchesSearch && matchesCategory;
   });
 
@@ -96,7 +96,7 @@ export function GoldenClauseLibrary() {
                     <Button
                       variant="outline"
                       size="sm"
-                      onClick={() => handleCopy(clause.text, clause.id)}
+                      onClick={() => handleCopy(clause.example, clause.id)}
                     >
                       {copiedId === clause.id ? (
                         <>
@@ -113,19 +113,19 @@ export function GoldenClauseLibrary() {
                   </div>
                 </CardHeader>
                 <CardContent className="space-y-4">
-                  {/* Clause Text */}
+                  {/* Definition */}
                   <div>
-                    <h4 className="text-sm font-semibold mb-2 text-gray-700">Golden Clause Text</h4>
-                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-gray-800 leading-relaxed">
-                      {clause.text}
+                    <h4 className="text-sm font-semibold mb-2 text-gray-700">Definition</h4>
+                    <div className="bg-gray-50 border border-gray-200 rounded-lg p-4 text-sm text-gray-700 leading-relaxed">
+                      {clause.definition}
                     </div>
                   </div>
 
-                  {/* Explanation */}
+                  {/* Example */}
                   <div>
-                    <h4 className="text-sm font-semibold mb-2 text-gray-700">Why This Is Preferred</h4>
-                    <div className="bg-gray-50 rounded-lg p-4 text-sm text-gray-700 leading-relaxed">
-                      {clause.explanation}
+                    <h4 className="text-sm font-semibold mb-2 text-gray-700">Example</h4>
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-4 text-sm text-gray-800 leading-relaxed italic">
+                      &ldquo;{clause.example}&rdquo;
                     </div>
                   </div>
                 </CardContent>

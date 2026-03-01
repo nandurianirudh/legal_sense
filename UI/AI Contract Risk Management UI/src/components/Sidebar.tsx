@@ -1,123 +1,81 @@
-import { useState } from 'react';
 import {
   LayoutDashboard,
   Upload,
   Settings,
-  Menu,
-  X,
-  ShieldCheck,
-  History
+  History,
+  BookOpen,
 } from 'lucide-react';
-import { BRAND } from '../config/brand';
 
 interface SidebarProps {
   activeView: string;
   onViewChange: (view: string) => void;
+  open: boolean;
 }
 
-export function Sidebar({ activeView, onViewChange }: SidebarProps) {
-  const [isOpen, setIsOpen] = useState(false);
+const NAV_ITEMS = [
+  { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
+  { id: 'upload', label: 'Upload Contract', icon: Upload },
+  { id: 'reports', label: 'Past Reports', icon: History },
+  { id: 'library', label: 'Golden Clauses', icon: BookOpen },
+  { id: 'settings', label: 'Settings', icon: Settings },
+];
 
-  const menuItems = [
-    { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
-    { id: 'upload', label: 'Upload Contract', icon: Upload },
-    { id: 'reports', label: 'Past Reports', icon: History },
-    { id: 'settings', label: 'Settings', icon: Settings }
-  ];
-
-  const handleNavClick = (id: string) => {
-    onViewChange(id);
-    setIsOpen(false);
-  };
-
+export function Sidebar({ activeView, onViewChange, open }: SidebarProps) {
   return (
-    <>
-      {/* Mobile Hamburger Button - hidden on desktop */}
-      <button
-        style={{ display: typeof window !== 'undefined' && window.innerWidth >= 768 ? 'none' : undefined }}
-        className="md:hidden fixed top-4 left-4 z-50 p-2 bg-white border rounded-md shadow-sm"
-        onClick={() => setIsOpen(!isOpen)}
-      >
-        {isOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-      </button>
+    <div
+      className="h-full shrink-0 bg-white border-r border-gray-200 flex flex-col transition-all duration-300 ease-in-out overflow-hidden"
+      style={{ width: open ? '240px' : '64px' }}
+    >
+      {/* ── Nav items ───────────────────────────────────────────── */}
+      <nav className="flex-1 overflow-y-auto py-3 px-2 space-y-0.5">
+        {NAV_ITEMS.map(({ id, label, icon: Icon }) => {
+          const isActive = activeView === id;
+          return (
+            <button
+              key={id}
+              onClick={() => onViewChange(id)}
+              title={!open ? label : undefined}
+              className={`w-full flex items-center gap-4 px-3 py-3 rounded-xl transition-all duration-150 cursor-pointer group
+                ${isActive
+                  ? 'bg-blue-50 text-blue-600'
+                  : 'text-gray-500 hover:bg-gray-100 hover:text-gray-900'
+                }`}
+            >
+              {/* Icon always centred when collapsed — fixed size so it never compresses */}
+              <Icon className="w-6 h-6 shrink-0 transition-transform group-hover:scale-110" />
 
-      {/* Overlay - mobile only */}
-      {isOpen && (
-        <div
-          className="md:hidden fixed inset-0 bg-black/50 z-40"
-          onClick={() => setIsOpen(false)}
-        />
-      )}
+              {/* Label fades + collapses via CSS so the icon stays stable during animation */}
+              <span
+                className="text-[15px] font-semibold whitespace-nowrap overflow-hidden transition-all duration-300 ease-in-out"
+                style={{
+                  maxWidth: open ? '180px' : '0px',
+                  opacity: open ? 1 : 0,
+                }}
+              >
+                {label}
+              </span>
+            </button>
+          );
+        })}
+      </nav>
 
-      {/* Sidebar Content */}
-      <div className={`
-        fixed md:static inset-y-0 left-0 z-40
-        w-64 bg-white border-r border-border flex flex-col
-        transition-transform duration-300 ease-in-out
-        ${isOpen ? 'translate-x-0' : '-translate-x-full md:translate-x-0'}
-      `}>
-        {/* Logo/Header */}
-        <div className="p-6 border-b border-border">
-          <div className="flex items-center gap-3">
-            {BRAND.LOGO_PATH ? (
-              // ── Logo image mode: drop your file in public/ and set LOGO_PATH in brand.ts ──
-              <img
-                src={BRAND.LOGO_PATH}
-                alt={BRAND.APP_NAME}
-                style={{ height: BRAND.LOGO_HEIGHT, width: 'auto', objectFit: 'contain' }}
-              />
-            ) : (
-              // ── Fallback: ShieldCheck icon + app name text ──
-              <>
-                <div className="w-10 h-10 bg-blue-600 rounded-lg flex items-center justify-center">
-                  <ShieldCheck className="w-6 h-6 text-white" />
-                </div>
-                <div>
-                  <h1 className="text-lg font-semibold">{BRAND.APP_NAME}</h1>
-                  <p className="text-xs text-muted-foreground">{BRAND.TAGLINE}</p>
-                </div>
-              </>
-            )}
+      {/* ── Footer ──────────────────────────────────────────────── */}
+      <div className="px-3 py-4 border-t border-gray-100 shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
+            <span className="text-xs font-bold text-blue-700">JD</span>
           </div>
-        </div>
-
-        {/* Navigation */}
-        <nav className="flex-1 p-4 overflow-y-auto">
-          <ul className="space-y-1">
-            {menuItems.map((item) => {
-              const Icon = item.icon;
-              const isActive = activeView === item.id;
-              return (
-                <li key={item.id}>
-                  <button
-                    onClick={() => handleNavClick(item.id)}
-                    className={`w-full flex items-center gap-3 px-4 py-3 rounded-lg transition-colors ${isActive
-                      ? 'bg-blue-50 text-blue-600'
-                      : 'text-gray-700 hover:bg-gray-50'
-                      }`}
-                  >
-                    <Icon className="w-5 h-5" />
-                    <span className="text-sm font-medium">{item.label}</span>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-
-        {/* Footer */}
-        <div className="p-4 border-t border-border mt-auto">
-          <div className="flex items-center gap-3 px-2">
-            <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center shrink-0">
-              <span className="text-xs font-bold text-blue-700">VP</span>
-            </div>
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">Viswajanith Paidisetty</p>
-              <p className="text-xs text-muted-foreground truncate">Legal Team</p>
-            </div>
-          </div>
+          <span
+            className="text-sm font-semibold whitespace-nowrap overflow-hidden transition-all duration-300 ease-in-out text-gray-900"
+            style={{
+              maxWidth: open ? '160px' : '0px',
+              opacity: open ? 1 : 0,
+            }}
+          >
+            John Doe
+          </span>
         </div>
       </div>
-    </>
+    </div>
   );
 }

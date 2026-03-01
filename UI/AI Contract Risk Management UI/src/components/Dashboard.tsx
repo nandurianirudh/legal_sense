@@ -112,21 +112,29 @@ export function Dashboard({ onViewChange, stats, jobs = {}, autoFlag = true }: D
   ];
 
   const getJobOverallRiskColor = (job: AnalysisJob) => {
-    if (!job.results) return 'text-gray-600 bg-gray-50 border-gray-200';
-    const hasHigh = job.results.some((c: any) => c.risk_level?.toLowerCase() === 'high');
-    const hasMed = job.results.some((c: any) => c.risk_level?.toLowerCase() === 'medium' || c.risk_level?.toLowerCase() === 'moderate');
-    if (hasHigh) return 'text-red-700 bg-red-50 border-red-200';
-    if (hasMed) return 'text-orange-700 bg-orange-50 border-orange-200';
-    return 'text-green-700 bg-green-50 border-green-200';
+    // Derive from full results when available, otherwise use pre-computed risk_level from server
+    const level = (() => {
+      if (job.results) {
+        const hasHigh = job.results.some((c: any) => c.risk_level?.toLowerCase() === 'high');
+        const hasMed = job.results.some((c: any) => c.risk_level?.toLowerCase() === 'medium' || c.risk_level?.toLowerCase() === 'moderate');
+        return hasHigh ? 'high' : hasMed ? 'medium' : 'low';
+      }
+      return ((job as any).risk_level as string | undefined)?.toLowerCase() ?? 'unknown';
+    })();
+    if (level === 'high') return 'text-red-700 bg-red-50 border-red-200';
+    if (level === 'medium') return 'text-orange-700 bg-orange-50 border-orange-200';
+    if (level === 'low') return 'text-green-700 bg-green-50 border-green-200';
+    return 'text-gray-600 bg-gray-50 border-gray-200';
   };
 
   const getJobOverallRiskLabel = (job: AnalysisJob) => {
-    if (!job.results) return 'N/A';
-    const hasHigh = job.results.some((c: any) => c.risk_level?.toLowerCase() === 'high');
-    const hasMed = job.results.some((c: any) => c.risk_level?.toLowerCase() === 'medium' || c.risk_level?.toLowerCase() === 'moderate');
-    if (hasHigh) return 'High';
-    if (hasMed) return 'Medium';
-    return 'Low';
+    if (job.results) {
+      const hasHigh = job.results.some((c: any) => c.risk_level?.toLowerCase() === 'high');
+      const hasMed = job.results.some((c: any) => c.risk_level?.toLowerCase() === 'medium' || c.risk_level?.toLowerCase() === 'moderate');
+      return hasHigh ? 'High' : hasMed ? 'Medium' : 'Low';
+    }
+    // Use the server-returned value directly
+    return (job as any).risk_level ?? 'N/A';
   };
 
   const showHighRiskWarning = autoFlag && highRiskContracts > 0;

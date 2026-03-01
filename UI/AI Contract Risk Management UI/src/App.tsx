@@ -9,6 +9,8 @@ import { Settings } from './components/Settings';
 import { LandingPage } from './components/LandingPage';
 import { PastReports } from './components/PastReports';
 import { API_BASE_URL } from './utils/api';
+import { BRAND } from './config/brand';
+import { ShieldCheck, Menu } from 'lucide-react';
 
 type View = 'landing' | 'dashboard' | 'upload' | 'library' | 'reports' | 'clauses' | 'settings' | 'review';
 
@@ -62,6 +64,7 @@ export default function App() {
   const [appState, setAppState] = useState<AppState>({
     view: 'landing'
   });
+  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   const [jobs, setJobs] = useState<Record<string, AnalysisJob>>({});
   const [settings, setSettings] = useState<AppSettings>(loadSettings);
@@ -331,10 +334,55 @@ export default function App() {
   }
 
   return (
-    <div className="flex h-screen bg-background text-gray-900 font-sans overflow-hidden">
-      <Sidebar activeView={appState.view} onViewChange={handleViewChange} />
-      {renderView()}
+    <div className="flex flex-col h-screen bg-background text-gray-900 font-sans overflow-hidden">
+      {/* ── Global top bar: hamburger + logo ─────────────────── */}
+      <div className="h-16 shrink-0 bg-white border-b border-gray-200 flex items-center gap-2 px-4 z-10">
+        {/* Hamburger — YouTube-style, next to logo */}
+        <button
+          onClick={() => setSidebarOpen(o => !o)}
+          className="w-10 h-10 flex items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
+          title={sidebarOpen ? 'Collapse menu' : 'Expand menu'}
+        >
+          <Menu className="w-6 h-6" />
+        </button>
+
+        {/* Logo */}
+        <button
+          onClick={() => handleViewChange('dashboard')}
+          className="flex items-center gap-2 cursor-pointer hover:opacity-75 transition-opacity focus:outline-none"
+          title="Go to Dashboard"
+        >
+          {BRAND.LOGO_PATH ? (
+            <img
+              src={BRAND.LOGO_PATH}
+              alt={BRAND.APP_NAME}
+              style={{ height: 38, width: 'auto', objectFit: 'contain' }}
+            />
+          ) : (
+            <>
+              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-5 h-5 text-white" />
+              </div>
+              <span className="text-base font-bold text-gray-900">{BRAND.APP_NAME}</span>
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* ── Body: sidebar + main content ─────────────────────── */}
+      <div className="flex flex-1 overflow-hidden">
+        <Sidebar
+          activeView={appState.view}
+          onViewChange={handleViewChange}
+          open={sidebarOpen}
+        />
+        <div className="flex-1 overflow-hidden flex flex-col">
+          {renderView()}
+        </div>
+      </div>
+
       <Toaster position="top-right" richColors />
     </div>
   );
 }
+

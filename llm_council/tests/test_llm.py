@@ -1,0 +1,205 @@
+import asyncio
+import json
+
+import httpx
+import openai
+import pytest
+from pydantic import SecretStr
+
+from pipeline import config
+from pipeline.llm import (BudgetExceeded, FatalError, OpenAICompatBackend, RetryableError, RunContext,
+                          ValidationFailed, strict_json_schema, structured_call)
+from pipeline.providers import ModelConfig, Provider
+from pipeline.schemas import AnalysisOutput, ArbitrationOutput, CouncilOutput
+from tests.fakes import FakeBackend, assessment
+
+GOOD = {"assessments": [assessment("C1", "Payment Terms", 6.0)]}
+VCTX = {"allowed_types": ["Payment Terms"], "expected_ids": ["C1"]}
+
+
+def make_ctx():
+    sleeps = []
+
+    async def fake_sleep(secs):
+        sleeps.append(secs)
+
+    ctx = RunContext(sleep=fake_sleep)
+    return ctx, sleeps
+
+
+def scripted(*steps):
+    """Backend that plays the steps in order: an Exception is raised, anything else returned."""
+    it = iter(steps)
+
+    def handler(*_):
+        step = next(it)
+        if isinstance(step, Exception):
+            raise step
+        return step
+    return FakeBackend("fake:model", handler)
+
+
+async def call(backend, ctx):
+    return await structured_call(backend, system="s", payload={"clauses": []}, schema=AnalysisOutput,
+                                 ctx=ctx, validation_context=VCTX)
+
+
+async def test_retries_recoverable_errors_with_backoff_and_retry_after():
+    ctx, sleeps = make_ctx()
+    b = scripted(RetryableError("429", retry_after=7), RetryableError("503"), GOOD)
+    out = await call(b, ctx)
+    assert out.assessments[0].risk_score == 6.0
+    assert ctx.calls == 3
+    assert sleeps[0] >= 7                      # Retry-After honoured
+    assert 2 <= sleeps[1] <= 2.5               # second backoff step, with jitter
+
+
+async def test_gives_up_after_max_retries():
+    ctx, sleeps = make_ctx()
+    b = scripted(*[RetryableError("503")] * (config.MAX_RETRIES + 1))
+    with pytest.raises(RetryableError, match="gave up"):
+        await call(b, ctx)
+    assert ctx.calls == config.MAX_RETRIES + 1
+    assert len(sleeps) == config.MAX_RETRIES
+
+
+async def test_fatal_errors_fail_fast():
+    ctx, sleeps = make_ctx()
+    with pytest.raises(FatalError):
+        await call(scripted(FatalError("AuthenticationError (401)")), ctx)
+    assert ctx.calls == 1 and sleeps == []
+
+
+async def test_one_repair_attempt_on_validation_error():
+    ctx, _ = make_ctx()
+    bad = {"assessments": [assessment("C1", "Made Up Type", 6.0)]}
+    b = scripted(bad, GOOD)
+    out = await call(b, ctx)
+    assert out.assessments[0].clause_type == "Payment Terms"
+    repair = b.calls[1]["messages"][-1]["content"]
+    assert "failed validation" in repair and "clause_type" in repair
+
+
+async def test_second_validation_failure_raises():
+    ctx, _ = make_ctx()
+    with pytest.raises(ValidationFailed):
+        await call(scripted("not json", {"assessments": []}), ctx)
+
+
+async def test_markdown_fences_are_tolerated():
+    ctx, _ = make_ctx()
+    out = await call(scripted("```json\n" + json.dumps(GOOD) + "\n```"), ctx)
+    assert out.assessments[0].clause_id == "C1"
+
+
+async def test_timeouts_are_retried(monkeypatch):
+    monkeypatch.setattr(config, "CALL_TIMEOUT_SECS", 0.05)
+    ctx, _ = make_ctx()
+    n = {"calls": 0}
+
+    class Slow:
+        label = "slow:model"
+
+        async def complete(self, messages, response_format, timeout):
+            n["calls"] += 1
+            if n["calls"] == 1:
+                await asyncio.sleep(5)
+            return json.dumps(GOOD)
+
+    out = await call(Slow(), ctx)
+    assert out.assessments and n["calls"] == 2
+
+
+async def test_budget_exhausted():
+    ctx, _ = make_ctx()
+    ctx.deadline = 0
+    with pytest.raises(BudgetExceeded):
+        await call(scripted(GOOD), ctx)
+
+
+async def test_semaphore_limits_concurrency():
+    ctx = RunContext(max_concurrency=2)
+    active = {"now": 0, "max": 0}
+
+    class Busy:
+        label = "busy:model"
+
+        async def complete(self, messages, response_format, timeout):
+            active["now"] += 1
+            active["max"] = max(active["max"], active["now"])
+            await asyncio.sleep(0.01)
+            active["now"] -= 1
+            return json.dumps({"assessments": []})
+
+    await asyncio.gather(*(structured_call(Busy(), system="s", payload={}, schema=AnalysisOutput, ctx=ctx)
+                           for _ in range(6)))
+    assert active["max"] == 2
+
+
+@pytest.mark.parametrize("model", [AnalysisOutput, CouncilOutput, ArbitrationOutput])
+def test_strict_schema_is_portable(model):
+    schema = strict_json_schema(model)
+    text = json.dumps(schema)
+    assert "$ref" not in text and "minimum" not in text and '"title"' not in text
+
+    def walk(node):
+        if isinstance(node, dict):
+            if node.get("type") == "object":
+                assert node["additionalProperties"] is False
+                assert set(node["required"]) == set(node["properties"])
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+    walk(schema)
+
+
+# ── The real OpenAI-compatible backend, with the HTTP call stubbed out ──────
+
+def _backend(provider):
+    return OpenAICompatBackend(ModelConfig(provider=provider, api_key=SecretStr("sk-test-secret")))
+
+
+def _resp(status, headers=None):
+    return httpx.Response(status, headers=headers or {}, request=httpx.Request("POST", "https://x/v1/chat"))
+
+
+@pytest.mark.parametrize("provider,expects_temperature", [
+    (Provider.OPENAI, False), (Provider.ANTHROPIC, False), (Provider.GEMINI, True)])
+async def test_backend_request_shape(provider, expects_temperature):
+    b = _backend(provider)
+    seen = {}
+
+    async def create(**kwargs):
+        seen.update(kwargs)
+        msg = type("M", (), {"content": "{}"})
+        return type("R", (), {"choices": [type("C", (), {"message": msg})]})
+
+    b._client.chat.completions.create = create
+    assert await b.complete([{"role": "user", "content": "x"}], {"type": "json_schema"}, 30) == "{}"
+    assert ("temperature" in seen) is expects_temperature
+    assert seen["response_format"] == {"type": "json_schema"}
+    assert seen["model"] == b.cfg.model_id
+    await b.aclose()
+
+
+@pytest.mark.parametrize("exc,expected", [
+    (openai.RateLimitError("rate", response=_resp(429, {"retry-after": "3"}), body=None), RetryableError),
+    (openai.InternalServerError("boom", response=_resp(503), body=None), RetryableError),
+    (openai.AuthenticationError("bad key", response=_resp(401), body=None), FatalError),
+    (openai.BadRequestError("bad", response=_resp(400), body=None), FatalError),
+])
+async def test_backend_error_mapping(exc, expected):
+    b = _backend(Provider.OPENAI)
+
+    async def create(**kwargs):
+        raise exc
+
+    b._client.chat.completions.create = create
+    with pytest.raises(expected) as info:
+        await b.complete([], {}, 30)
+    assert "sk-test-secret" not in str(info.value)
+    if isinstance(exc, openai.RateLimitError):
+        assert info.value.retry_after == 3
+    await b.aclose()

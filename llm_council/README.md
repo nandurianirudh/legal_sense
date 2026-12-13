@@ -1,159 +1,101 @@
-# LLM Council - AI-Powered Contract Risk Management
+# LegalSense backend
 
-This directory contains the `llm_council` module, a multi-model system designed to analyze contract clauses, detect risks against "Golden Clauses", and reach a consensus through a council of AI models (OpenAI, Anthropic Claude, and Google Gemini).
+FastAPI service and the document check pipeline. A contract is split into
+clauses, reviewed by up to three models against a rule set, and disagreements
+go to a council and, if needed, an arbitrator. Nothing is written to disk.
 
-## 🧠 Architecture & Information Flow
+## Pipeline
 
-![Information Flow Diagram](Information_Flow_Council_LLM.png)
+| Step | What happens | LLM calls |
+|---|---|---|
+| 1. Split | Python splits on numbered headings and stores offsets only. The result is used only if every guardrail passes (below). Otherwise one model returns clause boundaries as line numbers, never rewritten text. | 0 or 1 |
+| 2. Analyze | Each model gets the rule set once plus a batch of 12 clauses and returns a list of `ClauseAssessment`. | 1 per model per batch |
+| 3. Council | Only for clauses with a real disagreement: a risk score gap over 2, a clause type conflict, or confidence under 0.6. Each model sees all three anonymised analyses and revises its own. | 0 or 1 per model per batch |
+| 4. Arbitrate | Only for clauses the council still disagrees on. One batched call with the rule set included; returns verdicts by clause id. Agreeing clauses are merged in code (majority type, mean score). | 0 or 1 per batch |
+| 5. Report | A validated `Report` with one risk level mapping everywhere: under 4 low, under 8 medium, 8 and up high, `none` when no rule set type applies. | 0 |
 
-This pipeline orchestrates a multi-step analysis process:
-1.  **Segmentation**: Breaks contract into clauses.
-2.  **Initial Analysis**: Parallel analysis by three LLMs.
-3.  **Council Review**: Models critique each other if there is disagreement.
-4.  **Arbitration**: Final decision making by a designated judge model.
+A 17-clause contract takes about 3 to 7 calls (2 to 3 with a single model),
+down from about 80 to 110.
 
----
+### Split guardrails
 
-## 🛠️ Prerequisites
+The rules-based split is trusted only when all of these hold:
 
-- **Python 3.8+**
-- Active API keys for:
-    - OpenAI (GPT-4 or similar)
-    - Anthropic (Claude 3 or similar)
-    - Google (Gemini Pro or similar)
+- **Coverage**: clauses cover at least 85% of the main body. The table of
+  contents and annexes (Annex, Schedule, Exhibit, Appendix, Attachment
+  headings) are left out of the count. Tables count and are attached to the
+  clause they sit in.
+- **Numbering**: at least 2 numbered headings, running in order (1, 2, 3 or
+  4.1, 4.2) with no gaps or jumps. List items such as "1." inside a "1.0"-style
+  document are not mistaken for headings.
+- **Size**: no clause over 1,500 characters (tables not counted). Long clauses
+  are first split on paragraphs, then subheadings, bullets and sentence ends.
+  Pieces under 40 characters are merged into a neighbour.
+- **Exact rejoin**: the segments rejoin to exactly the original text.
 
-## 📦 Installation
+All limits live in `pipeline/config.py`.
 
-1. **Clone the repository** and navigate to the `llm_council` directory.
-2. **Install dependencies** using pip:
+### Reliability
+
+- Pydantic models for every step. Their JSON schema is sent as a strict
+  `response_format` and every reply is validated with the same model. A reply
+  that fails validation gets one repair attempt that shows the model the errors.
+- Up to 3 retries, only for 429, 5xx, timeouts and dropped connections, with
+  exponential backoff (1s, 2s, 4s), jitter and `Retry-After`. Bad keys and bad
+  requests fail fast.
+- 5 second connect timeout, 45 seconds per call, 4 minute budget per document,
+  and at most 4 calls in flight.
+- If one model fails, the run continues with the others and the report lists
+  a warning.
+- `temperature=0` is sent where the model accepts it (Gemini). OpenAI's
+  reasoning models and current Claude models reject it.
+
+## Providers
+
+One OpenAI SDK client per model, per run, pointed at the provider's
+OpenAI-compatible endpoint. Only these three are allowed:
+
+| Provider | Default model | Env key |
+|---|---|---|
+| OpenAI | `gpt-6-luna` | `OPENAI_API_KEY` |
+| Anthropic | `claude-haiku-5-5` | `ANTHROPIC_API_KEY` |
+| Gemini | `gemini-3.8-flash` | `GOOGLE_API_KEY` |
+
+A custom base URL is accepted only if it is https, has no credentials or
+custom port, and uses the provider's own host. Keys are `SecretStr`, never
+cached, logged or stored.
+
+## Rule sets
+
+Rule sets are JSON files in `rulesets/`, loaded by id (`b2b_services` today).
+A new document type is a new file, with no code changes.
+
+## Run
 
 ```bash
-pip install -r requirements.txt
+cd llm_council
+pip install -r requirements-dev.txt
+pytest                       # no API keys needed; models are scripted
+uvicorn app:app --reload     # needs at least one key in .env
 ```
 
-## ⚙️ Configuration
-
-1. **Create a `.env` file** in the root directory.
-2. **Add your API keys** to the `.env` file:
-
-```env
-OPENAI_API_KEY=your_openai_key_here
-ANTHROPIC_API_KEY=your_anthropic_key_here
-GOOGLE_API_KEY=your_google_key_here
-```
-
-## 🚀 Usage
-
-### Run the Main Pipeline
-To analyze a contract, you can run the `main.py` script directly. 
-*Note: Ensure you have pasted your contract text into the `__main__` block or modified the script to accept input.*
-
-```bash
-python main.py
-```
-
-### Run using Jupyter Notebook
-For a more interactive experience or to validate specific components, use the provided notebook:
-
-```bash
-jupyter notebook validate_system.ipynb
-```
-
----
-
-## 🏗️ Project Skeleton
+## Layout
 
 ```
-.
-├── config/
-│   ├── golden_clauses.py
-│   ├── prompts.py
-│   └── settings.py
-├── core/
-│   ├── analysis.py
-│   ├── arbitration.py
-│   ├── disagreement.py
-│   ├── review.py
-│   ├── schemas.py
-│   └── segmentation.py
-├── models/
-│   ├── claude_model.py
-│   ├── gemini_model.py
-│   ├── openai_model.py
-│   └── registry.py
-├── notebooks/
-│   └── run_pipeline.ipynb
-├── .env
-├── main.py
-├── requirements.txt
-└── validate_system.ipynb
+llm_council/
+  app.py              FastAPI app (stateless)
+  extract.py          PDF / DOCX / text extraction
+  pipeline/
+    config.py         limits and thresholds
+    providers.py      provider allowlist, ModelConfig, base URL checks
+    llm.py            structured calls: schema, validation, retries, timeouts
+    segmentation.py   rules-based split, guardrails, LLM boundary fallback
+    stages.py         batched analysis, council, arbitration, merge
+    run.py            the pipeline as an async generator of progress events
+    schemas.py        Pydantic models for every step and the report
+    prompts.py        system prompts
+    rulesets.py       rule set loader
+  rulesets/           rule set JSON files
+  reports/            bundled sample reports (replay mode and test fixtures)
+  tests/
 ```
-
-## 📂 File Descriptions
-
-### **Root Directory**
-- **`main.py`**: The entry point. Orchestrates the pipeline.
-- **`validate_system.ipynb`**: Notebook for testing and validation.
-- **`requirements.txt`**: Project dependencies.
-
-### **`config/`**
-- **`golden_clauses.py`**: Benchmarks for risk analysis (Standard Clauses).
-- **`prompts.py`**: System prompts for Analysis, Review, and Arbitration.
-- **`settings.py`**: Configuration settings.
-
-### **`core/`**
-- **`segmentation.py`**: Splits contract into clauses.
-- **`analysis.py`**: **Initial Analysis** phase (Independent model breakdown).
-- **`disagreement.py`**: Logic to trigger **Council Review** based on score variance.
-- **`review.py`**: **Council Review** phase (Peer critique).
-- **`arbitration.py`**: **Arbitration** phase (Final synthesis and verdict).
-- **`schemas.py`**: Pydantic data models for structured outputs.
-
-### **`models/`**
-- **`openai_model.py`**, **`claude_model.py`**, **`gemini_model.py`**: API Wrappers.
-- **`registry.py`**: Model registry.
-
----
-
-## 🔄 Detailed Pipeline Steps
-
-When a contract is submitted for analysis in `main.py`, the data flows as follows:
-
-### 1. Segmentation
-The raw contract text is passed to `segment_contract`, splitting it into distinct clauses.
-
-### 2. Initial Analysis (Parallel)
-Each clause is sent to all three models (OpenAI, Claude, Gemini) simultaneously alongside the "Golden Clauses".
-- **Action**: Assess risk, check deviations, assign risk score.
-- **Output**: Three independent `AnalysisOutput` objects.
-
-### 3. Golden Clause Check & Filtering
-- If **NO** model detects a Golden Clause, the clause is skipped (Risk = 0).
-- If **YES**, the pipeline proceeds.
-
-### 4. Anonymization
-Initial outputs are anonymized ("Response A", "Response B", "Response C") to prevent bias during review.
-
-### 5. Disagreement Check
-- **Low Disagreement**: Review phase may be skipped.
-- **High Disagreement**: **Council Review** is triggered to resolve conflict.
-
-### 6. Council Review (Conditional)
-Models review the *anonymized* responses of others.
-- **Action**: Critique logic and scoring, identifying strengths/weaknesses.
-- **Output**: Critiques from each reviewer.
-
-### 7. Arbitration
-The Arbitrator model (Gemini) aggregates all data (Original Clause, Initial Responses, Peer Reviews).
-- **Action**: Weighs initial thoughts against critiques to form a final opinion.
-- **Output**: Definitive **Risk Score**, **Risk Level**, **Justification**, and **Suggested Correction**.
-
-### 8. Result Compilation
-Final analysis list is returned.
-
----
-
-## 🤝 Contributing
-
-Contributions are welcome!
-- **Author**: Nanduri Anirudh

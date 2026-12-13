@@ -7,3 +7,6 @@ dist
 build
 stats.json
 tmp_freeze.txt
+.pytest_cache
+*.log
+llm_council/uploads/

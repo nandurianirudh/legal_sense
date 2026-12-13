@@ -1,0 +1,272 @@
+"""The document check, as an async generator of progress events.
+
+    split -> batched analysis -> council (only on disagreement)
+          -> arbitration (only if still disagreeing) -> report
+
+Nothing is written to disk. The last event has type "result" and carries the
+full ``Report``; a fatal problem yields one "error" event instead.
+"""
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import logging
+import time
+from statistics import mean
+from typing import AsyncIterator
+
+from . import config
+from .llm import ChatBackend, LLMError, OpenAICompatBackend, RunContext, structured_call
+from .providers import ModelConfig
+from .rulesets import DEFAULT_RULESET, load_ruleset
+from .schemas import (BoundaryOutput, ClauseAssessment, ClauseResult, PipelineEvent, Report,
+                      ReportSummary, SegmentationResult, risk_level_for)
+from .segmentation import (SEGMENTATION_SYSTEM, numbered_lines, segment_by_rules,
+                           segment_from_boundaries)
+from .stages import (Assessments, analysis_jobs, arbitration_jobs, council_jobs, disagreement,
+                     merge, run_jobs, verdict_to_assessment)
+
+log = logging.getLogger("legalsense.pipeline")
+
+
+class PipelineError(Exception):
+    pass
+
+
+@contextlib.asynccontextmanager
+async def open_backends(configs: list[ModelConfig]):
+    """Create one client per model for this run and always close them."""
+    backends = [OpenAICompatBackend(c) for c in configs]
+    try:
+        yield backends
+    finally:
+        for b in backends:
+            with contextlib.suppress(Exception):
+                await b.aclose()
+
+
+def _pick(backends: list[ChatBackend], prefix: str) -> ChatBackend:
+    return next((b for b in backends if b.label.startswith(prefix)), backends[0])
+
+
+async def _stream_jobs(jobs, on_done) -> AsyncIterator[PipelineEvent]:
+    """Run jobs concurrently and yield the events ``on_done`` returns, as they happen."""
+    queue: asyncio.Queue = asyncio.Queue()
+
+    def done(label, result, error):
+        for ev in on_done(label, result, error) or []:
+            queue.put_nowait(ev)
+
+    task = asyncio.create_task(run_jobs(list(jobs), done))
+    while not (task.done() and queue.empty()):
+        getter = asyncio.create_task(queue.get())
+        finished, _ = await asyncio.wait({getter, task}, return_when=asyncio.FIRST_COMPLETED)
+        if getter in finished:
+            yield getter.result()
+        else:
+            getter.cancel()
+    await task
+
+
+async def check_document(
+    text: str,
+    backends: list[ChatBackend],
+    *,
+    ruleset_id: str = DEFAULT_RULESET,
+    ctx: RunContext | None = None,
+) -> AsyncIterator[PipelineEvent]:
+    started = time.monotonic()
+    ctx = ctx or RunContext()
+    warnings: list[str] = []
+
+    def warn(msg: str) -> PipelineEvent:
+        warnings.append(msg)
+        log.warning(msg)
+        return PipelineEvent(type="warning", message=msg)
+
+    if not backends:
+        yield PipelineEvent(type="error", message="No models configured.")
+        return
+    if not text.strip():
+        yield PipelineEvent(type="error", message="The document is empty.")
+        return
+    if len(text) > config.MAX_DOCUMENT_CHARS:
+        yield PipelineEvent(type="error", message=(
+            f"This document is {len(text):,} characters; the limit is {config.MAX_DOCUMENT_CHARS:,}. "
+            "Please split it into smaller parts."))
+        return
+    rs = load_ruleset(ruleset_id)
+
+    # ── 1. Split into clauses ────────────────────────────────────────────────
+    yield PipelineEvent(type="stage", stage="segment", message="Splitting the document into clauses")
+    seg: SegmentationResult = segment_by_rules(text)
+    if not seg.passed:
+        segmenter = _pick(backends, "openai:")
+        yield PipelineEvent(type="progress", stage="segment",
+                            message="Numbering is unclear, asking a model for clause boundaries",
+                            data={"reasons": seg.reasons})
+        lines_text, n_lines = numbered_lines(text)
+        try:
+            out = await structured_call(segmenter, system=SEGMENTATION_SYSTEM, payload={"document": lines_text},
+                                        schema=BoundaryOutput, ctx=ctx, validation_context={"max_line": n_lines})
+            llm_seg = segment_from_boundaries(text, out)
+            llm_seg.reasons = seg.reasons + llm_seg.reasons
+            seg = llm_seg
+            if seg.checks.oversize_clauses:
+                yield warn(f"{len(seg.checks.oversize_clauses)} clause(s) are longer than "
+                           f"{config.MAX_CLAUSE_CHARS} characters and could not be split.")
+        except LLMError as e:
+            yield warn(f"Boundary detection failed ({e}); using the rule-based split.")
+            seg = seg.model_copy(update={"method": "rules_unverified"})
+    clauses = seg.clauses
+    if not clauses:
+        yield PipelineEvent(type="error", message="No clauses were found in this document.")
+        return
+    if len(clauses) > config.MAX_CLAUSES:
+        yield PipelineEvent(type="error", message=(
+            f"This document has {len(clauses)} clauses; the limit is {config.MAX_CLAUSES}. "
+            "Please split it into smaller parts."))
+        return
+    yield PipelineEvent(type="progress", stage="segment", message=f"Found {len(clauses)} clauses",
+                        data={"method": seg.method, "clauses": len(clauses), "coverage": seg.checks.coverage})
+
+    # ── 2. Batched analysis ─────────────────────────────────────────────────
+    labels = [b.label for b in backends]
+    yield PipelineEvent(type="stage", stage="analyze", message=f"{len(backends)} model(s) are reviewing the clauses",
+                        data={"models": labels})
+    assessments: Assessments = {c.id: {} for c in clauses}
+
+    def on_analysis(label, result, error):
+        if error:
+            return [warn(f"{label} could not finish part of the analysis: {error}")]
+        for a in result.assessments:
+            assessments[a.clause_id][label] = a
+        return [PipelineEvent(type="progress", stage="analyze", message=f"{label} finished a batch",
+                              data={"model": label, "clauses": [a.clause_id for a in result.assessments]})]
+
+    async for ev in _stream_jobs(analysis_jobs(backends, clauses, text, rs, ctx), on_analysis):
+        yield ev
+
+    if not any(assessments.values()):
+        yield PipelineEvent(type="error", message="Every model failed. Check the API keys and try again.")
+        return
+
+    resolution: dict[str, str] = {}
+    final: dict[str, ClauseAssessment] = {}
+    multi = len(backends) > 1
+    flagged = []
+    for c in clauses:
+        got = list(assessments[c.id].values())
+        if not got:
+            resolution[c.id] = "failed"
+        elif not multi:
+            final[c.id], resolution[c.id] = got[0], "single_model"
+        elif len(got) == 1:
+            final[c.id], resolution[c.id] = got[0], "fallback"
+        elif disagreement(got):
+            flagged.append(c)
+        else:
+            final[c.id], resolution[c.id] = merge(got), "consensus"
+
+    # ── 3. Council review (only on real disagreement) ────────────────────────
+    if flagged:
+        yield PipelineEvent(type="stage", stage="council",
+                            message=f"Models disagree on {len(flagged)} clause(s); the council is convening",
+                            data={"clauses": [c.id for c in flagged],
+                                  "reasons": {c.id: disagreement(list(assessments[c.id].values())) for c in flagged}})
+        revised: Assessments = {c.id: dict(assessments[c.id]) for c in flagged}
+
+        def on_council(label, result, error):
+            if error:
+                return [warn(f"{label} could not finish the council review: {error}")]
+            for r in result.revisions:
+                revised[r.clause_id][label] = ClauseAssessment(**r.model_dump(exclude={"review_note"}))
+            return [PipelineEvent(type="progress", stage="council", message=f"{label} revised its view",
+                                  data={"model": label, "clauses": [r.clause_id for r in result.revisions]})]
+
+        async for ev in _stream_jobs(council_jobs(backends, flagged, text, assessments, rs, ctx), on_council):
+            yield ev
+
+        still = []
+        for c in flagged:
+            assessments[c.id] = revised[c.id]
+            got = list(revised[c.id].values())
+            if disagreement(got, include_confidence=False):
+                still.append(c)
+            else:
+                final[c.id], resolution[c.id] = merge(got), "council"
+
+        # ── 4. Arbitration (only if the council still disagrees) ─────────────
+        if still:
+            arbitrator = _pick(backends, "gemini:")
+            yield PipelineEvent(type="stage", stage="arbitrate",
+                                message=f"Arbitrating {len(still)} clause(s) the council could not settle",
+                                data={"clauses": [c.id for c in still], "arbitrator": arbitrator.label})
+            pending = {c.id for c in still}
+
+            def on_arbitration(label, result, error):
+                if error:
+                    return [warn(f"Arbitration failed for part of the document ({error}); "
+                                 "using the council's average instead.")]
+                for v in result.verdicts:
+                    bal = merge(list(assessments[v.clause_id].values())).balanced
+                    final[v.clause_id], resolution[v.clause_id] = verdict_to_assessment(v, bal), "arbitration"
+                    pending.discard(v.clause_id)
+                return [PipelineEvent(type="progress", stage="arbitrate", message="Arbitrator ruled on a batch",
+                                      data={"clauses": [v.clause_id for v in result.verdicts]})]
+
+            async for ev in _stream_jobs(arbitration_jobs(arbitrator, still, text, assessments, rs, ctx),
+                                         on_arbitration):
+                yield ev
+            for cid in pending:
+                final[cid], resolution[cid] = merge(list(assessments[cid].values())), "fallback"
+
+    # ── 5. Report ────────────────────────────────────────────────────────────
+    yield PipelineEvent(type="stage", stage="finalize", message="Building the report")
+    results = []
+    for c in clauses:
+        a = final.get(c.id)
+        scores = {label: (assessments[c.id][label].risk_score if label in assessments[c.id] else None)
+                  for label in labels}
+        results.append(ClauseResult(
+            clause_id=c.id, number=c.number, heading=c.heading, start=c.start, end=c.end,
+            text=c.text(text), in_annex=c.kind == "annex",
+            clause_type=a.clause_type if a else None,
+            risk_score=a.risk_score if a else None,
+            risk_level=risk_level_for(a.risk_score if a else None, a.clause_type if a else None),
+            confidence=a.confidence if a else None,
+            balanced=a.balanced if a else None,
+            key_risks=a.key_risks if a else [],
+            rationale=a.rationale if a else None,
+            business_risk_if_ignored=a.business_risk_if_ignored if a else None,
+            suggested_correction=a.suggested_correction if a else None,
+            resolution=resolution[c.id],
+            model_scores=scores,
+            error=None if a else "No model returned an assessment for this clause.",
+        ))
+    report = Report(
+        ruleset_id=rs.id, models=labels, segmentation=seg, clauses=results,
+        summary=summarize(results), warnings=warnings, llm_calls=ctx.calls,
+        duration_secs=round(time.monotonic() - started, 2),
+    )
+    yield PipelineEvent(type="result", stage="finalize", message="Done", data=report.model_dump())
+
+
+def summarize(results: list[ClauseResult]) -> ReportSummary:
+    by_level = {k: 0 for k in ("high", "medium", "low", "none", "unknown")}
+    for r in results:
+        by_level[r.risk_level] += 1
+    typed = [r.risk_score for r in results if r.clause_type and r.risk_score is not None]
+    overall = next((k for k in ("high", "medium", "low") if by_level[k]), "none")
+    return ReportSummary(clauses=len(results), by_level=by_level,
+                         average_score=round(mean(typed), 2) if typed else None, overall_level=overall)
+
+
+async def check_document_report(text: str, backends: list[ChatBackend], **kwargs) -> Report:
+    """Run the check and return only the final report."""
+    async for ev in check_document(text, backends, **kwargs):
+        if ev.type == "error":
+            raise PipelineError(ev.message)
+        if ev.type == "result":
+            return Report.model_validate(ev.data)
+    raise PipelineError("The pipeline ended without a result.")

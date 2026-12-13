@@ -1,1 +1,0 @@
-{"total_contracts": 4, "high_risk_contracts": 4, "total_risky_clauses": 62, "avg_risk_score": 5.176470588235294, "total_clauses": 68, "risk_distribution": {"high": 24, "medium": 27, "low": 11, "none": 6}, "business_impact": {"cash_flow": 4, "legal": 4, "ops": 44}}

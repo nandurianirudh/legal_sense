@@ -1,62 +1,65 @@
 {
   "id": "freelance",
-  "name": "Freelance or contractor agreement",
-  "description": "Ten things an independent contractor agreement should get right, judged against terms that are fair to both freelancer and client.",
-  "jurisdiction": "general",
+  "name": "Freelance or contractor agreement (India)",
+  "description": "Ten things an Indian independent contractor agreement should get right, judged against terms that are fair to both freelancer and client.",
+  "jurisdiction": "India",
   "reviewing_party": "the freelancer or contractor",
   "keywords": ["freelance", "freelancer", "independent contractor", "contractor agreement", "consultant", "consulting agreement", "statement of work", "deliverables", "milestone"],
   "clause_types": [
     {
       "name": "Scope and Deliverables",
-      "definition": "What work is included, deliverables, revisions, and how changes to scope are handled. Fair terms define the deliverables, cap included revision rounds, and price extra work through a written change request.",
-      "example": "The Contractor will deliver the items listed in Schedule 1, including up to two rounds of revisions. Additional work will be quoted and agreed in writing before it starts."
+      "definition": "What work is included, deliverables, revisions, and how changes are handled. Fair terms list the deliverables, cap included revision rounds, and price extra work through a written change request.",
+      "example": "The Contractor will deliver the items in Schedule 1, including up to two rounds of revisions. Additional work will be quoted and agreed in writing before it starts."
     },
     {
       "name": "Fees and Payment",
-      "definition": "Rates, invoicing, payment deadlines, deposits, expenses, late payment interest and withholding. Fair terms set clear amounts, payment within about 30 days, reimbursement of approved expenses, and no open-ended right to withhold payment.",
-      "example": "The Client will pay each invoice within 30 days. Undisputed amounts paid late carry interest at 1% per month. Pre-approved expenses are reimbursed at cost."
+      "definition": "Fees, invoicing, GST, TDS, payment deadlines, advances, expenses and late payment interest. Fair terms set clear amounts, state whether GST is extra, pay within 30 to 45 days, reimburse approved expenses, and give no open-ended right to withhold payment.",
+      "example": "The Client will pay each invoice within 30 days, after deducting TDS as required by law. GST, if applicable, is payable in addition to the fees. Pre-approved expenses are reimbursed at actual cost.",
+      "jurisdiction_note": "If the freelancer is registered as a micro or small enterprise (Udyam), the MSMED Act, 2006 caps the payment period at 45 days and adds compound interest at three times the RBI bank rate on late payments."
     },
     {
       "name": "Acceptance",
-      "definition": "How deliverables are reviewed and accepted. Fair terms give a short review window, require specific written reasons for rejection, and treat silence after the window as acceptance.",
-      "example": "The Client will review each deliverable within 10 business days. Deliverables not rejected in writing with specific reasons within that period are deemed accepted."
+      "definition": "How deliverables are reviewed and approved. Fair terms give a short review window, require specific written reasons for rejection, and treat silence after the window as acceptance.",
+      "example": "The Client will review each deliverable within 7 working days. Deliverables not rejected in writing with specific reasons within that period are deemed accepted."
     },
     {
       "name": "Intellectual Property",
-      "definition": "Who owns the work product and when ownership transfers. Fair terms transfer ownership of the final deliverables on full payment, let the contractor keep pre-existing tools and know-how with a licence to use them in the deliverables, and allow portfolio use unless confidential.",
-      "example": "On full payment, the Client owns the final deliverables. The Contractor keeps its pre-existing materials and grants the Client a non-exclusive licence to use them as part of the deliverables."
+      "definition": "Who owns the work and when ownership moves. Fair terms assign the final deliverables to the client on full payment, in writing, with the rights, territory and duration stated; let the freelancer keep pre-existing tools and know-how with a licence to use them in the deliverables; and allow portfolio use unless confidential.",
+      "example": "On receipt of full payment, the Contractor assigns to the Client all copyright in the final deliverables, worldwide and for the full term of copyright. The Contractor keeps its pre-existing materials and grants the Client a non-exclusive licence to use them as part of the deliverables.",
+      "jurisdiction_note": "Under the Copyright Act, 1957 a freelancer is the first owner unless rights are assigned in writing; an assignment silent on duration or territory is limited to five years and India."
     },
     {
       "name": "Independent Contractor Status",
-      "definition": "Relationship of the parties, control over how the work is done, taxes and benefits. Fair terms confirm the contractor controls the method, hours and tools, and is not treated as an employee in practice while being denied employee protections.",
-      "example": "The Contractor is an independent contractor, decides how and when the services are performed, and is responsible for its own taxes.",
-      "jurisdiction_note": "Misclassification tests differ by country and state and can override the label in the contract."
+      "definition": "Relationship of the parties, control over how the work is done, taxes and statutory benefits. Fair terms confirm the freelancer decides method, hours and tools, and is not controlled like an employee while being denied employee benefits.",
+      "example": "The Contractor is an independent contractor, decides how and when the services are performed, and is responsible for its own taxes and registrations.",
+      "jurisdiction_note": "Indian courts look at control and integration, not the label, to decide whether someone is an employee; the Code on Social Security, 2020 also covers gig and platform workers."
     },
     {
       "name": "Term and Termination",
-      "definition": "Duration, termination for convenience or cause, notice, and payment on termination. Fair terms give both sides a notice right and require payment for work done up to termination, plus any non-cancellable costs.",
+      "definition": "Duration, termination for convenience or cause, notice, and payment on termination. Fair terms give both sides a notice right and pay for all work done up to termination, plus non-cancellable costs.",
       "example": "Either party may terminate with 14 days written notice. The Client will pay for all work performed and approved expenses incurred up to the termination date."
     },
     {
       "name": "Confidentiality",
-      "definition": "Protection of the client's and the contractor's confidential information. Fair terms are mutual, cover genuinely confidential material, and last a defined time.",
+      "definition": "Protection of both parties' confidential information. Fair terms are mutual, cover genuinely confidential material, and last a defined time.",
       "example": "Each party will keep the other's confidential information confidential during the project and for two years afterwards."
     },
     {
       "name": "Liability and Indemnity",
-      "definition": "Caps on liability, excluded damages and indemnities. Fair terms cap the contractor's liability at roughly the fees paid, exclude indirect losses, and limit indemnities to the contractor's own breach or infringement.",
-      "example": "Each party's total liability is limited to the fees paid under this Agreement, and neither party is liable for indirect or consequential losses."
+      "definition": "Caps on liability, excluded losses and indemnities. Fair terms cap the freelancer's liability at about the fees paid, exclude indirect losses, and limit indemnities to the freelancer's own breach or infringement.",
+      "example": "Each party's total liability under this Agreement is limited to the fees paid, and neither party is liable for indirect or consequential losses."
     },
     {
       "name": "Non-Compete and Non-Solicitation",
-      "definition": "Restrictions on working for others or approaching the client's staff or customers. Fair terms avoid broad non-competes for freelancers and keep any non-solicitation narrow and short.",
+      "definition": "Restrictions on working for others or approaching the client's staff or customers. Fair terms have no post-contract non-compete and keep any non-solicitation narrow and short.",
       "example": "During the project and for six months afterwards, the Contractor will not directly solicit the Client's customers that it worked with on this project.",
-      "jurisdiction_note": "Non-competes for independent contractors are unenforceable or limited in many places."
+      "jurisdiction_note": "Section 27 of the Indian Contract Act makes post-contract non-competes void."
     },
     {
       "name": "Disputes and Governing Law",
-      "definition": "Governing law, forum, and dispute process. Fair terms use a forum convenient to both, start with good-faith negotiation, and avoid one-sided fee shifting.",
-      "example": "The parties will try to resolve disputes in good faith for 30 days before starting proceedings. This Agreement is governed by the laws of the Contractor's place of business."
+      "definition": "Governing law, forum and dispute process. Fair terms use Indian law and a forum convenient to both, start with good-faith negotiation, and avoid one-sided fee shifting.",
+      "example": "The parties will try to resolve any dispute in good faith for 30 days. Unresolved disputes go to arbitration under the Arbitration and Conciliation Act, 1996, seated in the city where the Contractor is based.",
+      "jurisdiction_note": "A Udyam-registered freelancer can take unpaid dues to the MSME Facilitation Council regardless of the dispute clause."
     }
   ]
 }

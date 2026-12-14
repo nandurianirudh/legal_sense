@@ -23,7 +23,7 @@ def test_every_everyday_rule_set_loads():
 def test_prompt_names_the_reviewer_and_flags_jurisdiction():
     prompt = analysis_system(load_ruleset("residential_lease"))
     assert "the tenant" in prompt
-    assert "check local law" in prompt
+    assert "under the law of India" in prompt and "check state law" in prompt
     assert "jurisdiction_note" in prompt
     # empty notes are left out of the prompt
     assert '"jurisdiction_note": ""' not in prompt

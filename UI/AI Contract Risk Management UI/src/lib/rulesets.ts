@@ -5,17 +5,18 @@ export interface RuleSetInfo {
   name: string;
   description?: string;
   reviewing_party?: string;
+  jurisdiction?: string;
   keywords?: string[];
 }
 
 /** Used when the server list cannot be fetched, so a live run can still start. */
 export const FALLBACK_RULESETS: RuleSetInfo[] = [
-  { id: 'residential_lease', name: 'Residential lease' },
-  { id: 'nda', name: 'Non-disclosure agreement' },
-  { id: 'freelance', name: 'Freelance or contractor agreement' },
-  { id: 'employment_offer', name: 'Employment offer letter' },
-  { id: 'saas_terms', name: 'SaaS terms of service' },
-  { id: 'b2b_services', name: 'B2B service agreement' },
+  { id: 'residential_lease', name: 'Residential lease (India)' },
+  { id: 'nda', name: 'Non-disclosure agreement (India)' },
+  { id: 'freelance', name: 'Freelance or contractor agreement (India)' },
+  { id: 'employment_offer', name: 'Employment offer letter (India)' },
+  { id: 'saas_terms', name: 'SaaS terms of service (India)' },
+  { id: 'b2b_services', name: 'B2B service agreement (India)' },
 ];
 export const DEFAULT_RULESET = 'b2b_services';
 

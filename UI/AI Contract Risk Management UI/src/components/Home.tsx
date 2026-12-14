@@ -174,7 +174,7 @@ function LiveStart({ onLive }: { onLive: (doc: Doc, ruleset: string, models: Mod
         </select>
         {(() => {
           const r = rulesets.find(x => x.id === ruleset);
-          return r?.reviewing_party ? <div className="small mut" style={{ marginTop: 4 }}>Scored from the side of {r.reviewing_party}, against terms that are fair to both sides.</div> : null;
+          return r?.reviewing_party ? <div className="small mut" style={{ marginTop: 4 }}>Scored from the side of {r.reviewing_party}, against terms that are fair to both sides{r.jurisdiction === 'India' ? ' under Indian law and practice' : ''}.</div> : null;
         })()}
       </div>
 

@@ -70,13 +70,15 @@ cached, logged or stored.
 Rule sets are JSON files in `rulesets/`, loaded by id. A new document type is
 a new file, with no code changes.
 
+All rule sets follow Indian law and market practice (`"jurisdiction": "India"`).
+
 | Id | Document type | Scored from the side of |
 |---|---|---|
-| `residential_lease` | Residential lease | the tenant |
+| `residential_lease` | Rental or leave and licence agreement | the tenant |
 | `nda` | Non-disclosure agreement | the recipient |
 | `freelance` | Freelance or contractor agreement | the freelancer |
-| `employment_offer` | Employment offer letter | the candidate |
-| `saas_terms` | SaaS terms of service | the customer |
+| `employment_offer` | Offer or appointment letter | the candidate |
+| `saas_terms` | SaaS terms of service | the customer in India |
 | `b2b_services` | B2B service agreement (the original 10 Golden Clauses) | the reviewer |
 
 Each clause type has a definition that describes the fair, balanced version
@@ -84,11 +86,16 @@ of the term, so a score measures how far a clause is from terms that are fair
 to both sides. Each file also sets `reviewing_party` (whose risk is scored)
 and `keywords` (the UI uses them to preselect the document type).
 
-The sets are jurisdiction-neutral (`"jurisdiction": "general"`). Where the
-fair norm depends on local law, such as deposit caps, notice periods or
-non-competes, a clause type carries a `jurisdiction_note`, and the prompt tells
-the models not to assume a country and to flag "check local law" instead.
-A country-specific set can be added later as its own file.
+Where a statute decides what is fair, the clause type carries a
+`jurisdiction_note` naming it, for example the Model Tenancy Act, 2021
+(deposit cap, entry notice), section 27 of the Indian Contract Act (post-exit
+non-competes are void), section 74 (penalties and bonds), the Copyright Act,
+1957 (freelance assignment), the MSMED Act (45-day payment), the labour codes
+in force since November 2025, and the DPDP Act, 2023. The prompt tells the
+models to treat a clause a statute makes void as a risk to explain, and to
+add "check state law" where rules differ by state (rent, stamp duty). The
+notes were checked in December 2026; review them when the law changes.
+A rule set for another country is a new file with its own `jurisdiction`.
 
 ## API
 

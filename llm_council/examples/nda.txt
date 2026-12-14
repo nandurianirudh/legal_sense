@@ -2,34 +2,34 @@ NON-DISCLOSURE AGREEMENT
 
 SAMPLE DOCUMENT. Fictional parties, written for the LegalSense demo. Not a template and not legal advice.
 
-This Non-Disclosure Agreement (the "Agreement") is entered into on 12 January 2026 between Lumen Analytics Ltd. ("Lumen") and Orchard Robotics Inc. ("Orchard"). Lumen is the disclosing party and Orchard is the receiving party (the "Recipient"). The parties wish to explore a possible partnership to integrate Lumen's forecasting software into Orchard's warehouse robots (the "Purpose").
+This Non-Disclosure Agreement (the "Agreement") is entered into at Pune on 12 January 2026 between Lumen Analytics Private Limited, a company incorporated under the Companies Act, 2013 with its registered office at Baner, Pune ("Lumen"), and Orchard Robotics Private Limited, with its registered office at Madhapur, Hyderabad (the "Recipient"). The parties wish to explore a partnership to integrate Lumen's demand forecasting software into the Recipient's warehouse robots (the "Purpose").
 
 1. DEFINITION OF CONFIDENTIAL INFORMATION
-"Confidential Information" means all information of any kind, whether written, oral, electronic or visual, that Lumen or any of its affiliates discloses or makes available to the Recipient at any time, whether before or after the date of this Agreement, and whether or not it is marked or identified as confidential, including all notes, analyses and materials prepared by the Recipient that contain or reflect any such information.
+"Confidential Information" means all information of any kind, whether written, oral, electronic or visual, that Lumen or any of its group companies discloses or makes available to the Recipient at any time, whether before or after the date of this Agreement, and whether or not it is marked or identified as confidential, including all notes, analyses and materials prepared by the Recipient that contain or reflect any such information.
 
 2. EXCLUSIONS
-Confidential Information does not include information that the Recipient can show by written records was in the public domain at the time of disclosure.
+Confidential Information does not include information that the Recipient can prove by written records was in the public domain at the time of disclosure.
 
 3. OBLIGATIONS OF THE RECIPIENT
 The Recipient will use the Confidential Information only for the Purpose, will protect it with at least the same care it uses for its own confidential information and no less than reasonable care, and will disclose it only to its employees who need to know it for the Purpose and who are bound by written confidentiality obligations at least as strict as these.
 
 4. COMPELLED DISCLOSURE
-If the Recipient is required by law, regulation or court order to disclose any Confidential Information, it will give Lumen prompt written notice, where legally permitted, so that Lumen may seek a protective order, and will disclose only the portion that it is legally required to disclose.
+If the Recipient is required by law, regulation or an order of a court or regulator to disclose any Confidential Information, it will give Lumen prompt written notice, where legally permitted, so that Lumen may seek a protective order, and will disclose only the portion that it is legally required to disclose.
 
-5. NO LICENCE
-All Confidential Information remains the property of Lumen. Nothing in this Agreement grants the Recipient any licence or right in any patent, copyright, trade secret or other intellectual property of Lumen.
+5. PERSONAL DATA
+Lumen may share sample datasets that contain names and phone numbers of its customers' delivery staff. The Recipient will process such data only for the Purpose and will comply with all applicable data protection laws.
 
 6. DURATION
-This Agreement and the Recipient's obligations under it continue in force indefinitely and survive any termination of the discussions between the parties.
+This Agreement and the Recipient's obligations under it continue in force in perpetuity and survive any termination of the discussions between the parties.
 
 7. RETURN OR DESTRUCTION
-Within five (5) days of Lumen's request, the Recipient will return or permanently destroy all Confidential Information in its possession, including all copies held in backup systems and archives, and an officer of the Recipient will certify in writing that this has been done.
+Within three (3) days of Lumen's request, the Recipient will return or permanently destroy all Confidential Information in its possession, including all copies held in backup systems and archives, and a director of the Recipient will certify on affidavit that this has been done.
 
-8. NON-SOLICITATION AND NON-COMPETITION
-For three (3) years after the date of this Agreement, the Recipient will not, directly or indirectly, employ or solicit any employee or contractor of Lumen, and will not develop, market or invest in any forecasting, analytics or inventory planning product, whether or not it uses any Confidential Information.
+8. NON-COMPETE AND NON-SOLICITATION
+For three (3) years after the date of this Agreement, the Recipient will not, directly or indirectly, employ or solicit any employee or consultant of Lumen, and will not develop, market or invest in any forecasting, analytics or inventory planning product anywhere in India, whether or not it uses any Confidential Information.
 
 9. LIQUIDATED DAMAGES
-Any breach of this Agreement by the Recipient will entitle Lumen to liquidated damages of 500,000 for each breach, in addition to any other remedy, without any need to prove actual loss.
+Any breach of this Agreement by the Recipient will entitle Lumen to liquidated damages of Rs. 50,00,000 (Rupees Fifty Lakh only) for each breach, in addition to any other remedy, without any need to prove actual loss.
 
 10. INDEMNITY
 The Recipient will indemnify Lumen against all losses, damages, costs and expenses, including legal fees, arising from any disclosure or use of Confidential Information by any person who received it from the Recipient, whether or not the Recipient was at fault.
@@ -40,8 +40,11 @@ Neither party is obliged to enter into any further agreement. Either party may e
 12. NO WARRANTY
 Confidential Information is provided "as is". Lumen makes no warranty as to its accuracy or completeness.
 
-13. GOVERNING LAW AND JURISDICTION
-This Agreement is governed by the laws of the jurisdiction where Lumen has its head office. The courts of that jurisdiction have exclusive jurisdiction over any dispute, and the Recipient will pay all of Lumen's legal costs in connection with any dispute.
+13. STAMP DUTY
+The Recipient shall bear the stamp duty payable on this Agreement.
 
-Signed for Lumen Analytics Ltd.: ____________________
-Signed for Orchard Robotics Inc.: ____________________
+14. GOVERNING LAW AND DISPUTES
+This Agreement is governed by the laws of India. Any dispute shall be referred to a sole arbitrator appointed by Lumen, and the seat of arbitration shall be Pune. The Recipient will pay all of Lumen's legal costs in connection with any dispute.
+
+For Lumen Analytics Private Limited: ____________________
+For Orchard Robotics Private Limited: ____________________

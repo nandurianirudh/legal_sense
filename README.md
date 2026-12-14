@@ -7,6 +7,10 @@ and, if needed, an arbitrator. You get a plain-English summary, a score and
 reasons for every clause, and suggested wording you can download as a Word
 file with tracked changes.
 
+It covers rental agreements, NDAs, freelance contracts, offer letters, SaaS
+terms and B2B service agreements, each with its own rule set based on Indian
+law and market practice.
+
 Not legal advice.
 
 ![Report view](docs/screenshots/report.png)
@@ -102,15 +106,17 @@ and never written to a recording. Then commit the files in `public/demo/`.
 
 | Example | File in `llm_council/examples/` | Rule set |
 |---|---|---|
-| Apartment lease | `residential-lease.txt` | `residential_lease` |
+| Rental agreement | `residential-lease.txt` | `residential_lease` |
 | NDA | `nda.txt` | `nda` |
 | Freelance contract | `freelance-agreement.txt` | `freelance` |
 | Job offer letter | `offer-letter.txt` | `employment_offer` |
 | SaaS terms of service | `saas-terms.txt` | `saas_terms` |
 | IT service agreement | `it-service-agreement.txt` | `b2b_services` |
 
-The first five are fictional samples written for this demo, each with a mix of
-fair and one-sided clauses. `examples/manifest.json` sets their titles and
+The first five are fictional Indian samples written for this demo (rupee
+amounts, Indian cities, made-up parties), each with a mix of fair and
+one-sided clauses. The IT service agreement is the original team project's
+sample, a real US university SLA. `examples/manifest.json` sets their titles and
 order. To record a document of your own:
 `python -m scripts.record_demo --file my.txt --id my-doc --title "My doc" --ruleset nda`.
 

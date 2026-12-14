@@ -1,8 +1,8 @@
 {
   "id": "b2b_services",
-  "name": "B2B service agreement",
-  "description": "Ten clause types every business-to-business service agreement should get right. Ported from the original golden clause library.",
-  "jurisdiction": "general",
+  "name": "B2B service agreement (India)",
+  "description": "Ten clause types every business-to-business service agreement should get right, judged under Indian law. Ported from the original golden clause library.",
+  "jurisdiction": "India",
   "reviewing_party": "the party reviewing the contract (usually the client buying the services)",
   "keywords": [
     "service level",
@@ -19,7 +19,8 @@
     {
       "name": "Payment Terms",
       "definition": "Clause defining pricing structure, fee schedules, rate cards, payment due dates, invoicing triggers, proration methodology, interest on delayed payments, restrictions on unilateral or indefinite withholding of payments, and anything related to billing or financial charges.",
-      "example": "The fees set forth in Schedule A shall be invoiced monthly and paid within thirty (30) days of receipt. Any undisputed amounts not paid when due shall accrue interest at the rate of 1.5% per month until paid in full."
+      "example": "The fees set forth in Schedule A shall be invoiced monthly and paid within thirty (30) days of receipt. Any undisputed amounts not paid when due shall accrue interest at the rate of 1.5% per month until paid in full.",
+      "jurisdiction_note": "If the provider is a Udyam-registered micro or small enterprise, the MSMED Act, 2006 caps payment at 45 days with compound interest at three times the RBI bank rate on delay. State GST and TDS treatment."
     },
     {
       "name": "Term and Termination",
@@ -34,12 +35,14 @@
     {
       "name": "Confidentiality",
       "definition": "Clause defining confidential information, duration of confidentiality obligations, permitted disclosures, legal exceptions, and data handling or return/destruction upon termination.",
-      "example": "Each party shall maintain in confidence all Confidential Information disclosed by the other party and shall not disclose such information except as expressly permitted under this Agreement."
+      "example": "Each party shall maintain in confidence all Confidential Information disclosed by the other party and shall not disclose such information except as expressly permitted under this Agreement.",
+      "jurisdiction_note": "Personal data shared under the agreement is subject to the Digital Personal Data Protection Act, 2023 and its 2025 Rules."
     },
     {
       "name": "Limitation of Liability",
       "definition": "Clause defining liability caps linked to fees paid, exclusion of indirect or consequential damages, and clearly defined carve-outs.",
-      "example": "In no event shall either party be liable for any indirect, incidental, or consequential damages, and each party’s aggregate liability shall not exceed the fees paid under this Agreement."
+      "example": "In no event shall either party be liable for any indirect, incidental, or consequential damages, and each party’s aggregate liability shall not exceed the fees paid under this Agreement.",
+      "jurisdiction_note": "Sections 73 and 74 of the Indian Contract Act limit damages to reasonable compensation; section 28 voids clauses that shorten the time to bring a claim."
     },
     {
       "name": "Indemnity",
@@ -59,7 +62,8 @@
     {
       "name": "Governing Law & Jurisdiction",
       "definition": "Clause specifying governing law, exclusive jurisdiction, arbitration seat and venue if applicable, and ensuring no conflicting dispute resolution mechanisms.",
-      "example": "This Agreement shall be governed by and construed in accordance with the laws of India, and the courts of Bengaluru shall have exclusive jurisdiction."
+      "example": "This Agreement shall be governed by and construed in accordance with the laws of India, and the courts of Bengaluru shall have exclusive jurisdiction.",
+      "jurisdiction_note": "Arbitration is governed by the Arbitration and Conciliation Act, 1996; name the seat. The agreement must be stamped under the applicable state Stamp Act."
     },
     {
       "name": "Force Majeure",

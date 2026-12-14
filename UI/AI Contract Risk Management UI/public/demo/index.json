@@ -1,11 +1,62 @@
 [
   {
+    "id": "residential-lease",
+    "title": "Rental agreement",
+    "subtitle": "Bengaluru flat, 11 months",
+    "icon": "home",
+    "filename": "rental agreement.pdf",
+    "ruleset": "residential_lease",
+    "recorded": "2026-12-14",
+    "legacy": false
+  },
+  {
+    "id": "nda",
+    "title": "NDA",
+    "subtitle": "Pune and Hyderabad startups",
+    "icon": "nda",
+    "filename": "nda.pdf",
+    "ruleset": "nda",
+    "recorded": "2026-12-14",
+    "legacy": false
+  },
+  {
+    "id": "freelance-agreement",
+    "title": "Freelance contract",
+    "subtitle": "Designer and Mumbai agency",
+    "icon": "briefcase",
+    "filename": "freelance agreement.docx",
+    "ruleset": "freelance",
+    "recorded": "2026-12-14",
+    "legacy": false
+  },
+  {
+    "id": "offer-letter",
+    "title": "Job offer letter",
+    "subtitle": "Notice, bond, non-compete",
+    "icon": "letter",
+    "filename": "offer letter.pdf",
+    "ruleset": "employment_offer",
+    "recorded": "2026-12-14",
+    "legacy": false
+  },
+  {
+    "id": "saas-terms",
+    "title": "SaaS terms of service",
+    "subtitle": "US software, Indian customer",
+    "icon": "cloud",
+    "filename": "terms of service.pdf",
+    "ruleset": "saas_terms",
+    "recorded": "2026-12-14",
+    "legacy": false
+  },
+  {
     "id": "it-service-agreement",
     "title": "IT service agreement",
-    "subtitle": "University IT support SLA",
+    "subtitle": "Hospital IT support, Chennai",
     "icon": "laptop",
-    "filename": "sample contract.pdf",
-    "recorded": "2026-02",
-    "legacy": true
+    "filename": "it services agreement.pdf",
+    "ruleset": "b2b_services",
+    "recorded": "2026-12-14",
+    "legacy": false
   }
 ]

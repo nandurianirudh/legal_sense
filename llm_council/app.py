@@ -1,20 +1,28 @@
-"""LegalSense API. Stateless: uploads are read in memory and nothing is written to disk.
+"""LegalSense API. Stateless: nothing is written to disk, nothing is kept between requests.
 
-The bundled reports in ``reports/`` are read-only samples used for the demo's
-replay mode and the dashboard.
+The browser extracts the text of the document and sends it here together with
+the caller's own API keys. The check streams its progress back as
+Server-Sent Events. Keys live only for the length of the request: they are
+held in ``SecretStr``, never logged and never echoed in error messages.
+
+The demo mode needs no backend at all: the browser replays a recorded run
+from a static file.
 """
-import json
+import asyncio
 import logging
 import os
-from functools import lru_cache
-from pathlib import Path
+from typing import AsyncIterator
 
 from dotenv import load_dotenv
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, StreamingResponse
+from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
-from extract import extract_text_from_file
-from pipeline import PipelineError, Report, check_document_report, models_from_env, open_backends
+from pipeline import ModelConfig, PipelineEvent, Provider, check_document, models_from_env, open_backends
+from pipeline import config as limits
+from pipeline.providers import PROVIDERS, BaseUrlError, validate_base_url
 from pipeline.rulesets import DEFAULT_RULESET, UnknownRuleSet, available_rulesets, load_ruleset
 
 load_dotenv()
@@ -32,58 +40,115 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-REPORTS_DIR = Path(__file__).resolve().parent / "reports"
-ALLOWED_EXTENSIONS = {".pdf", ".docx", ".txt"}
-MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024   # Vercel caps request bodies at 4.5 MB
+# Server-side keys are for local development only. A public deployment leaves
+# this off so that every live run uses the caller's own key.
+ALLOW_SERVER_KEYS = os.getenv("ALLOW_SERVER_KEYS", "").lower() in ("1", "true", "yes")
+KEEPALIVE_SECS = 15.0
 
 
-# ── Legacy response shape, kept until the UI moves to the new report ────────
+# ── Request models ───────────────────────────────────────────────────────────
 
-def legacy_results(report: Report) -> list[dict]:
+class ModelIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    provider: Provider
+    api_key: SecretStr = Field(min_length=8, max_length=400)
+    model: str = Field(default="", max_length=100)
+    base_url: str | None = Field(default=None, max_length=200)
+
+
+class AnalyzeRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    text: str = Field(min_length=1, max_length=limits.MAX_DOCUMENT_CHARS)
+    filename: str | None = Field(default=None, max_length=200)
+    ruleset: str = Field(default=DEFAULT_RULESET, max_length=64)
+    models: list[ModelIn] = Field(default_factory=list, max_length=len(Provider))
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error(_: Request, exc: RequestValidationError):
+    # FastAPI's default body echoes the input, which could include an API key.
+    errors = [{"loc": [str(p) for p in e.get("loc", [])], "msg": e.get("msg", "invalid")} for e in exc.errors()]
+    return JSONResponse(status_code=422, content={"detail": errors})
+
+
+def build_models(req: AnalyzeRequest) -> list[ModelConfig]:
+    if not req.models:
+        if ALLOW_SERVER_KEYS and (env := models_from_env()):
+            return env
+        raise HTTPException(400, "Add at least one API key.")
+    providers = [m.provider for m in req.models]
+    if len(set(providers)) != len(providers):
+        raise HTTPException(400, "Use each provider at most once.")
     out = []
-    for c in report.clauses:
-        out.append({
-            "clause_id": c.clause_id,
-            "clause_text": c.text,
-            "golden_clause_detected": c.clause_type is not None,
-            "golden_clause_type": c.clause_type,
-            "final_risk_score": c.risk_score,
-            "risk_level": c.risk_level.title(),
-            "business_risk_if_ignored": c.business_risk_if_ignored,
-            "suggested_correction": c.suggested_correction,
-            "justification": c.rationale,
-            "confidence": c.confidence,
-        })
+    for m in req.models:
+        try:
+            validate_base_url(m.provider, m.base_url)
+        except BaseUrlError as e:
+            raise HTTPException(400, str(e))
+        out.append(ModelConfig(provider=m.provider, api_key=m.api_key, model=m.model, base_url=m.base_url or None))
     return out
 
 
-# ── Bundled sample reports (read-only) ──────────────────────────────────────
+# ── Server-Sent Events ───────────────────────────────────────────────────────
 
-@lru_cache(maxsize=1)
-def sample_reports() -> dict[str, dict]:
-    reports = {}
-    for path in sorted(REPORTS_DIR.glob("*.json")):
-        try:
-            data = json.loads(path.read_text(encoding="utf-8"))
-            reports[data["id"]] = data
-        except (OSError, ValueError, KeyError) as e:
-            logger.warning("Skipping malformed sample report %s: %s", path.name, e)
-    return reports
+def sse(event: PipelineEvent) -> str:
+    return f"event: {event.type}\ndata: {event.model_dump_json()}\n\n"
 
 
-def _level(r: dict) -> str:
-    level = (r.get("risk_level") or "none").lower()
-    return "medium" if level == "moderate" else level
+async def with_keepalive(events: AsyncIterator[str], every: float = KEEPALIVE_SECS) -> AsyncIterator[str]:
+    """Pass events through, sending an SSE comment when the pipeline is quiet.
+
+    A long model call can take tens of seconds; the comment keeps proxies from
+    closing an idle connection. The pending step is never cancelled.
+    """
+    it = events.__aiter__()
+    step = asyncio.ensure_future(it.__anext__())
+    try:
+        while True:
+            done, _ = await asyncio.wait({step}, timeout=every)
+            if not done:
+                yield ": keepalive\n\n"
+                continue
+            try:
+                item = step.result()
+            except StopAsyncIteration:
+                return
+            yield item
+            step = asyncio.ensure_future(it.__anext__())
+    finally:
+        if not step.done():
+            step.cancel()
 
 
-def _overall(results: list[dict]) -> str:
-    levels = {_level(r) for r in results}
-    return "High" if "high" in levels else "Medium" if "medium" in levels else "Low"
+async def run_stream(text: str, models: list[ModelConfig], ruleset: str) -> AsyncIterator[str]:
+    try:
+        async with open_backends(models) as backends:
+            async for ev in check_document(text, backends, ruleset_id=ruleset):
+                yield sse(ev)
+    except asyncio.CancelledError:
+        raise
+    except Exception as e:  # never let a key or prompt text reach the log
+        logger.error("Run failed: %s", type(e).__name__)
+        yield sse(PipelineEvent(type="error", message="The check stopped unexpectedly. Please try again."))
 
+
+# ── Routes ───────────────────────────────────────────────────────────────────
 
 @app.get("/health")
 async def health_check():
     return {"status": "ok"}
+
+
+@app.get("/config")
+async def get_config():
+    return {
+        "max_document_chars": limits.MAX_DOCUMENT_CHARS,
+        "server_keys": ALLOW_SERVER_KEYS and bool(models_from_env()),
+        "providers": {p.value: {"default_model": s.default_model, "base_url": s.base_url}
+                      for p, s in PROVIDERS.items()},
+    }
 
 
 @app.get("/rulesets")
@@ -92,81 +157,20 @@ async def list_rulesets():
              "clause_types": rs.type_names} for rs in map(load_ruleset, available_rulesets())]
 
 
-@app.post("/analyze")
-async def analyze_contract(file: UploadFile = File(...), ruleset: str = Form(DEFAULT_RULESET)):
-    ext = os.path.splitext(file.filename or "")[1].lower()
-    if ext not in ALLOWED_EXTENSIONS:
-        raise HTTPException(400, f"Unsupported file type '{ext}'. Allowed: {', '.join(sorted(ALLOWED_EXTENSIONS))}")
-    content = await file.read(MAX_FILE_SIZE_BYTES + 1)
-    if len(content) > MAX_FILE_SIZE_BYTES:
-        raise HTTPException(413, "File too large. The maximum is 4 MB.")
+@app.post("/analyze/stream")
+async def analyze_stream(req: AnalyzeRequest):
     try:
-        load_ruleset(ruleset)
+        load_ruleset(req.ruleset)
     except UnknownRuleSet as e:
         raise HTTPException(400, str(e))
-
-    contract_text = extract_text_from_file(content, file.filename)
-    if not contract_text.strip():
-        raise HTTPException(400, "Could not extract text from file.")
-
-    models = models_from_env()
-    if not models:
-        raise HTTPException(503, "No model API keys are configured on the server.")
-    try:
-        async with open_backends(models) as backends:
-            report = await check_document_report(contract_text, backends, ruleset_id=ruleset)
-    except PipelineError as e:
-        raise HTTPException(422, str(e))
-
-    return {
-        "filename": file.filename,
-        "report": report.model_dump(),
-        "results": legacy_results(report),
-        "contract_text": contract_text,
-    }
-
-
-@app.get("/dashboard-stats")
-async def get_stats():
-    reports = list(sample_reports().values())
-    results = [r for rep in reports for r in rep.get("results", [])]
-    dist: dict[str, int] = {}
-    for r in results:
-        key = _level(r).title()
-        dist[key] = dist.get(key, 0) + 1
-    scores = [r.get("final_risk_score") or 0 for r in results]
-    return {
-        "total_contracts": len(reports),
-        "total_clauses": len(results),
-        "total_risky_clauses": sum(1 for r in results if _level(r) != "none"),
-        "high_risk_contracts": sum(1 for rep in reports if _overall(rep.get("results", [])) == "High"),
-        "risk_distribution": dist,
-        "avg_risk_score": round(sum(scores) / len(scores), 2) if scores else 0,
-    }
-
-
-@app.get("/reports")
-async def get_reports():
-    out = []
-    for data in sample_reports().values():
-        results = data.get("results", [])
-        out.append({
-            "id": data["id"],
-            "filename": data.get("filename"),
-            "timestamp": data.get("timestamp"),
-            "status": "completed",
-            "risk_level": _overall(results),
-            "flagged_count": sum(1 for r in results if _level(r) != "none"),
-        })
-    return sorted(out, key=lambda x: x.get("timestamp") or "", reverse=True)
-
-
-@app.get("/reports/{report_id}")
-async def get_report(report_id: str):
-    report = sample_reports().get(report_id)    # looked up by id, never joined into a path
-    if report is None:
-        raise HTTPException(404, "Report not found")
-    return report
+    if not req.text.strip():
+        raise HTTPException(400, "The document is empty.")
+    models = build_models(req)
+    return StreamingResponse(
+        with_keepalive(run_stream(req.text, models, req.ruleset)),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
+    )
 
 
 if __name__ == "__main__":

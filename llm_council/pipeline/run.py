@@ -128,7 +128,8 @@ async def check_document(
             "Please split it into smaller parts."))
         return
     yield PipelineEvent(type="progress", stage="segment", message=f"Found {len(clauses)} clauses",
-                        data={"method": seg.method, "clauses": len(clauses), "coverage": seg.checks.coverage})
+                        data={"method": seg.method, "clauses": len(clauses), "coverage": seg.checks.coverage,
+                              "outline": [{"id": c.id, "number": c.number, "heading": c.heading} for c in clauses]})
 
     # ── 2. Batched analysis ─────────────────────────────────────────────────
     labels = [b.label for b in backends]
@@ -142,7 +143,8 @@ async def check_document(
         for a in result.assessments:
             assessments[a.clause_id][label] = a
         return [PipelineEvent(type="progress", stage="analyze", message=f"{label} finished a batch",
-                              data={"model": label, "clauses": [a.clause_id for a in result.assessments]})]
+                              data={"model": label, "clauses": [a.clause_id for a in result.assessments],
+                                    "scores": {a.clause_id: a.risk_score for a in result.assessments}})]
 
     async for ev in _stream_jobs(analysis_jobs(backends, clauses, text, rs, ctx), on_analysis):
         yield ev
@@ -168,6 +170,12 @@ async def check_document(
         else:
             final[c.id], resolution[c.id] = merge(got), "consensus"
 
+    settled = [cid for cid in final]
+    if multi and settled:
+        yield PipelineEvent(type="progress", stage="analyze",
+                            message=f"The models agree on {len(settled)} clause(s)",
+                            data={"final": _final_scores(final, settled)})
+
     # ── 3. Council review (only on real disagreement) ────────────────────────
     if flagged:
         yield PipelineEvent(type="stage", stage="council",
@@ -182,7 +190,8 @@ async def check_document(
             for r in result.revisions:
                 revised[r.clause_id][label] = ClauseAssessment(**r.model_dump(exclude={"review_note"}))
             return [PipelineEvent(type="progress", stage="council", message=f"{label} revised its view",
-                                  data={"model": label, "clauses": [r.clause_id for r in result.revisions]})]
+                                  data={"model": label, "clauses": [r.clause_id for r in result.revisions],
+                                        "scores": {r.clause_id: r.risk_score for r in result.revisions}})]
 
         async for ev in _stream_jobs(council_jobs(backends, flagged, text, assessments, rs, ctx), on_council):
             yield ev
@@ -195,6 +204,12 @@ async def check_document(
                 still.append(c)
             else:
                 final[c.id], resolution[c.id] = merge(got), "council"
+
+        council_settled = [c.id for c in flagged if c not in still]
+        if council_settled:
+            yield PipelineEvent(type="progress", stage="council",
+                                message=f"The council settled {len(council_settled)} clause(s)",
+                                data={"final": _final_scores(final, council_settled)})
 
         # ── 4. Arbitration (only if the council still disagrees) ─────────────
         if still:
@@ -213,7 +228,8 @@ async def check_document(
                     final[v.clause_id], resolution[v.clause_id] = verdict_to_assessment(v, bal), "arbitration"
                     pending.discard(v.clause_id)
                 return [PipelineEvent(type="progress", stage="arbitrate", message="Arbitrator ruled on a batch",
-                                      data={"clauses": [v.clause_id for v in result.verdicts]})]
+                                      data={"clauses": [v.clause_id for v in result.verdicts],
+                                            "final": _final_scores(final, [v.clause_id for v in result.verdicts])})]
 
             async for ev in _stream_jobs(arbitration_jobs(arbitrator, still, text, assessments, rs, ctx),
                                          on_arbitration):
@@ -250,6 +266,10 @@ async def check_document(
         duration_secs=round(time.monotonic() - started, 2),
     )
     yield PipelineEvent(type="result", stage="finalize", message="Done", data=report.model_dump())
+
+
+def _final_scores(final: dict[str, ClauseAssessment], ids: list[str]) -> dict[str, float]:
+    return {cid: final[cid].risk_score for cid in ids if cid in final}
 
 
 def summarize(results: list[ClauseResult]) -> ReportSummary:

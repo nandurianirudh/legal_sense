@@ -1,0 +1,11 @@
+[
+  {
+    "id": "it-service-agreement",
+    "title": "IT service agreement",
+    "subtitle": "University IT support SLA",
+    "icon": "laptop",
+    "filename": "sample contract.pdf",
+    "recorded": "2026-02",
+    "legacy": true
+  }
+]

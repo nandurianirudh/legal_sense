@@ -50,7 +50,8 @@ For EVERY clause in the input, return one assessment with the same clause_id:
 - business_risk_if_ignored and suggested_correction: only when risk_score is 4 or more, otherwise null.
   A suggested correction is a minimal redraft that stays close to the original wording, keeps the
   commercial intent, fixes only the material weaknesses, has no placeholders or commentary, and can be
-  pasted straight into the contract.
+  pasted straight into the contract. Redraft the clause body only: leave out its number and heading,
+  which are kept as they are.
 
 {SCORING_RUBRIC}
 

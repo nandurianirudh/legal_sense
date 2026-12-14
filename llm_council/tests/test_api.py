@@ -114,3 +114,34 @@ def test_keepalive_does_not_cancel_slow_steps():
     out = asyncio.run(collect())
     assert out[-2:] == ["a", "b"]
     assert ": keepalive\n\n" in out
+
+
+def test_rate_limiter_caps_runs_per_client_and_at_once():
+    now = [0.0]
+    rl = api.RateLimiter(per_window=2, window_secs=100, max_concurrent=3, clock=lambda: now[0])
+    t1, err = rl.acquire("a")
+    assert t1 and err is None
+    t2, _ = rl.acquire("a")
+    rl.release(t1)
+    rl.release(t2)
+    tok, err = rl.acquire("a")
+    assert tok is None and "Too many" in err
+    assert rl.acquire("b")[0] is not None          # other clients are unaffected
+    now[0] = 101
+    assert rl.acquire("a")[0] is not None           # window slides
+    # concurrency: b and a still hold runs; one more fills it, the next is refused
+    assert rl.acquire("c")[0] is not None
+    tok, err = rl.acquire("d")
+    assert tok is None and "busy" in err
+    now[0] = 101 + api.STALE_RUN_SECS + 1           # runs that never released expire
+    assert rl.acquire("d")[0] is not None
+
+
+def test_stream_returns_429_when_rate_limited(fake_backends, monkeypatch, simple_text):
+    monkeypatch.setattr(api, "limiter", api.RateLimiter(per_window=1, window_secs=600, max_concurrent=4))
+    client = TestClient(api.app)
+    body = {"text": simple_text, "models": [{"provider": "openai", "api_key": KEY}]}
+    assert client.post("/analyze/stream", json=body).status_code == 200
+    assert api.limiter.active == {}                 # released when the stream ended
+    r = client.post("/analyze/stream", json=body)
+    assert r.status_code == 429 and KEY not in r.text

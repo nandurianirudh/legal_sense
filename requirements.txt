@@ -1,0 +1,7 @@
+# Python packages for the Vercel deployment (api/index.py).
+# Keep in step with llm_council/requirements.txt, minus local-only tools
+# (uvicorn, python-dotenv), which the serverless function does not need.
+openai==2.17.0
+httpx>=0.27,<1
+pydantic==2.12.5
+fastapi==0.132.0

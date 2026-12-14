@@ -25,7 +25,7 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from . import config
-from .providers import PROVIDERS, ModelConfig
+from .providers import ModelConfig
 
 log = logging.getLogger("legalsense.llm")
 
@@ -128,7 +128,6 @@ class OpenAICompatBackend:
 
         self.cfg = cfg
         self.label = cfg.label
-        self._spec = PROVIDERS[cfg.provider]
         self._client = AsyncOpenAI(
             api_key=cfg.api_key.get_secret_value(),
             base_url=cfg.resolved_base_url,
@@ -149,8 +148,6 @@ class OpenAICompatBackend:
             max_completion_tokens=config.MAX_OUTPUT_TOKENS,
             timeout=httpx.Timeout(timeout, connect=min(config.CONNECT_TIMEOUT_SECS, timeout)),
         )
-        if self._spec.send_temperature:
-            kwargs["temperature"] = 0
         try:
             resp = await self._client.chat.completions.create(**kwargs)
         except openai.RateLimitError as e:

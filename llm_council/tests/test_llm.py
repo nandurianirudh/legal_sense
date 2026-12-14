@@ -165,9 +165,8 @@ def _resp(status, headers=None):
     return httpx.Response(status, headers=headers or {}, request=httpx.Request("POST", "https://x/v1/chat"))
 
 
-@pytest.mark.parametrize("provider,expects_temperature", [
-    (Provider.OPENAI, False), (Provider.ANTHROPIC, False), (Provider.GEMINI, False)])
-async def test_backend_request_shape(provider, expects_temperature):
+@pytest.mark.parametrize("provider", [Provider.OPENAI, Provider.ANTHROPIC, Provider.GEMINI])
+async def test_backend_request_shape(provider):
     b = _backend(provider)
     seen = {}
 
@@ -178,7 +177,7 @@ async def test_backend_request_shape(provider, expects_temperature):
 
     b._client.chat.completions.create = create
     assert await b.complete([{"role": "user", "content": "x"}], {"type": "json_schema"}, 30) == "{}"
-    assert ("temperature" in seen) is expects_temperature
+    assert "temperature" not in seen and "top_p" not in seen
     assert seen["response_format"] == {"type": "json_schema"}
     assert seen["model"] == b.cfg.model_id
     await b.aclose()

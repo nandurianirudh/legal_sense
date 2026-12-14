@@ -29,32 +29,27 @@ class ProviderSpec:
     base_url: str
     default_model: str
     env_key: str
-    # Reasoning models from OpenAI, and Claude 4.7 and later, reject a
-    # temperature below 1. Google asks that Gemini 3 models stay at their
-    # default of 1.0, because lower values can make them loop. So none of the
-    # current defaults get temperature=0; the flag stays for older models.
-    send_temperature: bool
 
 
 # Default models checked against each provider's model list in December 2026.
+# No temperature is ever sent: every model runs at its own default. OpenAI's
+# reasoning models and current Claude models reject temperature=0, and Google
+# asks that Gemini 3 models stay at 1.0 because lower values can make them loop.
 PROVIDERS: dict[Provider, ProviderSpec] = {
     Provider.OPENAI: ProviderSpec(
         base_url="https://api.openai.com/v1/",
         default_model="gpt-6-luna",
         env_key="OPENAI_API_KEY",
-        send_temperature=False,
     ),
     Provider.ANTHROPIC: ProviderSpec(
         base_url="https://api.anthropic.com/v1/",
         default_model="claude-haiku-5-5",
         env_key="ANTHROPIC_API_KEY",
-        send_temperature=False,
     ),
     Provider.GEMINI: ProviderSpec(
         base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
         default_model="gemini-3.8-flash",
         env_key="GOOGLE_API_KEY",
-        send_temperature=False,
     ),
 }
 

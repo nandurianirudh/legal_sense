@@ -129,7 +129,7 @@ async def check_document(
         return
     yield PipelineEvent(type="progress", stage="segment", message=f"Found {len(clauses)} clauses",
                         data={"method": seg.method, "clauses": len(clauses), "coverage": seg.checks.coverage,
-                              "outline": [{"id": c.id, "number": c.number, "heading": c.heading} for c in clauses]})
+                              "outline": [{"id": c.id, "number": c.number, "heading": c.heading, "part": c.part} for c in clauses]})
 
     # ── 2. Batched analysis ─────────────────────────────────────────────────
     labels = [b.label for b in backends]

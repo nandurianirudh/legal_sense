@@ -1,388 +1,138 @@
-import { useState, useEffect } from 'react';
-import { Toaster, toast } from 'sonner';
-import { Sidebar } from './components/Sidebar';
-import { Dashboard } from './components/Dashboard';
-import { UploadContract } from './components/UploadContract';
-import { ContractReview } from './components/ContractReview';
-import { GoldenClauseLibrary } from './components/GoldenClauseLibrary';
-import { Settings } from './components/Settings';
-import { LandingPage } from './components/LandingPage';
-import { PastReports } from './components/PastReports';
-import { API_BASE_URL } from './utils/api';
-import { BRAND } from './config/brand';
-import { ShieldCheck, Menu } from 'lucide-react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
+import type { Decision, ModelInput, PipelineEvent, Report, RunResult } from './lib/types';
+import { applyEvent, initialLive, type LiveState } from './lib/live';
+import { loadDemo, replay } from './lib/demo';
+import { ApiError, streamAnalyze } from './lib/api';
+import { downloadJson, downloadWord } from './lib/exports';
+import { REPO_URL, TopBar } from './components/common';
+import { Home } from './components/Home';
+import { LiveRun } from './components/LiveRun';
+import { DownloadMenu, ReportView } from './components/ReportView';
+import { CompareView } from './components/CompareView';
+import { PrintReport } from './components/PrintReport';
 
-type View = 'landing' | 'dashboard' | 'upload' | 'library' | 'reports' | 'clauses' | 'settings' | 'review';
+type View = 'home' | 'run' | 'report' | 'compare' | 'print';
+type Action = { type: 'reset' } | { type: 'event'; ev: PipelineEvent; t: number };
 
-export interface AnalysisJob {
-  id: string;
-  filename: string;
-  file?: File;
-  status: 'analyzing' | 'completed' | 'error';
-  results?: any[];
-  contractText?: string;
-  timestamp: string | Date;
-}
-
-export interface AppSettings {
-  riskLevel: 'low' | 'medium' | 'strict';
-  autoFlag: boolean;
-  sendAlerts: boolean;
-  industry: string;
-  contractType: string;
-  useCustomLibrary: boolean;
-  allowSuggestions: boolean;
-}
-
-const DEFAULT_SETTINGS: AppSettings = {
-  riskLevel: 'medium',
-  autoFlag: true,
-  sendAlerts: true,
-  industry: 'technology',
-  contractType: 'service',
-  useCustomLibrary: false,
-  allowSuggestions: true,
-};
-
-function loadSettings(): AppSettings {
-  try {
-    const saved = localStorage.getItem('app_settings');
-    if (saved) return { ...DEFAULT_SETTINGS, ...JSON.parse(saved) };
-  } catch (e) {
-    console.error('Error loading settings:', e);
-  }
-  return DEFAULT_SETTINGS;
-}
-
-interface AppState {
-  view: View;
-  selectedContractId?: string;
-  dashboardStats?: any;
+function liveReducer(s: LiveState, a: Action): LiveState {
+  return a.type === 'reset' ? initialLive : applyEvent(s, a.ev, a.t);
 }
 
 export default function App() {
-  const [appState, setAppState] = useState<AppState>({
-    view: 'landing'
-  });
-  const [sidebarOpen, setSidebarOpen] = useState(true);
+  const [view, setView] = useState<View>('home');
+  const [mode, setMode] = useState<'demo' | 'byok'>('demo');
+  const [live, dispatch] = useReducer(liveReducer, initialLive);
+  const [runInfo, setRunInfo] = useState<Omit<RunResult, 'report' | 'finishedAt'> | null>(null);
+  const [result, setResult] = useState<RunResult | null>(null);
+  const [decisions, setDecisions] = useState<Record<string, Decision>>({});
+  const [elapsed, setElapsed] = useState(0);
+  const [autoPrint, setAutoPrint] = useState(false);
+  const started = useRef(0);
+  const stopRef = useRef<() => void>(() => {});
+  const isLive = view === 'home' ? mode === 'byok' : !!runInfo && !runInfo.demo;
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const ended = useRef(false);
 
-  const [jobs, setJobs] = useState<Record<string, AnalysisJob>>({});
-  const [settings, setSettings] = useState<AppSettings>(loadSettings);
+  const go = (v: View) => { setView(v); window.scrollTo(0, 0); };
 
-  const fetchStats = async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/dashboard-stats`);
-      const data = await response.json();
-      setAppState(prev => ({ ...prev, dashboardStats: data }));
-    } catch (error) {
-      console.error('Error fetching stats:', error);
-    }
+  const stop = useCallback(() => { stopRef.current(); stopRef.current = () => {}; }, []);
+
+  const begin = (info: Omit<RunResult, 'report' | 'finishedAt'>) => {
+    stop();
+    dispatch({ type: 'reset' });
+    setResult(null);
+    setDecisions({});
+    setRunInfo(info);
+    setElapsed(0);
+    setLoadError(null);
+    ended.current = false;
+    started.current = performance.now();
+    go('run');
   };
-
-  const fetchReports = async () => {
-    try {
-      const response = await fetch(`${API_BASE_URL}/reports`);
-      const data = await response.json();
-      const reportsMap: Record<string, AnalysisJob> = {};
-      data.forEach((report: any) => {
-        reportsMap[report.id] = {
-          ...report,
-          status: 'completed'
-        };
-      });
-
-      setJobs(prev => {
-        const newJobs = { ...prev, ...reportsMap };
-        // Clean up any local "analyzing" jobs that are actually finished on server
-        Object.entries(newJobs).forEach(([id, job]) => {
-          if (job.status === 'analyzing') {
-            const isCompleted = data.some((r: any) => r.filename === job.filename);
-            if (isCompleted) {
-              delete newJobs[id];
-            }
-          }
-        });
-        return newJobs;
-      });
-    } catch (error) {
-      console.error('Error fetching reports:', error);
-    }
-  };
-
-  useEffect(() => {
-    fetchStats();
-    fetchReports();
-
-    // Recover analyzing jobs from localStorage
-    const savedJobs = localStorage.getItem('analyzing_jobs');
-    if (savedJobs) {
-      try {
-        const parsed = JSON.parse(savedJobs);
-        setJobs(prev => ({ ...prev, ...parsed }));
-      } catch (e) {
-        console.error('Error recovering jobs:', e);
-      }
-    }
+  const onEvent = useCallback((ev: PipelineEvent) => {
+    if (ev.type === 'result' || ev.type === 'error') ended.current = true;
+    dispatch({ type: 'event', ev, t: (performance.now() - started.current) / 1000 });
   }, []);
 
-  useEffect(() => {
-    // Save only 'analyzing' jobs to localStorage
-    const analyzingJobs: Record<string, AnalysisJob> = {};
-    Object.entries(jobs).forEach(([id, job]) => {
-      if (job.status === 'analyzing') {
-        analyzingJobs[id] = job;
-      }
-    });
-    localStorage.setItem('analyzing_jobs', JSON.stringify(analyzingJobs));
-  }, [jobs]);
-
-  const handleSaveSettings = (newSettings: AppSettings) => {
-    setSettings(newSettings);
-    localStorage.setItem('app_settings', JSON.stringify(newSettings));
+  const startDemo = async (id: string) => {
+    try {
+      const demo = await loadDemo(id);
+      begin({ filename: demo.meta.filename, text: demo.text, demo: demo.meta });
+      stopRef.current = replay(demo, onEvent);
+    } catch (e) {
+      setLoadError((e as Error).message);
+    }
   };
 
-  const handleViewChange = async (view: string, data?: any) => {
-    if (view === 'review' && data) {
-      const jobId = typeof data === 'string' ? data : data.id || data.filename;
-
-      // If report is missing or incomplete, fetch full data
-      if (!jobs[jobId] || !jobs[jobId].results || !jobs[jobId].file) {
-        try {
-          const res = await fetch(`${API_BASE_URL}/reports/${jobId}`);
-          if (!res.ok) throw new Error('Report not found');
-          const fullReport = await res.json();
-
-          let fileObj = jobs[jobId]?.file;
-          if (!fileObj) {
-            try {
-              const fileRes = await fetch(`${API_BASE_URL}/reports/${jobId}/file`);
-              if (fileRes.ok) {
-                const blob = await fileRes.blob();
-                fileObj = new File([blob], fullReport.filename, { type: 'application/pdf' });
-              }
-            } catch (e) {
-              console.error('Error fetching file:', e);
-            }
-          }
-
-          setJobs(prev => ({
-            ...prev,
-            [jobId]: {
-              ...prev[jobId],
-              id: jobId,
-              filename: fullReport.filename,
-              results: fullReport.results,
-              contractText: fullReport.contract_text,
-              file: fileObj,
-              status: 'completed',
-              timestamp: fullReport.timestamp
-            }
-          }));
-        } catch (error) {
-          console.error('Error fetching full report:', error);
-          toast.error('Failed to load report details');
-          return;
-        }
-      }
-
-      setAppState(prev => ({
-        ...prev,
-        view: 'review',
-        selectedContractId: jobId
-      }));
-      fetchStats();
-    } else if (view === 'start-analysis' && data) {
-      const jobId = Date.now().toString();
-      const newJob: AnalysisJob = {
-        id: jobId,
-        filename: data.filename,
-        file: data.file,
-        status: 'analyzing',
-        timestamp: new Date().toISOString()
-      };
-      setJobs(prev => ({ ...prev, [jobId]: newJob }));
-
-      // Navigate to dashboard while it's running in the background
-      setAppState(prev => ({ ...prev, view: 'dashboard' }));
-
-      toast.info(`Analysis started for ${data.filename}`, {
-        description: 'This may take up to 10 minutes. You can continue using the app.'
-      });
-
-      // Kick off analysis — include risk sensitivity from settings
-      const formData = new FormData();
-      formData.append('file', data.file);
-
-      fetch(`${API_BASE_URL}/analyze?sensitivity=${settings.riskLevel}`, {
-        method: 'POST',
-        body: formData,
+  const startLive = (doc: { text: string; filename: string }, models: ModelInput[]) => {
+    begin({ filename: doc.filename, text: doc.text, demo: null });
+    const ctrl = new AbortController();
+    stopRef.current = () => ctrl.abort();
+    streamAnalyze({ text: doc.text, filename: doc.filename, models }, onEvent, ctrl.signal)
+      .then(() => {
+        if (!ended.current) onEvent({ type: 'error', stage: null, message: 'The server closed the connection before the report was ready.', data: null });
       })
-        .then(res => {
-          if (!res.ok) throw new Error('Analysis failed');
-          return res.json();
-        })
-        .then(analysisData => {
-          toast.success(`Analysis completed for ${data.filename}`);
-
-          setJobs(prev => ({
-            ...prev,
-            [analysisData.id]: {
-              id: analysisData.id,
-              filename: analysisData.filename,
-              status: 'completed',
-              results: analysisData.results,
-              contractText: analysisData.contract_text,
-              file: prev[jobId]?.file,
-              timestamp: new Date().toISOString()
-            }
-          }));
-          // Remove temporary job if id changed
-          if (analysisData.id !== jobId) {
-            setJobs(prev => {
-              const newJobs = { ...prev };
-              delete newJobs[jobId];
-              return newJobs;
-            });
-          }
-          fetchStats();
-        })
-        .catch(error => {
-          console.error('Error during analysis:', error);
-          toast.error(`Analysis failed for ${data.filename}`);
-          setJobs(prev => ({
-            ...prev,
-            [jobId]: { ...prev[jobId], status: 'error' }
-          }));
-        });
-
-    } else if (view === 'delete-report' && data) {
-      try {
-        const res = await fetch(`${API_BASE_URL}/reports/${data}`, {
-          method: 'DELETE'
-        });
-        if (res.ok) {
-          setJobs(prev => {
-            const newJobs = { ...prev };
-            delete newJobs[data];
-            return newJobs;
-          });
-          toast.success('Report deleted');
-          fetchStats();
-        }
-      } catch (error) {
-        toast.error('Failed to delete report');
-      }
-    } else if (view === 'clear-all' && data) {
-      try {
-        const res = await fetch(`${API_BASE_URL}/reports`, {
-          method: 'DELETE'
-        });
-        if (res.ok) {
-          setJobs({});
-          toast.success('All reports cleared');
-          fetchStats();
-        }
-      } catch (error) {
-        toast.error('Failed to clear reports');
-      }
-    } else {
-      if (view === 'dashboard') fetchStats();
-      setAppState(prev => ({
-        ...prev,
-        view: view as View,
-        selectedContractId: typeof data === 'string' ? data : undefined
-      }));
-    }
+      .catch(e => {
+        if ((e as Error).name === 'AbortError') return;
+        onEvent({ type: 'error', stage: null, message: e instanceof ApiError ? e.message : 'The connection was lost.', data: null });
+      });
+    // models (and their keys) go out of scope here; nothing keeps them.
   };
 
-  const renderView = () => {
-    switch (appState.view) {
-      case 'dashboard':
-        return (
-          <Dashboard
-            onViewChange={handleViewChange}
-            stats={appState.dashboardStats}
-            jobs={jobs}
-            autoFlag={settings.autoFlag}
-          />
-        );
-      case 'upload':
-        return <UploadContract onViewChange={handleViewChange} />;
-      case 'review':
-        const selectedJob = jobs[appState.selectedContractId || ''];
-        return (
-          <ContractReview
-            results={selectedJob?.results || []}
-            filename={selectedJob?.filename || ''}
-            contractText={selectedJob?.contractText}
-            file={selectedJob?.file}
-          />
-        );
-      case 'reports':
-        return <PastReports onViewChange={handleViewChange} jobs={jobs} />;
-      case 'library':
-        return <GoldenClauseLibrary />;
-      case 'settings':
-        return <Settings settings={settings} onSave={handleSaveSettings} />;
-      default:
-        return <Dashboard onViewChange={handleViewChange} stats={appState.dashboardStats} autoFlag={settings.autoFlag} />;
-    }
-  };
+  // Elapsed timer while a run is in progress.
+  useEffect(() => {
+    if (view !== 'run' || live.report || live.error) return;
+    const t = window.setInterval(() => setElapsed((performance.now() - started.current) / 1000), 500);
+    return () => clearInterval(t);
+  }, [view, live.report, live.error]);
 
-  if (appState.view === 'landing') {
-    return <LandingPage onStart={() => handleViewChange('dashboard')} />;
+  // When the report arrives, keep it and move on after a short pause.
+  useEffect(() => {
+    if (!live.report || !runInfo) return;
+    setResult({ ...runInfo, report: live.report as Report, finishedAt: new Date() });
+    const t = window.setTimeout(() => setView(v => (v === 'run' ? 'report' : v)), 1600);
+    return () => clearTimeout(t);
+  }, [live.report, runInfo]);
+
+  useEffect(() => () => stop(), [stop]);
+
+  const cancel = () => { stop(); go('home'); };
+  const home = () => { if (view === 'run' && !live.report && !live.error) stop(); go('home'); };
+
+  const setDecision = (id: string, d: Decision | null) =>
+    setDecisions(prev => { const n = { ...prev }; if (d) n[id] = d; else delete n[id]; return n; });
+
+  const downloads = result && (
+    <DownloadMenu
+      hasFixes={result.report.clauses.some(c => c.suggested_correction)}
+      onPdf={() => { setAutoPrint(true); go('print'); }}
+      onRedline={() => downloadWord(result, decisions, 'redline')}
+      onClean={() => downloadWord(result, decisions, 'clean')}
+      onJson={() => downloadJson(result)}
+    />
+  );
+
+  if (view === 'print' && result) {
+    return <PrintReport run={result} decisions={decisions} autoPrint={autoPrint} onClose={() => { setAutoPrint(false); go('report'); }} />;
   }
 
   return (
-    <div className="flex flex-col h-screen bg-background text-gray-900 font-sans overflow-hidden">
-      {/* ── Global top bar: hamburger + logo ─────────────────── */}
-      <div className="h-16 shrink-0 bg-white border-b border-gray-200 flex items-center gap-2 px-4 z-10">
-        {/* Hamburger — YouTube-style, next to logo */}
-        <button
-          onClick={() => setSidebarOpen(o => !o)}
-          className="w-10 h-10 flex items-center justify-center rounded-full text-gray-600 hover:bg-gray-100 transition-colors cursor-pointer shrink-0"
-          title={sidebarOpen ? 'Collapse menu' : 'Expand menu'}
-        >
-          <Menu className="w-6 h-6" />
-        </button>
-
-        {/* Logo */}
-        <button
-          onClick={() => handleViewChange('dashboard')}
-          className="flex items-center gap-2 cursor-pointer hover:opacity-75 transition-opacity focus:outline-none"
-          title="Go to Dashboard"
-        >
-          {BRAND.LOGO_PATH ? (
-            <img
-              src={BRAND.LOGO_PATH}
-              alt={BRAND.APP_NAME}
-              style={{ height: 38, width: 'auto', objectFit: 'contain' }}
-            />
-          ) : (
-            <>
-              <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5 text-white" />
-              </div>
-              <span className="text-base font-bold text-gray-900">{BRAND.APP_NAME}</span>
-            </>
-          )}
-        </button>
-      </div>
-
-      {/* ── Body: sidebar + main content ─────────────────────── */}
-      <div className="flex flex-1 overflow-hidden">
-        <Sidebar
-          activeView={appState.view}
-          onViewChange={handleViewChange}
-          open={sidebarOpen}
-        />
-        <div className="flex-1 overflow-hidden flex flex-col">
-          {renderView()}
-        </div>
-      </div>
-
-      <Toaster position="top-right" richColors />
-    </div>
+    <>
+      <TopBar live={isLive} onHome={home} right={(view === 'report' || view === 'compare') ? downloads : undefined} />
+      {view === 'home' && loadError && <div className="wrap" style={{ paddingBottom: 0 }}><div className="err">{loadError}</div></div>}
+      {view === 'home' && <Home mode={mode} setMode={setMode} onDemo={startDemo} onLive={startLive} />}
+      {view === 'run' && runInfo && (
+        <LiveRun s={live} filename={runInfo.filename} elapsed={elapsed} legacy={!!runInfo.demo?.legacy}
+          onCancel={cancel} onReport={() => go('report')} />
+      )}
+      {view === 'report' && result && <ReportView run={result} onCompare={() => go('compare')} />}
+      {view === 'compare' && result && (
+        <CompareView run={result} decisions={decisions} setDecision={setDecision}
+          onDownload={() => downloadWord(result, decisions, 'redline')} onBack={() => go('report')} />
+      )}
+      <footer className="site noprint">
+        LegalSense by Anirudh &middot; <a href={REPO_URL} target="_blank" rel="noreferrer">Source on GitHub</a> &middot; Not legal advice
+      </footer>
+    </>
   );
 }
-

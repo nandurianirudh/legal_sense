@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import type { ClauseResult, Decision, RunResult } from '../lib/types';
-import { byRisk, clauseTitle, LEVEL_NAME, mainIssue, modelName, plainSummary, reasons, scoreText } from '../lib/format';
+import { byRisk, clauseTitle, overallLabel, LEVEL_NAME, mainIssue, modelName, plainSummary, reasons, scoreText } from '../lib/format';
 import { wordDiff } from '../lib/diff';
 import { isUsed } from '../lib/exports';
 import { Disclaimer, Redline } from './common';
@@ -44,7 +44,7 @@ export function PrintReport({ run, decisions, onClose, autoPrint }: {
         <div style={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: 20, marginTop: 22, border: '1px solid var(--line)', borderRadius: 12, padding: 16 }}>
           <div>
             <div className="small mut">Overall</div>
-            <div style={{ fontSize: 30, fontWeight: 800, color: COL[s.overall_level] }}>{s.overall_level === 'none' ? 'Clear' : s.overall_level.charAt(0).toUpperCase() + s.overall_level.slice(1)}</div>
+            <div style={{ fontSize: 30, fontWeight: 800, color: COL[s.overall_level] }}>{overallLabel(s)}</div>
             {s.average_score != null && <div className="small mut">Average {s.average_score.toFixed(1)} / 10</div>}
             <div className="stack" style={{ height: 8 }}>{['high', 'medium', 'low', 'none'].map(k => <i key={k} style={{ width: `${((s.by_level[k] || 0) / Math.max(1, s.clauses)) * 100}%`, background: COL[k] }} />)}</div>
             <div className="small">{s.by_level.high || 0} high &middot; {s.by_level.medium || 0} medium &middot; {s.by_level.low || 0} low</div>

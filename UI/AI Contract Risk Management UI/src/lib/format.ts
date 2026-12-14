@@ -33,15 +33,29 @@ export const byRisk = (a: ClauseResult, b: ClauseResult) => (b.risk_score ?? -1)
 /** A short, plain-English summary built from the report. No extra model call. */
 export function plainSummary(report: Report): { lead: string; watch: ClauseResult[] } {
   const b = report.summary.by_level;
+  const total = report.summary.clauses;
+  const unchecked = b.unknown || 0;
+  const checked = total - unchecked;
   const risky = (b.high || 0) + (b.medium || 0);
-  const lead =
-    risky === 0
-      ? `None of the ${report.summary.clauses} clauses stood out as risky against the checklist.`
-      : `${risky} of ${report.summary.clauses} clauses are worth a closer look` +
-        (b.high ? `, and ${b.high} ${b.high === 1 ? 'is' : 'are'} high risk.` : '.') +
-        ' Start with these:';
+  let lead =
+    checked === 0
+      ? `None of the ${total} clauses could be checked.`
+      : risky === 0
+      ? `None of the ${checked} checked clauses stood out as risky against the checklist.`
+      : `${risky} of ${total} clauses are worth a closer look` +
+        (b.high ? `, and ${b.high} ${b.high === 1 ? 'is' : 'are'} high risk.` : '.');
+  if (checked > 0 && unchecked > 0) lead += ` ${unchecked} ${unchecked === 1 ? 'clause was' : 'clauses were'} not checked because the models did not return a result; read ${unchecked === 1 ? 'it' : 'them'} yourself.`;
+  if (risky > 0) lead += ' Start with these:';
   const watch = [...report.clauses].filter(c => c.risk_level === 'high' || c.risk_level === 'medium').sort(byRisk).slice(0, 3);
   return { lead, watch };
+}
+
+/** The headline for the overall level. "Clear" only when every clause was checked. */
+export function overallLabel(s: Report['summary']): string {
+  const unchecked = s.by_level.unknown || 0;
+  if (s.overall_level === 'unknown') return 'Not scored';
+  if (s.overall_level === 'none') return unchecked ? 'Incomplete' : 'Clear';
+  return s.overall_level.charAt(0).toUpperCase() + s.overall_level.slice(1);
 }
 
 export function resolutionText(c: ClauseResult, modelCount: number): string | null {

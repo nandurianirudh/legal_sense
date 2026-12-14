@@ -37,14 +37,21 @@ logger = logging.getLogger("legalsense.api")
 
 app = FastAPI(title="LegalSense API")
 
-FRONTEND_URL = os.getenv("FRONTEND_URL", "*")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[FRONTEND_URL] if FRONTEND_URL != "*" else ["*"],
-    allow_credentials=False,
-    allow_methods=["GET", "POST"],
-    allow_headers=["*"],
-)
+# On Vercel the UI and the API share one origin, so no CORS is needed and none
+# is sent: other websites cannot drive this API from a visitor's browser.
+# Locally the Vite dev server (port 3000) is allowed by default; FRONTEND_URL
+# (comma separated origins) overrides that.
+ON_VERCEL = bool(os.getenv("VERCEL"))
+LOCAL_ORIGINS = "http://localhost:3000,http://127.0.0.1:3000"
+FRONTEND_URL = os.getenv("FRONTEND_URL", "" if ON_VERCEL else LOCAL_ORIGINS).strip()
+if FRONTEND_URL:
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[o.strip() for o in FRONTEND_URL.split(",") if o.strip()],
+        allow_credentials=False,
+        allow_methods=["GET", "POST"],
+        allow_headers=["Content-Type", "Accept"],
+    )
 
 # Server-side keys are for local development only. A public deployment leaves
 # this off so that every live run uses the caller's own key.
@@ -105,9 +112,14 @@ limiter = RateLimiter(
 
 
 def client_id(request: Request) -> str:
-    # Vercel sets x-forwarded-for itself (callers cannot spoof the first entry there).
-    fwd = request.headers.get("x-forwarded-for", "")
-    return fwd.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+    # On Vercel, x-vercel-forwarded-for and x-real-ip are set by the platform
+    # and cannot be supplied by the caller. Elsewhere fall back to the socket
+    # address; x-forwarded-for is not trusted because any client can send it.
+    for header in ("x-vercel-forwarded-for", "x-real-ip"):
+        value = request.headers.get(header, "").split(",")[0].strip()
+        if value and ON_VERCEL:
+            return value
+    return request.client.host if request.client else "unknown"
 
 
 async def released_at_end(events: AsyncIterator[str], token: object) -> AsyncIterator[str]:

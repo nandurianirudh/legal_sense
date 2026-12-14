@@ -46,8 +46,8 @@ export function Home({ mode, setMode, onDemo, onLive }: HomeProps) {
             <div className="priv" style={{ marginTop: 14 }}>
               <span aria-hidden>&#128274;</span>
               <div>
-                Your document is processed in memory and never saved. Your API key stays in this browser tab.
-                {mode === 'byok' && ' It is sent only with your request, over HTTPS, to the provider you pick, and is never logged.'}
+                Your document is processed in memory and never saved. Your API key is kept only in this browser tab, never in storage.
+                {mode === 'byok' && ' When you start a check, the text and key go over HTTPS to the LegalSense server, which uses the key only to call the provider you pick during this one check. It is never stored or logged.'}
               </div>
             </div>
           </div>

@@ -49,8 +49,9 @@ Return JSON only."""
 
 
 def council_system(rs: RuleSet) -> str:
-    return f"""You are one member of a contract review council. For each clause you see three anonymised
-analyses, including your own earlier analysis (its label is given as your_label).
+    return f"""You are one member of a contract review council. For each clause you see the anonymised
+analyses from every model on the council, including your own earlier analysis (its label is given
+as your_label).
 
 {_ruleset_block(rs)}
 

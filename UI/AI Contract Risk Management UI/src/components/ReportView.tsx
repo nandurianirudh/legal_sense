@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ClauseResult, RiskLevel, RunResult } from '../lib/types';
-import { byRisk, clauseTitle, firstSentences, LEVEL_NAME, modelName, plainSummary, reasons, resolutionText, scoreText } from '../lib/format';
+import { byRisk, clauseTitle, overallLabel, firstSentences, LEVEL_NAME, modelName, plainSummary, reasons, resolutionText, scoreText } from '../lib/format';
 import { wordDiff } from '../lib/diff';
 import { Disclaimer, Redline } from './common';
 
@@ -50,7 +50,7 @@ export function ReportView({ run, onCompare }: { run: RunResult; onCompare: () =
       <section className="card sum">
         <div>
           <div className="small mut">Overall</div>
-          <div className="big" style={{ color: COL[s.overall_level] }}>{s.overall_level === 'none' ? 'Clear' : s.overall_level.charAt(0).toUpperCase() + s.overall_level.slice(1)}</div>
+          <div className="big" style={{ color: COL[s.overall_level] }}>{overallLabel(s)}</div>
           <div className="small mut">Highest clause risk{s.average_score != null && <> &middot; average <b style={{ color: 'var(--ink)' }}>{s.average_score.toFixed(1)}</b> / 10</>}</div>
         </div>
         <div>

@@ -30,6 +30,11 @@ export const initialLive: LiveState = {
   stage: null, stagesSeen: [], stageNotes: {}, models: [], modelStatus: {}, cards: [], feed: [], report: null, error: null,
 };
 
+/** Drop provider prefixes and fix the "3 model(s)" wording of older recordings. */
+const tidy = (m: string) => m
+  .replace(/\b(openai|anthropic|gemini):/g, '')
+  .replace(/\b(\d+) (model|clause)\(s\)( are)?/g, (_, n, w, are) => Number(n) === 1 ? `${n} ${w}${are ? ' is' : ''}` : `${n} ${w}s${are || ''}`);
+
 const ORDER: Stage[] = ['segment', 'analyze', 'council', 'arbitrate', 'finalize'];
 
 function feedKind(ev: PipelineEvent): FeedItem['kind'] {
@@ -42,7 +47,7 @@ function feedKind(ev: PipelineEvent): FeedItem['kind'] {
 
 /** Fold one pipeline event into the live view. Pure, so replay and live share it. */
 export function applyEvent(s: LiveState, ev: PipelineEvent, t: number): LiveState {
-  const n: LiveState = { ...s, feed: ev.type === 'result' ? s.feed : [...s.feed, { t, kind: feedKind(ev), text: ev.message.replace(/\b(openai|anthropic|gemini):/g, ''), secs: typeof ev.data?.secs === 'number' ? ev.data.secs : undefined }] };
+  const n: LiveState = { ...s, feed: ev.type === 'result' ? s.feed : [...s.feed, { t, kind: feedKind(ev), text: tidy(ev.message), secs: typeof ev.data?.secs === 'number' ? ev.data.secs : undefined }] };
   const d = ev.data || {};
   const setCards = (f: (c: LiveCard) => LiveCard) => { n.cards = n.cards.map(f); };
 

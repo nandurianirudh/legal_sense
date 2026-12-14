@@ -4,4 +4,4 @@
 openai==2.17.0
 httpx>=0.27,<1
 pydantic==2.12.5
-fastapi==0.132.0
+fastapi==0.168.0

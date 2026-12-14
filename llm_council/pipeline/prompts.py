@@ -28,7 +28,10 @@ def _ruleset_block(rs: RuleSet) -> str:
            f"Judge clauses under the law of {rs.jurisdiction} and common market practice there. The jurisdiction_note\n"
            "fields name the statutes that matter; a clause that a statute makes void or unenforceable is a risk\n"
            "to explain, not a term to rely on. Where the rule differs by state (rent, stamp duty, shops and\n"
-           "establishments), add \"check state law\" to key_risks. Do not cite section numbers you are unsure of.\n")
+           "establishments), add \"check state law\" to key_risks. Do not cite section numbers you are unsure of.\n"
+           "A model law such as the Model Tenancy Act, 2021 binds only in states that have adopted it: say a clause\n"
+           "falls short of it, not that it violates it. Section 74 of the Indian Contract Act limits recovery to\n"
+           "reasonable compensation; it does not make a clause void or voidable.\n")
         + "Clause types (the only allowed values for clause_type):\n"
         + json.dumps(rs.for_prompt(), indent=1, ensure_ascii=False)
     )
@@ -50,7 +53,8 @@ For EVERY clause in the input, return one assessment with the same clause_id:
 - business_risk_if_ignored and suggested_correction: only when risk_score is 4 or more, otherwise null.
   A suggested correction is a minimal redraft that stays close to the original wording, keeps the
   commercial intent, fixes only the material weaknesses, has no placeholders or commentary, and can be
-  pasted straight into the contract.
+  pasted straight into the contract. Redraft the clause body only: leave out its number and heading,
+  which are kept as they are.
 
 {SCORING_RUBRIC}
 

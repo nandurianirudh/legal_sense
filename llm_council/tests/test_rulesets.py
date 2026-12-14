@@ -62,7 +62,7 @@ def test_record_all_writes_every_example_in_manifest_order(tmp_path, monkeypatch
     assert calls == [m["ruleset"] for m in MANIFEST]
     index = json.loads((tmp_path / "index.json").read_text())
     assert [i["id"] for i in index] == [m["id"] for m in MANIFEST]
-    assert all(i["ruleset"] and not i["legacy"] for i in index)
+    assert all(i["ruleset"] and "legacy" not in i for i in index)
     saved = json.loads((tmp_path / "nda.json").read_text())
     assert "sk-test" not in json.dumps(saved)
 

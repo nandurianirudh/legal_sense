@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import type { ClauseResult, Decision, RunResult } from '../lib/types';
 import { wordDiff } from '../lib/diff';
-import { clauseTitle, firstSentences, reasons, resolutionText } from '../lib/format';
+import { typeLabel, clauseTitle, firstSentences, reasons, resolutionText } from '../lib/format';
 import { Badge, Redline } from './common';
 
 type View = 'track' | 'side' | 'clean';
@@ -38,11 +38,11 @@ export function CompareView({ run, decisions, setDecision, onDownload, onBack }:
           <div className="small mut">{fixes.length} clauses with suggested wording &middot; accept or skip each one; your file is never changed</div>
         </div>
         <div className="sp" />
-        <div className="seg" style={{ width: 'auto' }} role="tablist">
+        <div className="seg" style={{ width: 'auto' }} role="group" aria-label="How to show the changes">
           {(['track', 'side', 'clean'] as View[]).map(v => (
-            <div key={v} role="tab" aria-selected={view === v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>
+            <button type="button" key={v} aria-pressed={view === v} className={view === v ? 'on' : ''} onClick={() => setView(v)}>
               {v === 'track' ? 'Track changes' : v === 'side' ? 'Side by side' : 'Clean copy'}
-            </div>
+            </button>
           ))}
         </div>
         <button className="btn sm pri" onClick={download} disabled={busy || !fixes.length}>{busy ? 'Building...' : '⇩ Download redline (Word)'}</button>
@@ -72,8 +72,8 @@ export function CompareView({ run, decisions, setDecision, onDownload, onBack }:
                   {d && <span className={`dec ${d}`}>{d}</span>}
                   {parts && on && <>
                     <span className="sp" />
-                    <button className="btn sm" style={{ fontFamily: 'Inter' }} onClick={e => { e.stopPropagation(); setDecision(c.clause_id, d === 'accepted' ? null : 'accepted'); }}>{d === 'accepted' ? 'Undo accept' : '✓ Accept'}</button>
-                    <button className="btn sm" style={{ fontFamily: 'Inter' }} onClick={e => { e.stopPropagation(); setDecision(c.clause_id, d === 'skipped' ? null : 'skipped'); }}>{d === 'skipped' ? 'Undo skip' : 'Skip'}</button>
+                    <button className="btn sm" style={{ fontFamily: 'inherit' }} onClick={e => { e.stopPropagation(); setDecision(c.clause_id, d === 'accepted' ? null : 'accepted'); }}>{d === 'accepted' ? 'Undo accept' : '✓ Accept'}</button>
+                    <button className="btn sm" style={{ fontFamily: 'inherit' }} onClick={e => { e.stopPropagation(); setDecision(c.clause_id, d === 'skipped' ? null : 'skipped'); }}>{d === 'skipped' ? 'Undo skip' : 'Skip'}</button>
                   </>}
                 </h4>
                 {!parts ? <div className="tx">{c.text}</div>
@@ -107,7 +107,7 @@ function Notes({ c, modelCount }: { c: ClauseResult; modelCount: number }) {
     <div className="card" style={{ padding: 18 }}>
       <div className="score">
         <Badge c={c} />
-        <div><b>{clauseTitle(c)}</b><div className="small mut">{[c.clause_type, res].filter(Boolean).join(' · ')}</div></div>
+        <div><b>{clauseTitle(c)}</b><div className="small mut">{[typeLabel(c), res].filter(Boolean).join(' · ')}</div></div>
       </div>
       {reasons(c).length > 0 && <><div className="lbl">Why it was flagged</div><ul className="reasons">{reasons(c).map((r, i) => <li key={i}>{r}</li>)}</ul></>}
       {c.business_risk_if_ignored && <><div className="lbl">If you ignore it</div><p style={{ fontSize: 13, marginTop: 4 }}>{firstSentences(c.business_risk_if_ignored, 2)}</p></>}

@@ -9,7 +9,7 @@ go to a council and, if needed, an arbitrator. Nothing is written to disk.
 | Step | What happens | LLM calls |
 |---|---|---|
 | 1. Split | Python splits on numbered headings and stores offsets only. The result is used only if every guardrail passes (below). Otherwise one model returns clause boundaries as line numbers, never rewritten text. | 0 or 1 |
-| 2. Analyze | Each model gets the rule set once plus a batch of 12 clauses and returns a list of `ClauseAssessment`. | 1 per model per batch |
+| 2. Analyze | Each model gets the rule set once plus a batch of 8 clauses and returns a list of `ClauseAssessment`. | 1 per model per batch |
 | 3. Council | Only for clauses with a real disagreement: a risk score gap over 2, a clause type conflict, or confidence under 0.6. Each model sees every model's anonymised analysis and revises its own. | 0 or 1 per model per batch |
 | 4. Arbitrate | Only for clauses the council still disagrees on. One batched call with the rule set included; returns verdicts by clause id. Agreeing clauses are merged in code (majority type, mean score). | 0 or 1 per batch |
 | 5. Report | A validated `Report` with one risk level mapping everywhere: under 4 low, under 8 medium, 8 and up high, `none` when no rule set type applies. | 0 |
@@ -43,8 +43,11 @@ All limits live in `pipeline/config.py`.
 - Up to 3 retries, only for 429, 5xx, timeouts and dropped connections, with
   exponential backoff (1s, 2s, 4s), jitter and `Retry-After`. Bad keys and bad
   requests fail fast.
-- 5 second connect timeout, 45 seconds per call, 4 minute budget per document,
-  and at most 4 calls in flight.
+- 5 second connect timeout, 75 seconds per call, 4 minute budget per document,
+  and at most 6 calls in flight.
+- Documents up to 60,000 characters (about 25 pages) and 60 clauses, which
+  three models can finish inside the budget. The browser also refuses files
+  over 5 MB or 40 PDF pages before reading them.
 - If one model fails, the run continues with the others and the report lists
   a warning.
 - No `temperature` is sent to the default models. OpenAI's reasoning models
@@ -175,7 +178,7 @@ llm_council/
     rulesets.py       rule set loader
   rulesets/           rule set JSON files
   examples/           fictional sample documents and manifest.json for the demo
-  scripts/            record_demo.py and legacy_to_demo.py
+  scripts/            record_demo.py (records the demo runs)
   reports/            a saved first-pipeline report (test fixture)
   tests/
 ```

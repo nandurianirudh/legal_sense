@@ -295,3 +295,26 @@ async def test_a_bad_key_stops_later_jobs():
 
     await run_jobs([("gemini:m", bad), ("gemini:m", good)], lambda label, res, err: seen.append((res, err)))
     assert ("ok", None) not in seen
+
+
+def test_risky_clause_outside_the_rule_set_keeps_its_level():
+    assert risk_level_for(2.0, None) == "none"
+    assert risk_level_for(6.0, None) == "medium"
+    assert risk_level_for(9.0, None) == "high"
+    assert risk_level_for(None, None) == "unknown"
+
+
+async def test_an_unexpected_bug_in_one_job_is_reported_not_raised():
+    from pipeline.llm import LLMError
+    from pipeline.stages import run_jobs
+
+    async def boom():
+        raise KeyError("x")
+
+    async def fine():
+        return "ok"
+
+    seen = []
+    await run_jobs([("a", boom), ("b", fine)], lambda label, res, err: seen.append((label, res, type(err))))
+    assert ("b", "ok", type(None)) in seen
+    assert ("a", None, LLMError) in seen

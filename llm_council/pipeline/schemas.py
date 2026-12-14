@@ -17,10 +17,14 @@ SegmentKind = Literal["clause", "annex", "toc", "preamble"]
 
 
 def risk_level_for(score: float | None, clause_type: str | None) -> RiskLevel:
-    """One mapping used everywhere: 0 to <4 low, 4 to <8 medium, 8 to 10 high."""
+    """One mapping used everywhere: 0 to <4 low, 4 to <8 medium, 8 to 10 high.
+
+    A clause that fits no rule set type is "none" (not covered) only while its
+    score is low; a risky clause outside the checklist still shows its level.
+    """
     if score is None:
         return "unknown"
-    if clause_type is None:
+    if clause_type is None and score < 4:
         return "none"
     if score < 4:
         return "low"
@@ -206,7 +210,7 @@ class ClauseResult(BaseModel):
 class ReportSummary(BaseModel):
     clauses: int
     by_level: dict[str, int]
-    average_score: float | None   # over clauses that matched a rule set type
+    average_score: float | None   # over clauses with a risk level (low, medium or high)
     overall_level: RiskLevel
 
 

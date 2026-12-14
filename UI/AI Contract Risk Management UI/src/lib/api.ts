@@ -9,7 +9,7 @@ export const API_BASE_URL: string =
   (import.meta.env.VITE_API_BASE_URL as string | undefined) ??
   (import.meta.env.PROD ? '/api' : 'http://localhost:8000');
 
-export const MAX_DOCUMENT_CHARS = 150_000;
+export const MAX_DOCUMENT_CHARS = 60_000;
 
 export class ApiError extends Error {}
 

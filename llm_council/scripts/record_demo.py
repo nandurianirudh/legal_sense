@@ -60,7 +60,7 @@ def record_one(item: dict, text: str) -> None:
     events = asyncio.run(record(text, item["ruleset"]))
     meta = {"id": item["id"], "title": item["title"], "subtitle": item.get("subtitle", ""),
             "icon": item.get("icon", "file"), "filename": item.get("filename") or item["id"],
-            "ruleset": item["ruleset"], "recorded": time.strftime("%Y-%m-%d"), "legacy": False}
+            "ruleset": item["ruleset"], "recorded": time.strftime("%Y-%m-%d")}
     write_demo(DEMO_DIR / f"{item['id']}.json", meta, text, events)
     update_index(DEMO_DIR / "index.json", meta)
 

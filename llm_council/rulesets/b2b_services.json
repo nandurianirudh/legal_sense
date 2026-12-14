@@ -1,0 +1,58 @@
+{
+  "id": "b2b_services",
+  "name": "B2B service agreement",
+  "description": "Ten clause types every business-to-business service agreement should get right. Ported from the original golden clause library.",
+  "jurisdiction": "general",
+  "clause_types": [
+    {
+      "name": "Payment Terms",
+      "definition": "Clause defining pricing structure, fee schedules, rate cards, payment due dates, invoicing triggers, proration methodology, interest on delayed payments, restrictions on unilateral or indefinite withholding of payments, and anything related to billing or financial charges.",
+      "example": "The fees set forth in Schedule A shall be invoiced monthly and paid within thirty (30) days of receipt. Any undisputed amounts not paid when due shall accrue interest at the rate of 1.5% per month until paid in full."
+    },
+    {
+      "name": "Term and Termination",
+      "definition": "Clause defining contract duration, commencement and end conditions, automatic renewals, termination for cause, termination for convenience with notice, and settlement of obligations upon termination.",
+      "example": "This Agreement shall commence on the Effective Date and continue for one (1) year unless earlier terminated in accordance with this Agreement. Either party may terminate upon thirty (30) days written notice."
+    },
+    {
+      "name": "Scope of Services",
+      "definition": "Clause detailing services or products offered, deliverables, included and excluded services, party responsibilities for performance, and change control through mutual written agreement.",
+      "example": "Provider shall perform the Services described in Exhibit A and deliver the specified deliverables in accordance with the terms of this Agreement."
+    },
+    {
+      "name": "Confidentiality",
+      "definition": "Clause defining confidential information, duration of confidentiality obligations, permitted disclosures, legal exceptions, and data handling or return/destruction upon termination.",
+      "example": "Each party shall maintain in confidence all Confidential Information disclosed by the other party and shall not disclose such information except as expressly permitted under this Agreement."
+    },
+    {
+      "name": "Limitation of Liability",
+      "definition": "Clause defining liability caps linked to fees paid, exclusion of indirect or consequential damages, and clearly defined carve-outs.",
+      "example": "In no event shall either party be liable for any indirect, incidental, or consequential damages, and each party’s aggregate liability shall not exceed the fees paid under this Agreement."
+    },
+    {
+      "name": "Indemnity",
+      "definition": "Clause limiting indemnity to third-party claims, typically fault-based such as negligence, breach, or infringement, with clear notice, defense, and cooperation obligations.",
+      "example": "Provider agrees to indemnify, defend, and hold Client harmless from any third-party claims alleging that the Deliverables infringe any valid intellectual property rights."
+    },
+    {
+      "name": "Intellectual Property",
+      "definition": "Clause clearly distinguishing background and foreground IP, expressly defining ownership, license grants or assignments, and preventing implied transfer or future IP claims.",
+      "example": "All Deliverables created under this Agreement shall be the sole and exclusive property of Client, while Provider retains ownership of its pre-existing intellectual property."
+    },
+    {
+      "name": "Service Levels",
+      "definition": "Clause defining measurable KPIs, response or resolution times, availability commitments, uptime percentages, or other quantifiable performance standards, whether or not remedies or service credits are included.",
+      "example": "Provider shall meet the service levels set out in Appendix A, including response and resolution times based on incident priority, and performance shall be measured monthly."
+    },
+    {
+      "name": "Governing Law & Jurisdiction",
+      "definition": "Clause specifying governing law, exclusive jurisdiction, arbitration seat and venue if applicable, and ensuring no conflicting dispute resolution mechanisms.",
+      "example": "This Agreement shall be governed by and construed in accordance with the laws of India, and the courts of Bengaluru shall have exclusive jurisdiction."
+    },
+    {
+      "name": "Force Majeure",
+      "definition": "Clause defining events beyond reasonable control, notice obligations, mitigation requirements, suspension of obligations, and termination only after prolonged force majeure.",
+      "example": "Neither party shall be liable for failure or delay in performance due to events beyond its reasonable control, provided the affected party promptly notifies the other party and resumes performance when practicable."
+    }
+  ]
+}

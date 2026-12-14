@@ -202,7 +202,6 @@ source ailpenv/bin/activate
 ### 2. Install backend dependencies
 
 ```bash
-pip install -r requirements.txt
 pip install -r llm_council/requirements.txt
 ```
 

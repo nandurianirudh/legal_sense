@@ -9,8 +9,10 @@ npm run typecheck
 npm run build        # static files in build/
 ```
 
-Set `VITE_API_BASE_URL` to the backend for live mode (default
-`http://localhost:8000`). Demo mode works without a backend.
+Live mode calls the backend at `http://localhost:8000` in development and at
+`/api` on the same domain in production builds (the Vercel setup in the root
+README). Set `VITE_API_BASE_URL` at build time to point somewhere else. Demo
+mode works without a backend.
 
 ## Screens
 
@@ -30,7 +32,9 @@ Set `VITE_API_BASE_URL` to the backend for live mode (default
 
 Files are read in the browser (`pdfjs-dist`, `mammoth`); only the extracted
 text is sent, and only in live mode. API keys are kept in React state for the
-current tab, never in storage, and go out only with the analyze request.
+current tab, never in storage, and go out only with the analyze request, to
+the LegalSense API, which uses them to call the chosen provider. Cancel
+aborts the request, and the backend then stops its model calls.
 
 ## Layout
 
@@ -43,5 +47,6 @@ src/
   lib/live.ts             folds pipeline events into the live view
   lib/extract.ts          PDF / DOCX / text extraction
   lib/exports.ts          Word (tracked changes) and JSON downloads
+  lib/offsets.ts          maps the backend's code point offsets to JS string offsets
 public/demo/              recorded runs and their index
 ```

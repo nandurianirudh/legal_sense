@@ -1,338 +1,134 @@
-# AI-Powered Contract Risk Management
+# LegalSense
 
----
+Find the risky clauses before you sign. LegalSense splits a contract into
+clauses, has up to three AI models score each one against a checklist of
+standard terms, and sends only the clauses they disagree on to a council
+and, if needed, an arbitrator. You get a plain-English summary, a score and
+reasons for every clause, and suggested wording you can download as a Word
+file with tracked changes.
 
-## Overview
+Not legal advice.
 
-This project is a **full-stack, production-ready application** that uses a multi-LLM council architecture to automatically analyse B2B legal contracts. It segments a contract into clauses, identifies **Golden Clauses** (high-stakes clause types), assesses their legal and commercial risk, and produces a structured JSON verdict — all driven by three AI models working in parallel, critiquing each other, and arbitrated by a designated judge model.
+![Report view](docs/screenshots/report.png)
 
-The system is composed of:
-- **`llm_council/`** — FastAPI backend that runs the AI pipeline and exposes a REST API
-- **`UI/`** — React + Vite frontend with an interactive dashboard, risk reports, and business analytics
+## Two ways to try it
 
----
+- **Demo (default)**: replays a real recorded run in the browser, live
+  progress included. No key and no backend needed.
+- **Bring your own key**: upload a PDF, Word or text file, add an OpenAI,
+  Anthropic or Gemini key (one model, or two to three for the council) and
+  watch the check run live.
 
-## The 10 Golden Clauses
+## Privacy
 
-The system detects and analyses the following clause types only. Any clause that does not match one of these is skipped (risk = 0).
+- The file is read in your browser. Only the extracted text is sent, and only
+  in live mode.
+- The text and your key go over HTTPS to the LegalSense API, which uses the key
+  only to call the provider you picked, for that one check. Nothing is stored
+  or logged, and the key is kept only in the browser tab, never in storage.
+- A custom base URL must be https on the provider's own host, so a request can
+  never be pointed at another server or a private address.
+- Reports and downloads (PDF, Word redline, clean Word, JSON) are built in the
+  browser.
 
-| # | Clause Type |
+## How it works
+
+| Step | What happens |
 |---|---|
-| 1 | Payment Terms |
-| 2 | Term and Termination |
-| 3 | Scope of Services |
-| 4 | Confidentiality |
-| 5 | Limitation of Liability |
-| 6 | Indemnity |
-| 7 | Intellectual Property |
-| 8 | Service Levels |
-| 9 | Governing Law & Jurisdiction |
-| 10 | Force Majeure |
+| Split | Python splits on numbered headings, checked for coverage, numbering and size. A model finds clause boundaries only if those checks fail. |
+| Analyze | Each model scores every clause in batches of 12 against the rule set. |
+| Council | Only where the models disagree (score gap over 2, type conflict or low confidence), they read each other's reasoning and revise. |
+| Arbitrate | Only if the council still disagrees, one model rules. |
+| Report | One risk scale everywhere: under 4 low, under 8 medium, 8 and up high. |
 
-A reference PDF for all golden clauses is in `Golden Clause/10 Golden Clauses.pdf`.
+Progress streams to the browser as Server-Sent Events. Details, limits and
+guardrails are in [llm_council/README.md](llm_council/README.md).
 
----
-
-## Pipeline Architecture
-
-The core pipeline lives in `llm_council/` and runs these steps for each clause:
+## Repository
 
 ```
-Contract File Upload (PDF / DOCX / TXT)
-     │
-     ▼
-1. Text Extraction        (core/utils.py)
-     │
-     ▼
-2. Segmentation           (configurable model, default: OpenAI gpt-4o)
-     │
-     ▼
-3. Initial Analysis       (all 3 models in parallel → AnalysisOutput per model)
-     │
-     ├─ No golden clause detected → skip (risk = 0)
-     │
-     ▼
-4. Disagreement Check     (risk score variance / type / balance mismatch)
-     │
-     ├─ Consensus      → skip Council Review
-     ├─ Disagreement   → Council Review (all 3 models peer-critique each other)
-     │
-     ▼
-5. Arbitration            (configurable model, default: Gemini gemini-2.5-flash)
-     │
-     ▼
-6. Structured Output      (ArbitrationOutput JSON per clause)
-     │
-     ▼
-7. REST API Response      (FastAPI app.py → React UI)
+api/index.py        Vercel entry point: mounts the FastAPI app under /api
+llm_council/        FastAPI app and the pipeline (see its README)
+UI/AI Contract Risk Management UI/   React + Vite app (see its README)
+vercel.json         build, function and cache settings for Vercel
+requirements.txt    Python packages for the Vercel function
+.env.example        local settings
+docs/screenshots/   screenshots of the UI
 ```
 
-**Risk levels:** **Low** (0–3) · **Moderate** (4–6) · **High** (7–10)
+## Run locally
 
----
-
-## Project Structure
-
-```
-AIAP_15_AI-Powered-Contract-Risk-Management/
-│
-├── llm_council/                        # Backend — FastAPI app + AI pipeline
-│   ├── app.py                          # FastAPI server (REST API, stats, reports)
-│   ├── main.py                         # Pipeline entry point (run_pipeline)
-│   ├── Procfile                        # Gunicorn/Uvicorn start command (Railway)
-│   ├── railway.toml                    # Backend healthcheck config (Railway)
-│   ├── requirements.txt                # Backend Python dependencies
-│   ├── sample_contract.txt             # Sample contract for local testing
-│   ├── stats.json                      # Persistent dashboard metrics (auto-generated)
-│   ├── validate_system.ipynb           # Interactive component validation notebook
-│   │
-│   ├── config/
-│   │   ├── settings.py                 # All pipeline config (models, batching, retries)
-│   │   ├── golden_clauses.py           # Golden Clause definitions and examples
-│   │   └── prompts.py                  # LLM prompts (segmentation, analysis, review, arb.)
-│   │
-│   ├── core/
-│   │   ├── segmentation.py             # Splits contract into clauses
-│   │   ├── analysis.py                 # Parallel initial analysis by all active models
-│   │   ├── disagreement.py             # Detects disagreement, returns named reason
-│   │   ├── review.py                   # Council peer-review round (conditional)
-│   │   ├── arbitration.py              # Final verdict (uses ARBITRATOR_MODEL)
-│   │   ├── schemas.py                  # Pydantic output schemas
-│   │   └── utils.py                    # File text extraction (PDF, DOCX, TXT)
-│   │
-│   ├── models/
-│   │   ├── openai_model.py             # OpenAI API wrapper
-│   │   ├── claude_model.py             # Anthropic Claude API wrapper
-│   │   ├── gemini_model.py             # Google Gemini API wrapper
-│   │   ├── registry.py                 # MODEL_REGISTRY + get_active_models()
-│   │   └── utils.py                    # safe_llm_call (retry + exponential backoff)
-│   │
-│   ├── notebooks/
-│   │   └── run_pipeline.ipynb          # Notebook runner for the pipeline
-│   │
-│   ├── reports/                        # Auto-generated JSON analysis reports (gitignored)
-│   └── uploads/                        # Uploaded contract files (gitignored)
-│
-├── UI/
-│   └── AI Contract Risk Management UI/ # Frontend — React 18 + Vite + TypeScript
-│       ├── index.html                  # App entry point
-│       ├── package.json                # Frontend dependencies & scripts
-│       ├── vite.config.ts              # Vite build configuration
-│       ├── railway.toml                # Frontend build/start config (Railway)
-│       ├── .node-version               # Pins Node.js to v20 (required by pdfjs-dist)
-│       ├── public/                     # Static assets
-│       └── src/
-│           ├── App.tsx                 # Root app component & routing
-│           ├── main.tsx                # React entry point
-│           ├── index.css               # Global styles
-│           ├── components/             # All UI components (dashboard, reports, etc.)
-│           ├── config/                 # Frontend configuration
-│           ├── data/                   # Static data & constants
-│           ├── guidelines/             # UI/UX guidelines
-│           ├── styles/                 # Component-level styles
-│           ├── types/                  # TypeScript type definitions
-│           └── utils/                  # Frontend utility functions
-│
-├── Golden Clause/
-│   └── 10 Golden Clauses.pdf           # Reference document for all golden clause types
-│
-├── LLM_Investigation.ipynb             # Early-stage LLM provider exploration notebook
-├── requirements.txt                    # Top-level / shared Python dependencies
-├── .env.example                        # Template for environment variables
-├── .gitignore
-├── RAILWAY_DEPLOYMENT.md               # Step-by-step Railway deployment guide
-└── README.md                           # This file
-```
-
----
-
-## Configuration (`llm_council/config/settings.py`)
-
-All operational parameters are controlled from a single file:
-
-```python
-# Which models participate in analysis & council review
-AVAILABLE_MODELS = {"openai": True, "claude": True, "gemini": True}
-
-# Role assignments — change string to "openai", "claude", or "gemini"
-SEGMENTATION_MODEL = "openai"
-ARBITRATOR_MODEL   = "gemini"
-
-# Specific model versions — update here to upgrade without touching core files
-OPENAI_MODEL  = "gpt-4o"
-CLAUDE_MODEL  = "claude-3-haiku-20240307"
-GEMINI_MODEL  = "gemini-2.5-flash"
-
-# Retry behaviour
-MAX_RETRIES      = 2
-RETRY_BASE_DELAY = 1.0   # wait = RETRY_BASE_DELAY × 2^attempt (exponential backoff)
-
-# Batching — process N clauses in parallel per batch
-BATCH_SIZE             = 6
-INTER_BATCH_DELAY_SECS = 0   # increase to ~1.0 if you hit 429 rate-limit errors
-
-# Disagreement threshold
-VARIANCE_THRESHOLD = 1.0   # std-dev of risk scores above this triggers council review
-```
-
----
-
-## Setup — Local Development
-
-### Prerequisites
-- Python 3.8+
-- Node.js 20+
-- API keys for OpenAI, Anthropic, and Google Gemini
-
-### 1. Clone & create virtual environment
+You need Python 3.11 or later and Node 20 or later.
 
 ```bash
-git clone <repository-url>
-cd AIAP_15_AI-Powered-Contract-Risk-Management
-
-# Windows
-python -m venv ailpenv
-ailpenv\Scripts\activate
-
-# macOS / Linux
-python3 -m venv ailpenv
-source ailpenv/bin/activate
-```
-
-### 2. Install backend dependencies
-
-```bash
-pip install -r llm_council/requirements.txt
-```
-
-### 3. Configure API keys
-
-Copy `.env.example` to `llm_council/.env` and fill in your keys:
-
-```env
-# LLM API Keys
-OPENAI_API_KEY=sk-...
-ANTHROPIC_API_KEY=...
-GOOGLE_API_KEY=...
-
-# For local dev — leave FRONTEND_URL and VITE_API_BASE_URL unset
-```
-
-> **Never commit `.env` to version control.**
-
-### 4. Run the backend
-
-```bash
+# Backend: http://localhost:8000
 cd llm_council
-python app.py
-# API available at http://localhost:8000
-# Interactive docs at http://localhost:8000/docs
-```
+pip install -r requirements-dev.txt
+pytest                         # no API keys needed; models are scripted
+uvicorn app:app --reload
 
-### 5. Run the frontend
-
-```bash
+# UI: http://localhost:3000 (in a second terminal)
 cd "UI/AI Contract Risk Management UI"
 npm install
 npm run dev
-# UI available at http://localhost:5173
 ```
 
----
+Live mode in the UI always uses the keys typed into it. The `.env` file is
+only for scripts and direct API calls: copy `.env.example` to `.env` at the
+repo root and fill in the keys. With `ALLOW_SERVER_KEYS=1`, a request to
+`POST /analyze/stream` that sends no keys uses the ones in `.env`. Never commit
+`.env`, and never set `ALLOW_SERVER_KEYS` on a public deployment.
 
-## Usage
+## Record a demo run
 
-### Programmatic pipeline execution
-
-```python
-import asyncio
-from llm_council.main import run_pipeline
-
-results = asyncio.run(run_pipeline(contract_text))
-```
-
-### Validate pipeline components interactively
+Demo samples live in `UI/AI Contract Risk Management UI/public/demo/`. To
+record a new one with all three models (this is what shows the council in
+the replay), put the keys in `.env` at the repo root and run:
 
 ```bash
 cd llm_council
-jupyter notebook validate_system.ipynb
+python -m scripts.record_demo path/to/lease.txt --id lease \
+    --title "Apartment lease" --subtitle "12-month residential lease" --icon home
 ```
 
-### Notebook runner
+Keys are read from `.env` and never written to the recording. Commit the new
+`<id>.json` and the updated `index.json`.
 
-```bash
-cd llm_council/notebooks
-jupyter notebook run_pipeline.ipynb
-```
+## Deploy to Vercel
 
----
+The UI and the API ship as one Vercel project from the repo root, so the
+browser calls `/api/...` on its own domain.
 
-## REST API Reference
+1. In Vercel, import the GitHub repo. Leave the root directory as the repo
+   root and the framework as "Other"; `vercel.json` sets the build.
+2. Add no API keys. Every live run on the public site uses the visitor's own
+   key. Optional settings: `RATE_LIMIT_RUNS`, `RATE_LIMIT_WINDOW_SECS`,
+   `MAX_CONCURRENT_RUNS` (see `.env.example`).
+3. Deploy, then check `https://<your-domain>/api/health` returns
+   `{"status": "ok"}` and that the demo plays.
 
-The FastAPI backend exposes the following endpoints (base URL: `http://localhost:8000`):
+What `vercel.json` does:
 
-| Method | Endpoint | Description |
-|---|---|---|
-| `GET` | `/health` | Health check — returns `{"status": "ok"}` |
-| `POST` | `/analyze` | Upload a contract file (PDF/DOCX/TXT, max 20 MB) and run the full pipeline |
-| `GET` | `/dashboard-stats` | Fetch aggregated metrics (contracts, risk distribution, business impact) |
-| `GET` | `/reports` | List all past analysis reports (id, filename, timestamp, risk level) |
-| `GET` | `/reports/{report_id}` | Fetch full JSON for a specific report |
-| `GET` | `/reports/{report_id}/file` | Download the original uploaded contract file |
-| `DELETE` | `/reports/{report_id}` | Delete a specific report and its uploaded file |
-| `DELETE` | `/reports` | Delete all reports and reset stats |
+- Builds the UI into `UI/AI Contract Risk Management UI/build` and serves it
+  as static files. Hashed assets are cached for a year, demo files for an hour.
+- Runs `api/index.py` as one Python function with a 250 second limit (Hobby
+  allows 300), behind the 4 minute budget per document. Tests, scripts,
+  screenshots and docs are left out of the function bundle.
+- Skips a build when a push changes nothing the site uses (docs, tests,
+  scripts).
 
-Interactive API docs available at `/docs` (Swagger UI) when running locally.
+Limits worth knowing:
 
----
+- The rate limit (5 live runs per 10 minutes per visitor, 4 at once) is kept
+  in memory, so each server instance counts on its own. It is a soft limit
+  that stops casual overuse.
+- No CORS headers are sent on Vercel, so other websites cannot call the API
+  from a visitor's browser.
 
-## Output Schema
+## Credits
 
-Each clause in the returned list follows this structure:
-
-```json
-{
-  "clause_id": 1,
-  "clause_text": "...",
-  "golden_clause_detected": true,
-  "golden_clause_type": "Limitation of Liability",
-  "final_risk_score": 7.5,
-  "risk_level": "High",
-  "business_risk_if_ignored": "...",
-  "suggested_correction": "...",
-  "justification": "...",
-  "confidence": 0.87
-}
-```
-
-Clauses where no golden clause was detected are returned with `final_risk_score: 0.0` and `risk_level: "None"`.
-
----
-
-## Deployment — Railway
-
-This app deploys as **two separate Railway services** (backend + frontend) from the same repository.  
-See **[RAILWAY_DEPLOYMENT.md](./RAILWAY_DEPLOYMENT.md)** for the full step-by-step guide.
-
-### Quick summary
-
-| Service | Root Directory | Key Environment Variables |
-|---|---|---|
-| Backend | `llm_council` | `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY`, `FRONTEND_URL` |
-| Frontend | `UI/AI Contract Risk Management UI` | `VITE_API_BASE_URL` *(must be set **before** deploy — baked into JS bundle)* |
-
-> ⚠️ **Ephemeral storage:** Reports and uploaded files are stored on the local filesystem. On Railway (and similar platforms), **these are lost on redeploy**. For production persistence, use Railway Volumes or an object store like S3.
-
----
-
-## Tech Stack
-
-| Layer | Technology |
-|---|---|
-| AI Models | OpenAI GPT-4o · Anthropic Claude 3 Haiku · Google Gemini 2.5 Flash |
-| Backend | Python 3.8+ · FastAPI · Uvicorn · Pydantic |
-| File Parsing | PyMuPDF (PDF) · python-docx (DOCX) |
-| Frontend | React 18 · TypeScript · Vite · Radix UI · Recharts · Tailwind Merge |
-| Deployment | Railway (two-service setup) |
-
----
+Built by Anirudh on top of a fork of
+[rrb-ragini/AIAP_15_AI-Powered-Contract-Risk-Management](https://github.com/rrb-ragini/AIAP_15_AI-Powered-Contract-Risk-Management),
+which contributed the original idea, the multi-model council and the "10
+Golden Clauses" rule set (`Golden Clause/10 Golden Clauses.pdf`). The
+pipeline, UI and deployment have since been rebuilt.

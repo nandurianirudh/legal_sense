@@ -1,11 +1,47 @@
+# LegalSense UI
 
-  # AI Contract Risk Management UI
+React 18 + Vite. Plain CSS in `src/styles.css`, no UI framework.
 
-  This is a code bundle for AI Contract Risk Management UI. The original project is available at https://www.figma.com/design/QlAVN3qXJa4PuoY68jm7yh/AI-Contract-Risk-Management-UI.
+```bash
+npm install
+npm run dev          # http://localhost:3000
+npm run typecheck
+npm run build        # static files in build/
+```
 
-  ## Running the code
+Set `VITE_API_BASE_URL` to the backend for live mode (default
+`http://localhost:8000`). Demo mode works without a backend.
 
-  Run `npm i` to install the dependencies.
+## Screens
 
-  Run `npm run dev` to start the development server.
-  
+- **Home**: demo samples or bring your own key (one model, or up to three for the
+  council), privacy note, "not legal advice" note and how it works.
+- **Live run**: activity feed, a status per model, the split, analyze, council,
+  arbitrate steps, and clause cards that fill in as scores arrive. Fed by the
+  backend's Server-Sent Events, or by a recorded run in demo mode.
+- **Report**: summary, clause counts by risk, and each clause's original text
+  beside its score, reasons, per-model scores and suggested wording.
+- **Compare**: the whole contract as tracked changes, side by side or clean;
+  accept or skip each change.
+- **Downloads**, all built in the browser: risk report (print to PDF), redlined
+  contract as a Word file with real tracked changes, clean revised Word file, JSON.
+
+## Privacy
+
+Files are read in the browser (`pdfjs-dist`, `mammoth`); only the extracted
+text is sent, and only in live mode. API keys are kept in React state for the
+current tab, never in storage, and go out only with the analyze request.
+
+## Layout
+
+```
+src/
+  App.tsx                 views and run state
+  components/             Home, LiveRun, ReportView (+ DownloadMenu), CompareView, PrintReport
+  lib/api.ts              SSE client for POST /analyze/stream
+  lib/demo.ts             loads and replays recordings from public/demo/
+  lib/live.ts             folds pipeline events into the live view
+  lib/extract.ts          PDF / DOCX / text extraction
+  lib/exports.ts          Word (tracked changes) and JSON downloads
+public/demo/              recorded runs and their index
+```

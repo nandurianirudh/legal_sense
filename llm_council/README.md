@@ -70,13 +70,42 @@ cached, logged or stored.
 Rule sets are JSON files in `rulesets/`, loaded by id (`b2b_services` today).
 A new document type is a new file, with no code changes.
 
+## API
+
+| Route | What it does |
+|---|---|
+| `POST /analyze/stream` | Body: `{"text", "filename", "ruleset", "models": [{"provider", "api_key", "model", "base_url"}]}` with one to three providers. Streams pipeline events as Server-Sent Events (`event: stage|progress|warning|result|error`); the last one is `result` with the full report. A comment line is sent every 15 seconds while a model is thinking. |
+| `GET /config` | Document size limit and default model per provider. |
+| `GET /rulesets` | Available rule sets. |
+| `GET /health` | Health check. |
+
+The browser extracts the document text and sends only the text. Keys come
+with each request and live only for that request. Validation errors never
+echo the request body. Server keys from `.env` are used only when
+`ALLOW_SERVER_KEYS=1` (local development).
+
+## Demo recordings
+
+The demo mode replays a recorded run from `UI/.../public/demo/`, so it needs
+no backend and no key. To record a fresh run with all three models (this is
+what shows the council in the replay):
+
+```bash
+cd llm_council
+python -m scripts.record_demo path/to/contract.txt --id it-service-agreement \
+    --title "IT service agreement" --subtitle "University IT support SLA" --icon laptop
+```
+
+`scripts/legacy_to_demo.py` built the current sample from the first
+pipeline's saved report, which has final scores only.
+
 ## Run
 
 ```bash
 cd llm_council
 pip install -r requirements-dev.txt
-pytest                       # no API keys needed; models are scripted
-uvicorn app:app --reload     # needs at least one key in .env
+pytest                                # no API keys needed; models are scripted
+ALLOW_SERVER_KEYS=1 uvicorn app:app --reload   # or send keys from the UI
 ```
 
 ## Layout
@@ -84,7 +113,6 @@ uvicorn app:app --reload     # needs at least one key in .env
 ```
 llm_council/
   app.py              FastAPI app (stateless)
-  extract.py          PDF / DOCX / text extraction
   pipeline/
     config.py         limits and thresholds
     providers.py      provider allowlist, ModelConfig, base URL checks
@@ -96,6 +124,7 @@ llm_council/
     prompts.py        system prompts
     rulesets.py       rule set loader
   rulesets/           rule set JSON files
-  reports/            bundled sample reports (replay mode and test fixtures)
+  scripts/            record_demo.py and legacy_to_demo.py
+  reports/            saved first-pipeline reports (test fixtures)
   tests/
 ```

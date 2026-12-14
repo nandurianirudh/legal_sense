@@ -10,5 +10,5 @@
   {"id": "saas-terms", "file": "saas-terms.txt", "ruleset": "saas_terms",
    "title": "SaaS terms of service", "subtitle": "US software, Indian customer", "icon": "cloud", "filename": "terms of service.pdf"},
   {"id": "it-service-agreement", "file": "it-service-agreement.txt", "ruleset": "b2b_services",
-   "title": "IT service agreement", "subtitle": "University IT support SLA", "icon": "laptop", "filename": "sample contract.pdf"}
+   "title": "IT service agreement", "subtitle": "Hospital IT support, Chennai", "icon": "laptop", "filename": "it services agreement.pdf"}
 ]

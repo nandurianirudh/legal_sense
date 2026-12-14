@@ -31,7 +31,7 @@ def test_prompt_names_the_reviewer_and_flags_jurisdiction():
 
 def test_no_em_dashes_in_rule_sets_or_examples():
     files = [p for p in (record_demo.EXAMPLES.parent / "rulesets").glob("*.json")]
-    files += [record_demo.EXAMPLES / m["file"] for m in MANIFEST if m["id"] != "it-service-agreement"]
+    files += [record_demo.EXAMPLES / m["file"] for m in MANIFEST]
     for p in files:
         assert "—" not in p.read_text(encoding="utf-8"), p.name
 
@@ -41,9 +41,8 @@ def test_manifest_examples_are_valid(item):
     load_ruleset(item["ruleset"])
     text = (record_demo.EXAMPLES / item["file"]).read_text(encoding="utf-8")
     assert len(text) < 150_000
-    if item["id"] != "it-service-agreement":  # the real SLA needs LLM boundaries, covered elsewhere
-        assert "SAMPLE DOCUMENT" in text
-        assert segment_by_rules(text).passed
+    assert "SAMPLE DOCUMENT" in text
+    assert segment_by_rules(text).passed
 
 
 def test_record_all_writes_every_example_in_manifest_order(tmp_path, monkeypatch, capsys):

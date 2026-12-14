@@ -113,10 +113,9 @@ and never written to a recording. Then commit the files in `public/demo/`.
 | SaaS terms of service | `saas-terms.txt` | `saas_terms` |
 | IT service agreement | `it-service-agreement.txt` | `b2b_services` |
 
-The first five are fictional Indian samples written for this demo (rupee
-amounts, Indian cities, made-up parties), each with a mix of fair and
-one-sided clauses. The IT service agreement is the original team project's
-sample, a real US university SLA. `examples/manifest.json` sets their titles and
+All six are fictional Indian samples written for this demo (rupee amounts,
+Indian cities, made-up parties), each with a mix of fair and one-sided
+clauses. `examples/manifest.json` sets their titles and
 order. To record a document of your own:
 `python -m scripts.record_demo --file my.txt --id my-doc --title "My doc" --ruleset nda`.
 

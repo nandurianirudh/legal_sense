@@ -6,8 +6,7 @@
     "icon": "home",
     "filename": "rental agreement.pdf",
     "ruleset": "residential_lease",
-    "recorded": "2026-12-14",
-    "legacy": false
+    "recorded": "2026-12-14"
   },
   {
     "id": "nda",
@@ -16,8 +15,16 @@
     "icon": "nda",
     "filename": "nda.pdf",
     "ruleset": "nda",
-    "recorded": "2026-12-14",
-    "legacy": false
+    "recorded": "2026-12-14"
+  },
+  {
+    "id": "mutual-nda",
+    "title": "Mutual NDA",
+    "subtitle": "Balanced terms, Bengaluru and Coimbatore",
+    "icon": "nda",
+    "filename": "mutual nda.pdf",
+    "ruleset": "nda",
+    "recorded": "2026-12-14"
   },
   {
     "id": "freelance-agreement",
@@ -26,8 +33,16 @@
     "icon": "briefcase",
     "filename": "freelance agreement.docx",
     "ruleset": "freelance",
-    "recorded": "2026-12-14",
-    "legacy": false
+    "recorded": "2026-12-14"
+  },
+  {
+    "id": "consulting-agreement",
+    "title": "Consulting agreement",
+    "subtitle": "Mostly fair, Kochi data analyst",
+    "icon": "briefcase",
+    "filename": "consulting agreement.docx",
+    "ruleset": "freelance",
+    "recorded": "2026-12-14"
   },
   {
     "id": "offer-letter",
@@ -36,8 +51,7 @@
     "icon": "letter",
     "filename": "offer letter.pdf",
     "ruleset": "employment_offer",
-    "recorded": "2026-12-14",
-    "legacy": false
+    "recorded": "2026-12-14"
   },
   {
     "id": "saas-terms",
@@ -46,8 +60,7 @@
     "icon": "cloud",
     "filename": "terms of service.pdf",
     "ruleset": "saas_terms",
-    "recorded": "2026-12-14",
-    "legacy": false
+    "recorded": "2026-12-14"
   },
   {
     "id": "it-service-agreement",
@@ -56,7 +69,6 @@
     "icon": "laptop",
     "filename": "it services agreement.pdf",
     "ruleset": "b2b_services",
-    "recorded": "2026-12-14",
-    "legacy": false
+    "recorded": "2026-12-14"
   }
 ]

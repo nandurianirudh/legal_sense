@@ -1,0 +1,44 @@
+MUTUAL NON-DISCLOSURE AGREEMENT
+
+SAMPLE DOCUMENT. Fictional parties, written for the LegalSense demo. Not a template and not legal advice.
+
+This Mutual Non-Disclosure Agreement (the "Agreement") is made at Bengaluru on 2 March 2026 between Tarang Health Technologies Private Limited of Indiranagar, Bengaluru ("Tarang") and Kovai Precision Instruments Private Limited of Peelamedu, Coimbatore ("Kovai"), each a "Party". The Parties are discussing a possible partnership to build a connected blood pressure monitor (the "Purpose").
+
+1. CONFIDENTIAL INFORMATION
+"Confidential Information" means non-public business, technical or financial information that one Party (the "Discloser") gives to the other (the "Recipient") for the Purpose, which is marked as confidential, or identified as confidential when disclosed orally and confirmed in writing within fifteen (15) days, or which a reasonable person would understand to be confidential from its nature.
+
+2. EXCLUSIONS
+Confidential Information does not include information that the Recipient can show: (a) is or becomes public other than through a breach of this Agreement; (b) was lawfully known to it before disclosure; (c) is independently developed by it without use of the Discloser's information; or (d) is lawfully received from a third party without a duty of confidence.
+
+3. USE AND PROTECTION
+The Recipient will use Confidential Information only for the Purpose and will protect it with at least the care it uses for its own information of a similar kind, and no less than reasonable care. The Recipient may share it only with its directors, employees, group companies and professional advisers who need to know it for the Purpose and are bound by duties of confidence no less protective than this Agreement. Each Party is responsible for a breach by the people it shares information with.
+
+4. PERSONAL DATA
+The Parties do not expect to share personal data. If either Party needs to share personal data, the Parties will first agree in writing what is shared and why, and each will handle it in line with the Digital Personal Data Protection Act, 2023.
+
+5. REQUIRED DISCLOSURE
+The Recipient may disclose Confidential Information if required by law, a court or a regulator, provided that, where lawful, it gives the Discloser prompt written notice so that the Discloser can seek protection, and it discloses only what is required.
+
+6. DURATION
+This Agreement covers disclosures made within one (1) year from the date above. The duties in this Agreement last for three (3) years from the date of each disclosure, except that information identified in writing as a trade secret stays protected for as long as it remains a trade secret.
+
+7. RETURN OR DESTRUCTION
+Within thirty (30) days of a written request from the Discloser, the Recipient will return or destroy the Discloser's Confidential Information and confirm this in writing. The Recipient may keep copies required by law and copies in routine electronic backups, which stay subject to this Agreement until deleted in the normal course.
+
+8. NO LICENCE AND NO OBLIGATION
+Each Party keeps ownership of its Confidential Information, and no licence is granted except to use it for the Purpose. Neither Party is obliged to enter into any further agreement, and either Party may end the discussions at any time by written notice.
+
+9. REMEDIES
+Each Party agrees that a breach may cause harm that damages alone cannot fully remedy, so the affected Party may seek an injunction or other relief from a court, in addition to any other remedy available under law.
+
+10. NON-SOLICITATION
+For twelve (12) months from the date above, neither Party will directly solicit for employment any employee of the other Party whom it met through the discussions. General advertisements not aimed at those employees, and responses to them, are not a breach.
+
+11. STAMP DUTY, GOVERNING LAW AND DISPUTES
+The Parties will share equally any stamp duty payable on this Agreement. This Agreement is governed by the laws of India. The Parties will first try to resolve any dispute through good faith discussions for thirty (30) days. Any dispute not resolved will be referred to a sole arbitrator appointed by mutual agreement under the Arbitration and Conciliation Act, 1996, seated in Bengaluru, and each Party bears its own costs unless the arbitrator decides otherwise.
+
+12. GENERAL
+This Agreement is the entire agreement between the Parties about its subject matter and may be changed only in writing signed by both Parties. Neither Party may assign it without the other's written consent.
+
+For Tarang Health Technologies Private Limited: ____________________
+For Kovai Precision Instruments Private Limited: ____________________

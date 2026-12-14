@@ -99,7 +99,7 @@ cp .env.example .env          # once; fill in OPENAI_API_KEY, ANTHROPIC_API_KEY,
 cd llm_council
 pip install -r requirements.txt
 python -m scripts.record_demo --check   # optional: checks keys and documents, no model calls
-python -m scripts.record_demo           # records all six examples
+python -m scripts.record_demo           # records every example
 ```
 
 A recording keeps the real time of every event and how long each model call
@@ -115,14 +115,17 @@ and never written to a recording. Then commit the files in `public/demo/`.
 |---|---|---|
 | Rental agreement | `residential-lease.txt` | `residential_lease` |
 | NDA | `nda.txt` | `nda` |
+| Mutual NDA (balanced, expected low risk) | `mutual-nda.txt` | `nda` |
 | Freelance contract | `freelance-agreement.txt` | `freelance` |
+| Consulting agreement (mostly fair, expected medium risk) | `consulting-agreement.txt` | `freelance` |
 | Job offer letter | `offer-letter.txt` | `employment_offer` |
 | SaaS terms of service | `saas-terms.txt` | `saas_terms` |
 | IT service agreement | `it-service-agreement.txt` | `b2b_services` |
 
-All six are fictional Indian samples written for this demo (rupee amounts,
-Indian cities, made-up parties), each with a mix of fair and one-sided
-clauses. `examples/manifest.json` sets their titles and
+All eight are fictional Indian samples written for this demo (rupee amounts,
+Indian cities, made-up parties). Six mix fair and one-sided clauses; the
+mutual NDA is balanced throughout and the consulting agreement is mostly
+fair with a few weak points, so the demo shows the full range of results. `examples/manifest.json` sets their titles and
 order. To record a document of your own:
 `python -m scripts.record_demo --file my.txt --id my-doc --title "My doc" --ruleset nda`.
 

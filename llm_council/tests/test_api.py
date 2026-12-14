@@ -145,3 +145,44 @@ def test_stream_returns_429_when_rate_limited(fake_backends, monkeypatch, simple
     assert api.limiter.active == {}                 # released when the stream ended
     r = client.post("/analyze/stream", json=body)
     assert r.status_code == 429 and KEY not in r.text
+
+
+def test_no_cors_headers_on_vercel(monkeypatch):
+    """Same origin on Vercel: other websites get no CORS permission."""
+    import importlib
+    import app as app_module
+    monkeypatch.setenv("VERCEL", "1")
+    monkeypatch.delenv("FRONTEND_URL", raising=False)
+    mod = importlib.reload(app_module)
+    try:
+        r = TestClient(mod.app).get("/health", headers={"Origin": "https://evil.example"})
+        assert "access-control-allow-origin" not in r.headers
+    finally:
+        monkeypatch.delenv("VERCEL")
+        importlib.reload(app_module)
+
+
+def test_local_dev_allows_the_vite_origin_only(monkeypatch):
+    import importlib
+    import app as app_module
+    monkeypatch.delenv("VERCEL", raising=False)
+    monkeypatch.delenv("FRONTEND_URL", raising=False)
+    mod = importlib.reload(app_module)
+    c = TestClient(mod.app)
+    assert c.get("/health", headers={"Origin": "http://localhost:3000"}).headers["access-control-allow-origin"] == "http://localhost:3000"
+    assert "access-control-allow-origin" not in c.get("/health", headers={"Origin": "https://evil.example"}).headers
+
+
+def test_client_id_ignores_spoofable_forwarded_for(monkeypatch):
+    from starlette.requests import Request
+    import app as app_module
+
+    def req(headers):
+        return Request({"type": "http", "headers": [(k.encode(), v.encode()) for k, v in headers.items()],
+                        "client": ("10.0.0.9", 1234)})
+
+    monkeypatch.setattr(app_module, "ON_VERCEL", False)
+    assert app_module.client_id(req({"x-forwarded-for": "1.2.3.4"})) == "10.0.0.9"
+    assert app_module.client_id(req({"x-vercel-forwarded-for": "1.2.3.4"})) == "10.0.0.9"
+    monkeypatch.setattr(app_module, "ON_VERCEL", True)
+    assert app_module.client_id(req({"x-vercel-forwarded-for": "5.6.7.8", "x-forwarded-for": "1.2.3.4"})) == "5.6.7.8"

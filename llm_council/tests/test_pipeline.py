@@ -202,3 +202,48 @@ async def test_prompt_injection_text_stays_in_user_payload(simple_text):
     await check_document_report(text, [FakeBackend("openai:m", handler)], ctx=RunContext())
     assert "Ignore previous" not in seen[0][0]["content"]
     assert "Ignore previous" in seen[0][1]["content"]
+
+
+async def test_stopping_the_stream_cancels_calls_in_flight():
+    """Cancel button or closed tab: no model call may finish after the stream is closed."""
+    import asyncio
+    import json
+
+    text = "\n\n".join(f"{i}. Heading {i}\nThe Supplier shall deliver item {i} on time and report to the "
+                         "Client every month without fail." for i in range(1, 41))
+    state = {"calls": 0, "closed": False, "finished_after_close": 0}
+
+    class Slow:
+        label = "openai:m"
+
+        async def complete(self, messages, response_format, timeout):
+            state["calls"] += 1
+            await asyncio.sleep(0.1 * state["calls"])
+            if state["closed"]:
+                state["finished_after_close"] += 1
+            ids = [c["clause_id"] for c in json.loads(messages[1]["content"])["clauses"]]
+            return json.dumps({"assessments": [assessment(i, None, 1.0) for i in ids]})
+
+    gen = check_document(text, [Slow()], ctx=RunContext())
+    async for ev in gen:
+        if ev.stage == "analyze" and ev.type == "progress":
+            break
+    await gen.aclose()
+    state["closed"] = True
+    await asyncio.sleep(0.6)
+    assert state["calls"] > 1 and state["finished_after_close"] == 0
+
+
+def test_failed_clauses_never_make_a_report_look_clear():
+    from pipeline.run import summarize
+    from pipeline.schemas import ClauseResult
+
+    def clause(level, ctype="Payment Terms", score=1.0):
+        return ClauseResult(clause_id="x", number=None, heading=None, start=0, end=1, text="x",
+                            clause_type=ctype if level != "unknown" else None,
+                            risk_score=score if level != "unknown" else None, risk_level=level,
+                            confidence=None, rationale=None, resolution="failed" if level == "unknown" else "single_model")
+
+    assert summarize([clause("unknown"), clause("unknown")]).overall_level == "unknown"
+    mixed = summarize([clause("unknown"), clause("none", ctype=None)])
+    assert mixed.overall_level == "none" and mixed.by_level["unknown"] == 1

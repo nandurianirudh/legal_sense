@@ -18,7 +18,8 @@ async function extractPdf(file: File): Promise<string> {
   const pdfjs = await import('pdfjs-dist');
   const worker = await import('pdfjs-dist/build/pdf.worker.min.mjs?url');
   pdfjs.GlobalWorkerOptions.workerSrc = worker.default;
-  const doc = await pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) }).promise;
+  const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
+  const doc = await task.promise;
   try {
     if (doc.numPages > MAX_PAGES) throw new Error(`This PDF has ${doc.numPages} pages; the limit is ${MAX_PAGES}.`);
     const pages: string[] = [];
@@ -38,7 +39,7 @@ async function extractPdf(file: File): Promise<string> {
     if (!text) throw new Error('No text found. This PDF may be a scan; try a PDF with selectable text.');
     return text;
   } finally {
-    doc.destroy();
+    await task.destroy();
   }
 }
 

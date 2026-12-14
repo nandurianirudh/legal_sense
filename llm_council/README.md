@@ -10,7 +10,7 @@ go to a council and, if needed, an arbitrator. Nothing is written to disk.
 |---|---|---|
 | 1. Split | Python splits on numbered headings and stores offsets only. The result is used only if every guardrail passes (below). Otherwise one model returns clause boundaries as line numbers, never rewritten text. | 0 or 1 |
 | 2. Analyze | Each model gets the rule set once plus a batch of 12 clauses and returns a list of `ClauseAssessment`. | 1 per model per batch |
-| 3. Council | Only for clauses with a real disagreement: a risk score gap over 2, a clause type conflict, or confidence under 0.6. Each model sees all three anonymised analyses and revises its own. | 0 or 1 per model per batch |
+| 3. Council | Only for clauses with a real disagreement: a risk score gap over 2, a clause type conflict, or confidence under 0.6. Each model sees every model's anonymised analysis and revises its own. | 0 or 1 per model per batch |
 | 4. Arbitrate | Only for clauses the council still disagrees on. One batched call with the rule set included; returns verdicts by clause id. Agreeing clauses are merged in code (majority type, mean score). | 0 or 1 per batch |
 | 5. Report | A validated `Report` with one risk level mapping everywhere: under 4 low, under 8 medium, 8 and up high, `none` when no rule set type applies. | 0 |
 
@@ -82,13 +82,42 @@ A new document type is a new file, with no code changes.
 The browser extracts the document text and sends only the text. Keys come
 with each request and live only for that request. Validation errors never
 echo the request body. Server keys from `.env` are used only when
-`ALLOW_SERVER_KEYS=1` (local development).
+`ALLOW_SERVER_KEYS=1` and the request sends no keys (local development and
+scripts; never on a public deployment).
+
+If the caller disconnects (Cancel button, closed tab), the model calls still
+in flight are cancelled, so they stop spending the caller's key.
+
+## Settings
+
+All optional. Locally they go in `.env` at the repo root (see
+`.env.example`); on Vercel in the project's environment variables.
+
+| Variable | Default | What it does |
+|---|---|---|
+| `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GOOGLE_API_KEY` | unset | Server-side keys, used only with `ALLOW_SERVER_KEYS=1` and by `scripts.record_demo`. |
+| `ALLOW_SERVER_KEYS` | off | Lets a request without keys use the server-side keys. Local only. |
+| `RATE_LIMIT_RUNS` / `RATE_LIMIT_WINDOW_SECS` | 5 / 600 | Live runs allowed per client in the window. `0` turns it off. |
+| `MAX_CONCURRENT_RUNS` | 4 | Live runs at once. `0` turns it off. |
+| `FRONTEND_URL` | `http://localhost:3000` locally, unset on Vercel | Comma separated origins allowed by CORS. |
+
+The rate limit is in memory, so on a serverless host each instance keeps its
+own count (a soft limit). The client is identified by Vercel's
+`x-vercel-forwarded-for` / `x-real-ip` headers on Vercel and by the socket
+address elsewhere; `x-forwarded-for` is never trusted because any caller can
+set it.
+
+On Vercel (`VERCEL` is set by the platform) the UI and the API share one
+origin, so no CORS headers are sent and other websites cannot call the API
+from a visitor's browser. Locally the Vite dev server on port 3000 is
+allowed.
 
 ## Demo recordings
 
 The demo mode replays a recorded run from `UI/.../public/demo/`, so it needs
 no backend and no key. To record a fresh run with all three models (this is
-what shows the council in the replay):
+what shows the council in the replay), put the three keys in `.env` at the
+repo root and run:
 
 ```bash
 cd llm_council
@@ -96,6 +125,8 @@ python -m scripts.record_demo path/to/contract.txt --id it-service-agreement \
     --title "IT service agreement" --subtitle "University IT support SLA" --icon laptop
 ```
 
+The recording goes to `public/demo/<id>.json` and is added to
+`public/demo/index.json`. Keys are never written to it.
 `scripts/legacy_to_demo.py` built the current sample from the first
 pipeline's saved report, which has final scores only.
 
@@ -105,7 +136,7 @@ pipeline's saved report, which has final scores only.
 cd llm_council
 pip install -r requirements-dev.txt
 pytest                                # no API keys needed; models are scripted
-ALLOW_SERVER_KEYS=1 uvicorn app:app --reload   # or send keys from the UI
+uvicorn app:app --reload               # http://localhost:8000
 ```
 
 ## Layout
@@ -125,6 +156,6 @@ llm_council/
     rulesets.py       rule set loader
   rulesets/           rule set JSON files
   scripts/            record_demo.py and legacy_to_demo.py
-  reports/            saved first-pipeline reports (test fixtures)
+  reports/            a saved first-pipeline report (test fixture)
   tests/
 ```

@@ -4,6 +4,7 @@ import { applyEvent, initialLive, type LiveState } from './lib/live';
 import { loadDemo, replay } from './lib/demo';
 import { ApiError, streamAnalyze } from './lib/api';
 import { downloadJson, downloadWord } from './lib/exports';
+import { toUtf16Offsets } from './lib/offsets';
 import { REPO_URL, TopBar } from './components/common';
 import { Home } from './components/Home';
 import { LiveRun } from './components/LiveRun';
@@ -89,7 +90,7 @@ export default function App() {
   // When the report arrives, keep it and move on after a short pause.
   useEffect(() => {
     if (!live.report || !runInfo) return;
-    setResult({ ...runInfo, report: live.report as Report, finishedAt: new Date() });
+    setResult({ ...runInfo, report: toUtf16Offsets(live.report as Report, runInfo.text), finishedAt: new Date() });
     const t = window.setTimeout(() => setView(v => (v === 'run' ? 'report' : v)), 1600);
     return () => clearTimeout(t);
   }, [live.report, runInfo]);

@@ -58,14 +58,25 @@ async def _stream_jobs(jobs, on_done) -> AsyncIterator[PipelineEvent]:
             queue.put_nowait(ev)
 
     task = asyncio.create_task(run_jobs(list(jobs), done))
-    while not (task.done() and queue.empty()):
-        getter = asyncio.create_task(queue.get())
-        finished, _ = await asyncio.wait({getter, task}, return_when=asyncio.FIRST_COMPLETED)
-        if getter in finished:
-            yield getter.result()
-        else:
-            getter.cancel()
-    await task
+    getter: asyncio.Task | None = None
+    try:
+        while not (task.done() and queue.empty()):
+            getter = asyncio.create_task(queue.get())
+            finished, _ = await asyncio.wait({getter, task}, return_when=asyncio.FIRST_COMPLETED)
+            if getter in finished:
+                yield getter.result()
+            else:
+                getter.cancel()
+        await task
+    finally:
+        # The caller stopped early (cancel button, closed tab, error): stop the
+        # model calls still in flight so they do not keep spending the user's key.
+        for t in (getter, task):
+            if t is not None and not t.done():
+                t.cancel()
+        if not task.done():
+            with contextlib.suppress(asyncio.CancelledError, Exception):
+                await task
 
 
 async def check_document(
@@ -277,7 +288,10 @@ def summarize(results: list[ClauseResult]) -> ReportSummary:
     for r in results:
         by_level[r.risk_level] += 1
     typed = [r.risk_score for r in results if r.clause_type and r.risk_score is not None]
-    overall = next((k for k in ("high", "medium", "low") if by_level[k]), "none")
+    # Failed clauses ("unknown") never make a report look clear: the UI reports
+    # them separately, and a report with nothing scored is "unknown", not "none".
+    checked = len(results) - by_level["unknown"]
+    overall = next((k for k in ("high", "medium", "low") if by_level[k]), "none" if checked else "unknown")
     return ReportSummary(clauses=len(results), by_level=by_level,
                          average_score=round(mean(typed), 2) if typed else None, overall_level=overall)
 

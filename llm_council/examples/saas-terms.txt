@@ -1,0 +1,49 @@
+TASKPILOT TERMS OF SERVICE
+
+SAMPLE DOCUMENT. Fictional company and product, written for the LegalSense demo. Not a template and not legal advice.
+
+Last updated: 5 January 2026
+
+These Terms of Service (the "Terms") govern your use of TaskPilot, the online project management service provided by TaskPilot Cloud Inc. ("TaskPilot", "we" or "us"). By creating an account you agree to these Terms on behalf of yourself and the organisation you represent ("you").
+
+1. ACCOUNTS
+You must provide accurate information when you create an account and keep your login details secure. You are responsible for all activity under your account.
+
+2. SUBSCRIPTION AND FEES
+Paid plans are billed in advance, monthly or annually. Fees are non-refundable in all circumstances, including if we suspend or terminate your account or discontinue the service.
+
+3. AUTOMATIC RENEWAL
+Your subscription renews automatically for the same period at our then-current price. To cancel, you must email our billing team at least sixty (60) days before the renewal date. We do not send renewal reminders.
+
+4. CHANGES TO THE SERVICE AND THESE TERMS
+We may change, add or remove any feature of the service, or change these Terms, at any time without notice. Your continued use of the service after a change means you accept it.
+
+5. YOUR DATA
+You keep ownership of the content you upload ("Customer Data"). You grant us a perpetual, irrevocable, worldwide, royalty-free licence to use, copy, modify and create derivative works from Customer Data for any purpose, including to train and improve our machine learning models and those of our partners.
+
+6. SECURITY
+We use industry-standard technical and organisational measures to protect Customer Data, including encryption in transit and at rest. We will notify you without undue delay after becoming aware of a security breach affecting Customer Data.
+
+7. AVAILABILITY AND SUPPORT
+We will use commercially reasonable efforts to make the service available, but we do not guarantee any level of uptime or response time. Support is provided by email on business days.
+
+8. ACCEPTABLE USE
+You will not use the service to break the law, send spam, upload malicious code, or attempt to access other customers' data.
+
+9. SUSPENSION AND TERMINATION
+We may suspend or terminate your account at any time, for any reason or no reason, without notice. You may stop using the service at any time, but no refund will be given for any prepaid period.
+
+10. DATA AFTER TERMINATION
+When your account is terminated for any reason, we will delete all Customer Data immediately and will not provide any export.
+
+11. DISCLAIMER OF WARRANTIES
+The service is provided "as is" and "as available". We disclaim all warranties, express or implied, including warranties of merchantability, fitness for a particular purpose and non-infringement.
+
+12. LIMITATION OF LIABILITY
+Our total liability to you for all claims arising from or related to the service will not exceed one hundred (100). We are not liable for any loss of data, profits, revenue or business, or for any indirect or consequential damages, even if caused by our negligence. Your liability to us is not limited.
+
+13. INDEMNITY
+You will defend and indemnify us against any claim arising from your use of the service, your Customer Data, or your breach of these Terms.
+
+14. GOVERNING LAW AND DISPUTES
+These Terms are governed by the laws of the State of Delaware. Any dispute will be resolved exclusively by confidential binding arbitration in Wilmington, Delaware, on an individual basis. You waive any right to a jury trial or to take part in a class action, and any claim must be brought within six (6) months after it arises.

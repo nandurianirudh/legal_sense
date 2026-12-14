@@ -1,0 +1,64 @@
+{
+  "id": "employment_offer",
+  "name": "Employment offer letter",
+  "description": "Ten things a job offer letter should get right, judged against terms that are fair to both the employee and the employer.",
+  "jurisdiction": "general",
+  "reviewing_party": "the candidate receiving the offer",
+  "keywords": ["offer letter", "offer of employment", "employment agreement", "employee", "employer", "salary", "probation", "joining", "start date", "position of", "compensation", "notice period"],
+  "clause_types": [
+    {
+      "name": "Role and Duties",
+      "definition": "Job title, reporting line, work location, hours and duties. Fair terms describe the role clearly and limit changes to reasonable adjustments consistent with the role, not unilateral changes of title, location or pay.",
+      "example": "You will join as Senior Product Designer, reporting to the Head of Design, based in our Pune office with up to two remote days per week."
+    },
+    {
+      "name": "Compensation",
+      "definition": "Base salary, pay frequency, bonuses and how they are decided, equity, and deductions. Fair terms state fixed pay clearly, explain variable pay criteria, and do not let the employer cut agreed pay unilaterally.",
+      "example": "Your annual base salary is 2,400,000, paid monthly. You are eligible for an annual bonus of up to 10% of base salary based on company and individual goals set at the start of each year.",
+      "jurisdiction_note": "Minimum wage, overtime and deduction rules depend on local law."
+    },
+    {
+      "name": "Benefits and Leave",
+      "definition": "Paid leave, sick leave, holidays, health insurance, retirement contributions. Fair terms state entitlements clearly and at least meet statutory minimums.",
+      "example": "You are entitled to 20 days of paid annual leave, 10 days of sick leave and public holidays, plus health insurance for you and your dependents.",
+      "jurisdiction_note": "Statutory leave and benefit minimums vary by country and state."
+    },
+    {
+      "name": "Probation",
+      "definition": "Length and conditions of any probation period. Fair terms set a probation of roughly three to six months, state how it is assessed, and give notice even during probation.",
+      "example": "Your first three months are a probation period. Either party may end employment during probation with two weeks notice."
+    },
+    {
+      "name": "Termination and Notice",
+      "definition": "How either side can end employment, notice periods, pay in lieu, and severance. Fair terms give similar notice obligations to both parties, avoid very long notice periods only for the employee, and avoid penalties for resigning.",
+      "example": "After probation, either party may end employment with 30 days written notice or pay in lieu of notice.",
+      "jurisdiction_note": "At-will employment, statutory notice and severance differ a lot between countries."
+    },
+    {
+      "name": "Confidentiality",
+      "definition": "Protection of company confidential information during and after employment. Fair terms protect genuinely confidential information and do not stop the employee from using general skills and knowledge or reporting wrongdoing.",
+      "example": "You will keep confidential all non-public company information during and after your employment. Nothing here prevents you from reporting unlawful conduct to a regulator."
+    },
+    {
+      "name": "Intellectual Property",
+      "definition": "Ownership of work created by the employee. Fair terms assign work created in the course of employment, and exclude personal projects made on the employee's own time without company resources that are unrelated to the business.",
+      "example": "The company owns work you create in the course of your employment. Work created on your own time without company resources and unrelated to the company's business remains yours."
+    },
+    {
+      "name": "Non-Compete and Non-Solicitation",
+      "definition": "Restrictions after leaving. Fair terms avoid broad post-employment non-competes, and keep non-solicitation of staff and customers narrow and limited to six to twelve months.",
+      "example": "For six months after you leave, you will not solicit customers you worked with directly in your last year of employment.",
+      "jurisdiction_note": "Post-employment non-competes are void or tightly limited in many places, including India and California."
+    },
+    {
+      "name": "Repayment and Clawback",
+      "definition": "Training bonds, sign-on bonus repayment, relocation clawback and deductions on exit. Fair terms limit repayment to actual, documented costs, pro-rate it over a short period, and do not apply it if the employer ends employment without cause.",
+      "example": "If you resign within 12 months, you will repay a pro-rated share of the sign-on bonus. No repayment applies if the company ends your employment without cause."
+    },
+    {
+      "name": "Conditions and Governing Law",
+      "definition": "Offer conditions such as background checks and documents, offer expiry, governing law and dispute forum. Fair terms list conditions clearly, give a reasonable time to accept, and use the law of the place of work.",
+      "example": "This offer is subject to a satisfactory background check and is open until 15 January. It is governed by the laws of the place where you primarily work."
+    }
+  ]
+}

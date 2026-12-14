@@ -237,7 +237,8 @@ async def get_config():
 
 @app.get("/rulesets")
 async def list_rulesets():
-    return [{"id": rs.id, "name": rs.name, "description": rs.description,
+    return [{"id": rs.id, "name": rs.name, "description": rs.description, "jurisdiction": rs.jurisdiction,
+             "reviewing_party": rs.reviewing_party, "keywords": rs.keywords,
              "clause_types": rs.type_names} for rs in map(load_ruleset, available_rulesets())]
 
 

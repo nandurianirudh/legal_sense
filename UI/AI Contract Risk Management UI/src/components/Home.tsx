@@ -5,6 +5,7 @@ import { extractText } from '../lib/extract';
 import { MAX_DOCUMENT_CHARS } from '../lib/api';
 import { PROVIDER_NAME } from '../lib/format';
 import { Disclaimer, HowItWorks } from './common';
+import { DEFAULT_RULESET, FALLBACK_RULESETS, guessRuleset, loadRulesets, type RuleSetInfo } from '../lib/rulesets';
 
 const ICONS: Record<string, string> = {
   laptop: '\u{1F4BB}', home: '\u{1F3E0}', nda: '\u{1F910}', briefcase: '\u{1F4BC}', letter: '\u{1F4DD}', cloud: '☁', file: '\u{1F4C4}',
@@ -23,7 +24,7 @@ export interface HomeProps {
   mode: 'demo' | 'byok';
   setMode: (m: 'demo' | 'byok') => void;
   onDemo: (id: string) => void;
-  onLive: (doc: Doc, models: ModelInput[]) => void;
+  onLive: (doc: Doc, ruleset: string, models: ModelInput[]) => void;
 }
 
 export function Home({ mode, setMode, onDemo, onLive }: HomeProps) {
@@ -89,7 +90,7 @@ function DemoStart({ onDemo }: { onDemo: (id: string) => void }) {
   );
 }
 
-function LiveStart({ onLive }: { onLive: (doc: Doc, models: ModelInput[]) => void }) {
+function LiveStart({ onLive }: { onLive: (doc: Doc, ruleset: string, models: ModelInput[]) => void }) {
   const [doc, setDoc] = useState<Doc | null>(null);
   const [reading, setReading] = useState(false);
   const [paste, setPaste] = useState(false);
@@ -102,6 +103,16 @@ function LiveStart({ onLive }: { onLive: (doc: Doc, models: ModelInput[]) => voi
     Object.fromEntries(PROVIDERS.map(p => [p, { provider: p, api_key: '', model: '', base_url: '' }])) as any);
   const [error, setError] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const [rulesets, setRulesets] = useState<RuleSetInfo[]>(FALLBACK_RULESETS);
+  const [ruleset, setRuleset] = useState(DEFAULT_RULESET);
+  const [guessed, setGuessed] = useState(false);
+  const picked = useRef(false);   // once the user picks a type, stop guessing
+  useEffect(() => { loadRulesets().then(setRulesets); }, []);
+  const guess = (text: string) => {
+    if (picked.current) return;
+    const g = guessRuleset(text, rulesets);
+    if (g) { setRuleset(g); setGuessed(true); }
+  };
 
   const read = async (file: File) => {
     setError(null); setReading(true); setDoc(null);
@@ -109,6 +120,7 @@ function LiveStart({ onLive }: { onLive: (doc: Doc, models: ModelInput[]) => voi
       const text = await extractText(file);
       if (text.length > MAX_DOCUMENT_CHARS) throw new Error(`This document has ${text.length.toLocaleString()} characters; the limit is ${MAX_DOCUMENT_CHARS.toLocaleString()}.`);
       setDoc({ text, filename: file.name });
+      guess(text);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -131,7 +143,7 @@ function LiveStart({ onLive }: { onLive: (doc: Doc, models: ModelInput[]) => voi
     for (const m of models) {
       if (m.base_url.trim() && !m.base_url.trim().startsWith('https://')) return setError('Base URLs must start with https://');
     }
-    onLive(d, models);
+    onLive(d, ruleset, models);
   };
 
   return (
@@ -151,9 +163,20 @@ function LiveStart({ onLive }: { onLive: (doc: Doc, models: ModelInput[]) => voi
             : <><b>Drop a PDF or Word file, or click to choose</b><div className="small mut">Text is extracted in your browser. Up to 80 pages.</div></>}
         </label>
       ) : (
-        <textarea className="in" style={{ marginTop: 16 }} placeholder="Paste the contract text here" value={pasted} onChange={e => setPasted(e.target.value)} />
+        <textarea className="in" style={{ marginTop: 16 }} placeholder="Paste the contract text here" value={pasted} onChange={e => setPasted(e.target.value)} onBlur={() => pasted.trim() && guess(pasted)} />
       )}
       <button className="link small" style={{ marginTop: 6 }} onClick={() => setPaste(p => !p)}>{paste ? 'Upload a file instead' : 'Or paste text'}</button>
+
+      <div className="field" style={{ marginTop: 12 }}>
+        <label htmlFor="doctype">Document type{guessed && <span className="mut" style={{ fontWeight: 400 }}> (detected, change it if wrong)</span>}</label>
+        <select id="doctype" className="in" value={ruleset} onChange={e => { picked.current = true; setGuessed(false); setRuleset(e.target.value); }}>
+          {rulesets.map(r => <option key={r.id} value={r.id}>{r.name}</option>)}
+        </select>
+        {(() => {
+          const r = rulesets.find(x => x.id === ruleset);
+          return r?.reviewing_party ? <div className="small mut" style={{ marginTop: 4 }}>Scored from the side of {r.reviewing_party}, against terms that are fair to both sides.</div> : null;
+        })()}
+      </div>
 
       <div className="field" style={{ marginTop: 12 }}>
         <label>Review panel</label>

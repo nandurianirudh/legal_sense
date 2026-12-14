@@ -1,0 +1,64 @@
+{
+  "id": "saas_terms",
+  "name": "SaaS terms of service",
+  "description": "Ten things the terms of an online software subscription should get right, judged against terms that are fair to both customer and provider.",
+  "jurisdiction": "general",
+  "reviewing_party": "the customer signing up for the service",
+  "keywords": ["terms of service", "terms of use", "subscription", "saas", "software as a service", "customer data", "acceptable use", "account", "platform", "the service"],
+  "clause_types": [
+    {
+      "name": "Subscription and Fees",
+      "definition": "Plans, fees, billing cycle, taxes, refunds and late payment. Fair terms state the price and billing clearly, give pro-rated refunds when the provider ends the service without cause, and do not charge undefined fees.",
+      "example": "Fees are billed annually in advance. If we terminate your subscription for reasons other than your breach, we will refund prepaid fees for the unused period."
+    },
+    {
+      "name": "Auto-Renewal and Price Changes",
+      "definition": "Automatic renewal, cancellation method and price increases. Fair terms give a reminder before renewal, allow easy online cancellation, and apply price increases only at renewal with advance notice.",
+      "example": "Your subscription renews automatically. We will remind you 30 days before renewal, and any price change applies only from the next term.",
+      "jurisdiction_note": "Many places regulate auto-renewal notices and cancellation for consumers."
+    },
+    {
+      "name": "Changes to the Service or Terms",
+      "definition": "The provider's right to change features or the terms. Fair terms give advance notice of material changes, do not materially reduce core functionality during a paid term, and let the customer cancel with a refund if they object.",
+      "example": "We will give at least 30 days notice of material changes to these terms. If you do not agree, you may cancel and receive a pro-rated refund."
+    },
+    {
+      "name": "Customer Data and Privacy",
+      "definition": "Ownership of customer content, how the provider may use it, including for AI training, security, sub-processors, and breach notification. Fair terms leave ownership with the customer, limit use to providing the service, require opt-in for training, and commit to reasonable security.",
+      "example": "You own your data. We use it only to provide and support the service and will not use it to train models without your consent.",
+      "jurisdiction_note": "Data protection laws such as GDPR or India's DPDP Act may add requirements."
+    },
+    {
+      "name": "Data Export and Deletion",
+      "definition": "Access to data on cancellation or termination. Fair terms provide an export in a standard format for a reasonable period after the end, then deletion on request.",
+      "example": "For 30 days after termination you may export your data in CSV or JSON. After that we delete it, except copies required by law."
+    },
+    {
+      "name": "Availability and Support",
+      "definition": "Uptime commitments, maintenance windows, support response times and service credits. Fair terms give a measurable uptime target with credits or an exit right when it is repeatedly missed.",
+      "example": "We aim for 99.9% monthly uptime, excluding scheduled maintenance announced 48 hours in advance. If we miss it, you receive a service credit."
+    },
+    {
+      "name": "Suspension and Termination",
+      "definition": "When the provider may suspend or close an account, and how the customer can leave. Fair terms suspend only for serious misuse or non-payment after notice, give a chance to fix the issue, and let the customer terminate for the provider's breach.",
+      "example": "We may suspend your account for non-payment or a serious violation of the acceptable use policy after giving notice and 10 days to fix the issue, except where immediate action is needed to stop harm."
+    },
+    {
+      "name": "Limitation of Liability",
+      "definition": "Caps and exclusions of liability. Fair terms cap each party's liability at a reasonable amount, such as fees paid in the last twelve months, apply caps to both sides, and keep carve-outs for data breaches caused by the provider and for gross negligence.",
+      "example": "Each party's total liability is limited to the fees paid in the twelve months before the claim. This limit does not apply to a party's gross negligence or wilful misconduct.",
+      "jurisdiction_note": "Consumer law may forbid some exclusions."
+    },
+    {
+      "name": "Warranties and Indemnity",
+      "definition": "What the provider promises about the service, disclaimers, and who defends whom against third-party claims. Fair terms include at least a promise that the service will work materially as described, and an IP indemnity from the provider; customer indemnities are limited to the customer's own content and misuse.",
+      "example": "We warrant that the service will perform materially as described in the documentation. We will defend you against claims that the service infringes a third party's intellectual property."
+    },
+    {
+      "name": "Disputes and Governing Law",
+      "definition": "Governing law, venue, arbitration, class action waivers and jury waivers. Fair terms choose a reasonable forum, allow small claims, and do not combine distant mandatory arbitration with a short time limit for bringing claims.",
+      "example": "These terms are governed by the laws of England and Wales. Either party may bring a claim in the courts of the customer's home country.",
+      "jurisdiction_note": "Consumers often keep the right to sue in their home courts regardless of the contract."
+    }
+  ]
+}

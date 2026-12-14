@@ -3,6 +3,18 @@
   "name": "B2B service agreement",
   "description": "Ten clause types every business-to-business service agreement should get right. Ported from the original golden clause library.",
   "jurisdiction": "general",
+  "reviewing_party": "the party reviewing the contract (usually the client buying the services)",
+  "keywords": [
+    "service level",
+    "sla",
+    "statement of work",
+    "services agreement",
+    "master services",
+    "vendor",
+    "supplier",
+    "service provider",
+    "uptime"
+  ],
   "clause_types": [
     {
       "name": "Payment Terms",

@@ -81,20 +81,38 @@ repo root and fill in the keys. With `ALLOW_SERVER_KEYS=1`, a request to
 `POST /analyze/stream` that sends no keys uses the ones in `.env`. Never commit
 `.env`, and never set `ALLOW_SERVER_KEYS` on a public deployment.
 
-## Record a demo run
+## Record the demo runs
 
-Demo samples live in `UI/AI Contract Risk Management UI/public/demo/`. To
-record a new one with all three models (this is what shows the council in
-the replay), put the keys in `.env` at the repo root and run:
+The demo replays recorded runs from `UI/AI Contract Risk Management UI/public/demo/`.
+One command records every example document, each against its own rule set:
 
 ```bash
+cp .env.example .env          # once; fill in OPENAI_API_KEY, ANTHROPIC_API_KEY, GOOGLE_API_KEY
 cd llm_council
-python -m scripts.record_demo path/to/lease.txt --id lease \
-    --title "Apartment lease" --subtitle "12-month residential lease" --icon home
+pip install -r requirements.txt
+python -m scripts.record_demo --check   # optional: checks keys and documents, no model calls
+python -m scripts.record_demo           # records all six examples
 ```
 
-Keys are read from `.env` and never written to the recording. Commit the new
-`<id>.json` and the updated `index.json`.
+Set all three keys so the replays show the council. A full run makes one or
+two dozen model calls per document and takes a few minutes in total. If one
+document fails, the others still record and the script prints the command to
+retry only the failed ones (`--only nda,saas-terms`). Keys are read from `.env`
+and never written to a recording. Then commit the files in `public/demo/`.
+
+| Example | File in `llm_council/examples/` | Rule set |
+|---|---|---|
+| Apartment lease | `residential-lease.txt` | `residential_lease` |
+| NDA | `nda.txt` | `nda` |
+| Freelance contract | `freelance-agreement.txt` | `freelance` |
+| Job offer letter | `offer-letter.txt` | `employment_offer` |
+| SaaS terms of service | `saas-terms.txt` | `saas_terms` |
+| IT service agreement | `it-service-agreement.txt` | `b2b_services` |
+
+The first five are fictional samples written for this demo, each with a mix of
+fair and one-sided clauses. `examples/manifest.json` sets their titles and
+order. To record a document of your own:
+`python -m scripts.record_demo --file my.txt --id my-doc --title "My doc" --ruleset nda`.
 
 ## Deploy to Vercel
 

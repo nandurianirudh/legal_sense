@@ -22,6 +22,9 @@ class ClauseType(BaseModel):
     name: str = Field(min_length=1)
     definition: str = Field(min_length=1)
     example: str = ""
+    # Where the fair norm depends on local law (deposit caps, notice periods,
+    # non-competes), say so here; the prompt tells models not to assume a country.
+    jurisdiction_note: str = ""
 
 
 class RuleSet(BaseModel):
@@ -29,6 +32,11 @@ class RuleSet(BaseModel):
     name: str
     description: str = ""
     jurisdiction: str = "general"
+    # Whose side the scores are from, e.g. "the tenant". Scores still measure
+    # distance from terms that are fair to both parties.
+    reviewing_party: str = "the party reviewing the contract"
+    # Words that suggest a document is of this type, used by the UI to preselect it.
+    keywords: list[str] = Field(default_factory=list)
     clause_types: list[ClauseType] = Field(min_length=1)
 
     @model_validator(mode="after")
@@ -43,7 +51,7 @@ class RuleSet(BaseModel):
         return [c.name for c in self.clause_types]
 
     def for_prompt(self) -> list[dict]:
-        return [c.model_dump() for c in self.clause_types]
+        return [c.model_dump(exclude_defaults=True) for c in self.clause_types]
 
 
 class UnknownRuleSet(ValueError):

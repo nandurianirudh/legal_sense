@@ -3,6 +3,7 @@ import type { ClauseResult, RiskLevel, RunResult } from '../lib/types';
 import { byRisk, clauseTitle, overallLabel, firstSentences, LEVEL_NAME, modelName, plainSummary, reasons, resolutionText, scoreText } from '../lib/format';
 import { wordDiff } from '../lib/diff';
 import { Disclaimer, Redline } from './common';
+import { rulesetName } from '../lib/rulesets';
 
 const COL: Record<RiskLevel, string> = { high: 'var(--hi)', medium: 'var(--me)', low: 'var(--lo)', none: 'var(--no)', unknown: 'var(--no)' };
 const BG: Record<RiskLevel, string> = { high: 'var(--hib)', medium: 'var(--meb)', low: 'var(--lob)', none: 'var(--nob)', unknown: 'var(--nob)' };
@@ -28,6 +29,7 @@ export function ReportView({ run, onCompare }: { run: RunResult; onCompare: () =
 
   const meta = [
     `${s.clauses} clauses`,
+    report.ruleset_id ? `${rulesetName(report.ruleset_id)} rules` : null,
     report.models.length ? `${report.models.length} model${report.models.length > 1 ? 's' : ''}` : null,
     council ? `${council} settled by the council` : null,
     arbitration ? `${arbitration} by arbitration` : null,

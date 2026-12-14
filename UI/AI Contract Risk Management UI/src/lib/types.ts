@@ -54,6 +54,7 @@ export interface DemoMeta {
   filename: string;
   recorded: string;
   legacy: boolean;
+  ruleset?: string;
 }
 
 export interface DemoFile {

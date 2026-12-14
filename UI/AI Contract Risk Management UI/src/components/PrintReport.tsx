@@ -4,6 +4,7 @@ import { byRisk, clauseTitle, overallLabel, LEVEL_NAME, mainIssue, modelName, pl
 import { wordDiff } from '../lib/diff';
 import { isUsed } from '../lib/exports';
 import { Disclaimer, Redline } from './common';
+import { rulesetName } from '../lib/rulesets';
 
 const COL: Record<string, string> = { high: 'var(--hi)', medium: 'var(--me)', low: 'var(--lo)', none: 'var(--no)', unknown: 'var(--no)' };
 
@@ -39,7 +40,7 @@ export function PrintReport({ run, decisions, onClose, autoPrint }: {
         <div className="small mut" style={{ marginTop: 4 }}>
           Reviewed {date} &middot; {s.clauses} clauses
           {report.models.length > 0 && <> &middot; {report.models.map(modelName).join(', ')}</>}
-          {' '}&middot; rule set: {report.ruleset_id.replace(/_/g, ' ')}
+          {' '}&middot; rule set: {rulesetName(report.ruleset_id)}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: 20, marginTop: 22, border: '1px solid var(--line)', borderRadius: 12, padding: 16 }}>
           <div>

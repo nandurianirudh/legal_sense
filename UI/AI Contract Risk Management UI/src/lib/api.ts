@@ -18,7 +18,7 @@ export class ApiError extends Error {}
  * The keys exist only in this request; nothing is stored in the browser.
  */
 export async function streamAnalyze(
-  body: { text: string; filename: string; models: ModelInput[] },
+  body: { text: string; filename: string; ruleset: string; models: ModelInput[] },
   onEvent: (ev: PipelineEvent) => void,
   signal: AbortSignal,
 ): Promise<void> {
@@ -33,7 +33,7 @@ export async function streamAnalyze(
     res = await fetch(`${API_BASE_URL}/analyze/stream`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-      body: JSON.stringify({ text: body.text, filename: body.filename, models }),
+      body: JSON.stringify({ text: body.text, filename: body.filename, ruleset: body.ruleset, models }),
       signal,
       credentials: 'omit',
       cache: 'no-store',

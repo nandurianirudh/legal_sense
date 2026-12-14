@@ -1,0 +1,14 @@
+[
+  {"id": "residential-lease", "file": "residential-lease.txt", "ruleset": "residential_lease",
+   "title": "Rental agreement", "subtitle": "Bengaluru flat, 11 months", "icon": "home", "filename": "rental agreement.pdf"},
+  {"id": "nda", "file": "nda.txt", "ruleset": "nda",
+   "title": "NDA", "subtitle": "Pune and Hyderabad startups", "icon": "nda", "filename": "nda.pdf"},
+  {"id": "freelance-agreement", "file": "freelance-agreement.txt", "ruleset": "freelance",
+   "title": "Freelance contract", "subtitle": "Designer and Mumbai agency", "icon": "briefcase", "filename": "freelance agreement.docx"},
+  {"id": "offer-letter", "file": "offer-letter.txt", "ruleset": "employment_offer",
+   "title": "Job offer letter", "subtitle": "Notice, bond, non-compete", "icon": "letter", "filename": "offer letter.pdf"},
+  {"id": "saas-terms", "file": "saas-terms.txt", "ruleset": "saas_terms",
+   "title": "SaaS terms of service", "subtitle": "US software, Indian customer", "icon": "cloud", "filename": "terms of service.pdf"},
+  {"id": "it-service-agreement", "file": "it-service-agreement.txt", "ruleset": "b2b_services",
+   "title": "IT service agreement", "subtitle": "Hospital IT support, Chennai", "icon": "laptop", "filename": "it services agreement.pdf"}
+]

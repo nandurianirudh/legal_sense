@@ -1,0 +1,67 @@
+{
+  "id": "residential_lease",
+  "name": "Residential lease (India)",
+  "description": "Ten things an Indian rental or leave and licence agreement should get right, judged against terms that are fair to both tenant and landlord.",
+  "jurisdiction": "India",
+  "reviewing_party": "the tenant (or licensee)",
+  "keywords": ["lease", "tenancy", "tenant", "landlord", "rent", "premises", "security deposit", "lessee", "lessor", "rental agreement", "leave and licence", "licensor", "licensee"],
+  "clause_types": [
+    {
+      "name": "Rent and Payment",
+      "definition": "Monthly rent, due date, payment method, grace period, late payment charges and receipts. Fair terms state a fixed rent, a due date with a few days of grace, a written receipt or bank transfer record, and modest simple interest on late rent rather than flat daily penalties or compounding charges.",
+      "example": "The monthly rent of Rs. 25,000 is payable by bank transfer on or before the 5th of each month. Rent paid after the 10th carries simple interest at 12% per year for the days of delay.",
+      "jurisdiction_note": "The Model Tenancy Act, 2021 expects a receipt for every rent payment. State rent control laws may also apply."
+    },
+    {
+      "name": "Rent Increases and Renewal",
+      "definition": "Rent revision, renewal of the term, and the escalation rate. Fair terms fix the escalation at renewal (commonly 5% to 10% a year in Indian cities), require written notice, and never let the landlord raise rent at will during the term.",
+      "example": "On renewal after eleven months, the rent will increase by 5%. Any other revision requires the written agreement of both parties.",
+      "jurisdiction_note": "Under the Model Tenancy Act, rent is revised as the agreement says, or otherwise after three months written notice. State adoption varies."
+    },
+    {
+      "name": "Security Deposit",
+      "definition": "Amount of the refundable deposit, permitted deductions, and when it is returned. Fair terms keep the deposit to about two months' rent, allow deductions only for unpaid rent, unpaid bills and damage beyond normal wear and tear with an itemised list, and return it when the tenant hands back possession.",
+      "example": "The tenant pays a refundable security deposit of Rs. 50,000, equal to two months' rent. It will be refunded on the day the tenant hands over vacant possession, less itemised deductions for unpaid rent, unpaid utility bills or damage beyond normal wear and tear.",
+      "jurisdiction_note": "The Model Tenancy Act caps residential deposits at two months' rent. Many states have not adopted it, and deposits of six to ten months are still common in cities such as Bengaluru, but they are not the fair norm."
+    },
+    {
+      "name": "Term, Lock-in and Termination",
+      "definition": "Length of the agreement, lock-in period, notice to vacate, and early exit. Fair terms apply any lock-in to both sides equally, give both parties the same notice period (commonly one to two months), and limit the cost of leaving early to the notice period or a modest fee.",
+      "example": "This agreement runs for eleven months. There is a lock-in of six months for both parties. After the lock-in, either party may end the agreement by giving one month's written notice.",
+      "jurisdiction_note": "Eviction needs a ground and due process under state rent law or the Model Tenancy Act; a clause cannot remove that."
+    },
+    {
+      "name": "Repairs and Maintenance",
+      "definition": "Who repairs what and by when. Fair terms make the landlord responsible for structural repairs, plumbing and wiring replacement, painting and major appliances supplied, and the tenant responsible for minor day-to-day repairs and damage they cause, with a right for the tenant to get urgent repairs done and adjust the cost against rent if the landlord does not act.",
+      "example": "The landlord is responsible for structural repairs, seepage, replacement of pipes and wiring, and repair of the appliances provided. The tenant is responsible for minor repairs such as tap washers, switches and fuses.",
+      "jurisdiction_note": "The Model Tenancy Act schedule splits repairs this way and lets the tenant deduct repair costs from rent if the landlord fails to act."
+    },
+    {
+      "name": "Landlord Entry and Access",
+      "definition": "When the landlord may enter the home. Fair terms require at least 24 hours prior written or electronic notice, entry at reasonable hours for a stated purpose, and entry without notice only in an emergency.",
+      "example": "The landlord may enter the premises for inspection or repairs after giving at least 24 hours notice in writing or by message, between 7 am and 8 pm.",
+      "jurisdiction_note": "The Model Tenancy Act requires 24 hours notice and entry between 7 am and 8 pm."
+    },
+    {
+      "name": "Use, Occupancy and Subletting",
+      "definition": "Permitted use, family and guests, pets, and subletting. Fair terms allow ordinary residential use by the tenant's family and reasonable guests, do not restrict tenants based on food habits or other personal choices beyond what the society bye-laws require, and allow subletting only with written consent that is not unreasonably refused.",
+      "example": "The premises will be used only for residence by the tenant and family. The tenant will not sublet without the landlord's prior written consent, which will not be unreasonably withheld."
+    },
+    {
+      "name": "Utilities and Charges",
+      "definition": "Electricity, water, gas, internet, society maintenance and other charges. Fair terms base utilities on actual metered use, list every recurring charge, and leave property tax and capital charges with the owner.",
+      "example": "The tenant pays electricity and water as per meter readings. Society maintenance charges are paid by the landlord. Property tax is the landlord's responsibility."
+    },
+    {
+      "name": "Liability, Damage and Insurance",
+      "definition": "Responsibility for damage, loss and injury, and indemnities. Fair terms make each party responsible for its own negligence, exclude normal wear and tear, and do not make the tenant indemnify the landlord for building defects or the landlord's own failures.",
+      "example": "The tenant will make good any damage caused by the tenant or the tenant's guests, other than normal wear and tear. The landlord is responsible for loss caused by structural defects or failure to carry out repairs."
+    },
+    {
+      "name": "Registration, Stamp Duty and Disputes",
+      "definition": "Stamping and registration of the agreement, who pays for them, governing law, and the forum for disputes. Fair terms split stamp duty and registration costs or state who bears them, provide for registration where the law requires it, use the courts or Rent Authority where the property is, and do not make the tenant give up statutory rights or pay all legal costs whatever the outcome.",
+      "example": "Stamp duty and registration charges will be shared equally. This agreement is governed by the laws of India, and the courts at Bengaluru have jurisdiction.",
+      "jurisdiction_note": "Leases of more than eleven months generally need registration under the Registration Act, 1908, and stamp duty is set by each state. In Maharashtra, leave and licence agreements must be registered whatever their length."
+    }
+  ]
+}

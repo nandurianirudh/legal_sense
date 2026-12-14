@@ -1,0 +1,50 @@
+FREELANCE SERVICES AGREEMENT
+
+SAMPLE DOCUMENT. Fictional parties, written for the LegalSense demo. Not a template and not legal advice.
+
+This Freelance Services Agreement is made at Mumbai on 3 February 2026 between Brightloop Media Private Limited, having its office at Lower Parel, Mumbai (the "Client"), and Mr. Arjun Mehta, an independent designer based in Ahmedabad and registered as a micro enterprise under Udyam registration (the "Contractor"). The Client engages the Contractor to design a brand identity and a marketing website for the Client's new product line.
+
+1. SERVICES
+The Contractor will provide the design services described in Schedule 1, together with any other services that the Client may reasonably request from time to time in connection with the project. The Contractor will make all revisions requested by the Client until the Client is fully satisfied.
+
+2. FEES
+The Client will pay the Contractor a fixed fee of Rs. 3,60,000 (Rupees Three Lakh Sixty Thousand only) for the project, inclusive of all taxes including GST, split into three equal milestone payments on approval of the brand concept, the final brand identity, and the launched website.
+
+3. INVOICING AND PAYMENT
+The Contractor will invoice the Client after each milestone is approved. The Client will pay each correct invoice within ninety (90) days of receipt, after deduction of TDS. The Client may withhold any payment, in whole or in part, if it is not satisfied with the services. No interest is payable on delayed payments.
+
+4. EXPENSES
+The Contractor bears all of its own expenses, including software licences, stock images and fonts used in the deliverables.
+
+5. ACCEPTANCE
+The Client will review each deliverable and inform the Contractor whether it is approved. A deliverable is approved only when the Client confirms approval in writing.
+
+6. INTELLECTUAL PROPERTY
+All work created by the Contractor under this Agreement, including drafts, rejected concepts, source files, and any tools, templates or materials the Contractor owned before this Agreement that are used in the work, shall vest in the Client absolutely as soon as it is created, whether or not the fees have been paid. The Contractor may not show any of the work in its portfolio.
+
+7. INDEPENDENT CONTRACTOR
+The Contractor is an independent contractor and not an employee of the Client, and is not entitled to provident fund, gratuity, leave or any other employee benefit. The Contractor will work from the Client's Lower Parel office from 9:30 am to 6:30 pm, Monday to Saturday, follow the Client's HR policies, and use only equipment provided by the Client.
+
+8. TERM AND TERMINATION
+This Agreement continues until the project is complete. The Client may terminate this Agreement at any time without notice, in which case no further fees will be payable, including for work completed but not yet approved. The Contractor may terminate only if the Client fails to pay an approved invoice within thirty (30) days after the due date.
+
+9. CONFIDENTIALITY
+Each party will keep confidential any non-public information it receives from the other party in connection with this Agreement, during the project and for two (2) years after it ends, and will use it only for the purposes of this Agreement.
+
+10. WARRANTIES
+The Contractor warrants that the deliverables will be its original work and, to its knowledge, will not infringe any third party's rights.
+
+11. LIABILITY AND INDEMNITY
+The Contractor will indemnify the Client against all losses, claims, penalties and costs of any kind arising from or in connection with the services or the deliverables, without limit. The Client's total liability to the Contractor under this Agreement will not exceed Rs. 10,000.
+
+12. NON-COMPETE
+For two (2) years after this Agreement ends, the Contractor will not provide design services to any business in India that operates in the media, marketing, consumer goods or technology sectors.
+
+13. DISPUTE RESOLUTION
+The parties will first try to resolve any dispute through good faith discussions for thirty (30) days. If the dispute is not resolved, it shall be referred to a sole arbitrator appointed by the Client, seated in Mumbai, under the Arbitration and Conciliation Act, 1996. The Contractor waives any right to approach the MSME Facilitation Council.
+
+For Brightloop Media Private Limited: ____________________
+Signed by the Contractor: ____________________
+
+SCHEDULE 1: SERVICES
+Brand identity: logo, colour palette, typography and a short brand guide. Website: design and build of a five-page marketing website on the Client's chosen platform.

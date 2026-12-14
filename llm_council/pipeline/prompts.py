@@ -17,9 +17,19 @@ Do not inflate scores. Reserve 9 and above for extreme exposure."""
 
 
 def _ruleset_block(rs: RuleSet) -> str:
+    general = rs.jurisdiction == "general"
     return (
         f"Rule set: {rs.name} (jurisdiction: {rs.jurisdiction}).\n"
-        "Clause types (the only allowed values for clause_type):\n"
+        f"Score risk from the point of view of {rs.reviewing_party}, measured against terms that are fair\n"
+        "and balanced for both parties. A clause that favours the reviewer is low risk to them unless it is likely unenforceable.\n"
+        + ("No country is assumed. Where a clause type has a jurisdiction_note, do not apply one country's\n"
+           "rule as fact; if the clause may conflict with common local rules, add \"check local law\" to key_risks.\n"
+           if general else
+           f"Judge clauses under the law of {rs.jurisdiction} and common market practice there. The jurisdiction_note\n"
+           "fields name the statutes that matter; a clause that a statute makes void or unenforceable is a risk\n"
+           "to explain, not a term to rely on. Where the rule differs by state (rent, stamp duty, shops and\n"
+           "establishments), add \"check state law\" to key_risks. Do not cite section numbers you are unsure of.\n")
+        + "Clause types (the only allowed values for clause_type):\n"
         + json.dumps(rs.for_prompt(), indent=1, ensure_ascii=False)
     )
 

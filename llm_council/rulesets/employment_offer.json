@@ -1,0 +1,67 @@
+{
+  "id": "employment_offer",
+  "name": "Employment offer letter (India)",
+  "description": "Ten things an Indian offer or appointment letter should get right, judged against terms that are fair to both the employee and the employer.",
+  "jurisdiction": "India",
+  "reviewing_party": "the candidate receiving the offer",
+  "keywords": ["offer letter", "offer of employment", "appointment letter", "employment agreement", "employee", "employer", "salary", "ctc", "probation", "joining", "date of joining", "compensation", "notice period"],
+  "clause_types": [
+    {
+      "name": "Role, Location and Transfer",
+      "definition": "Designation, reporting line, work location, hours, and transfer rights. Fair terms describe the role clearly, keep working hours within statutory limits, and limit transfers to reasonable moves within the role with notice and relocation support, not unilateral changes to designation or pay.",
+      "example": "You will join as Senior Data Analyst, reporting to the Head of Analytics, at our Bengaluru office. Any transfer to another city will be discussed with you in advance and supported under the relocation policy.",
+      "jurisdiction_note": "The Occupational Safety, Health and Working Conditions Code, 2020 limits normal hours to 8 a day and 48 a week for workers it covers, with overtime at twice the wage rate; senior managerial roles are often outside these limits."
+    },
+    {
+      "name": "Compensation and CTC",
+      "definition": "Fixed pay, the CTC breakup, variable pay and how it is decided, and deductions. Fair terms show the fixed and variable parts and employer contributions separately, explain bonus criteria, and do not let the employer cut agreed pay unilaterally.",
+      "example": "Your total CTC is Rs. 24,00,000 a year, of which Rs. 21,60,000 is fixed and paid monthly. You are eligible for a variable bonus of up to 10% of CTC, based on goals agreed at the start of each year.",
+      "jurisdiction_note": "Under the Code on Wages, 2019, in force since November 2025, allowances above half of total remuneration count as wages for PF and gratuity, so a very low basic salary is a red flag. Payment deadlines and permitted deductions are also set by the Code."
+    },
+    {
+      "name": "Benefits and Leave",
+      "definition": "Paid leave, sick and casual leave, holidays, health insurance, PF, gratuity and maternity benefits. Fair terms state entitlements clearly and at least meet statutory minimums.",
+      "example": "You are entitled to 18 days of earned leave, 12 days of sick and casual leave, national and festival holidays, PF as per law, gratuity as per law, and group health insurance for you and your family.",
+      "jurisdiction_note": "Leave minimums come from state Shops and Establishments Acts and the labour codes. Gratuity is payable after five years of service (one year for fixed-term employees), and maternity leave is 26 weeks."
+    },
+    {
+      "name": "Probation",
+      "definition": "Length and terms of probation. Fair terms set three to six months, extendable once with written reasons, explain how performance is assessed, and give at least a short notice period during probation.",
+      "example": "You will be on probation for three months, which may be extended once by up to three months with written reasons. Either party may end employment during probation with 15 days notice."
+    },
+    {
+      "name": "Termination and Notice",
+      "definition": "How either side ends employment, notice periods, payment in lieu, and full and final settlement. Fair terms give both parties the same notice period (commonly 30 to 90 days in India), allow buyout of notice on reasonable terms, and settle dues promptly.",
+      "example": "After confirmation, either party may end employment with 60 days written notice or payment of basic salary in lieu of notice. Full and final settlement will be paid within two working days of the last working day.",
+      "jurisdiction_note": "For employees classed as workers, retrenchment needs notice and compensation under the Industrial Relations Code, 2020. Under the Code on Wages, final dues are payable within two working days of exit."
+    },
+    {
+      "name": "Confidentiality",
+      "definition": "Protection of company information during and after employment. Fair terms protect genuinely confidential information, do not stop the employee using general skills and knowledge, and allow reporting of unlawful conduct to authorities.",
+      "example": "You will keep confidential all non-public company information during and after your employment. Nothing in this letter prevents you from reporting unlawful conduct to a government authority."
+    },
+    {
+      "name": "Intellectual Property",
+      "definition": "Ownership of work the employee creates. Fair terms give the employer work created in the course of employment, and leave personal projects created on the employee's own time, without company resources and unrelated to the business, with the employee.",
+      "example": "The company owns work you create in the course of your employment. Work you create on your own time, without company resources and unrelated to the company's business, remains yours.",
+      "jurisdiction_note": "Under section 17 of the Copyright Act, 1957 the employer owns works made in the course of employment; works made outside it are not covered automatically."
+    },
+    {
+      "name": "Non-Compete and Non-Solicitation",
+      "definition": "Restrictions after leaving. Fair terms have no post-employment non-compete, and keep non-solicitation of staff and customers narrow and limited to six to twelve months.",
+      "example": "For six months after you leave, you will not solicit any employee of the company to leave, or any client you dealt with in your last year of employment.",
+      "jurisdiction_note": "Section 27 of the Indian Contract Act makes post-employment non-competes void; restrictions during employment, including exclusivity, are generally allowed."
+    },
+    {
+      "name": "Training Bond and Repayment",
+      "definition": "Service bonds, training cost recovery, joining bonus clawback and relocation repayment. Fair terms limit repayment to actual documented costs, reduce it over the bond period, and waive it if the company ends employment without cause. Holding original certificates as security is not fair.",
+      "example": "If you resign within 12 months of joining, you will repay a pro-rated share of the joining bonus. No repayment applies if the company ends your employment for reasons other than misconduct.",
+      "jurisdiction_note": "Courts treat bond amounts under section 74 of the Indian Contract Act as a ceiling and award only reasonable compensation for actual loss."
+    },
+    {
+      "name": "Conditions and Governing Law",
+      "definition": "Offer conditions such as background verification and documents, offer validity, and governing law and forum. Fair terms list conditions clearly, give reasonable time to accept, and use Indian law and the courts where the employee works.",
+      "example": "This offer is subject to satisfactory background verification and is valid until 21 January 2026. It is governed by the laws of India, and the courts at Bengaluru have jurisdiction."
+    }
+  ]
+}

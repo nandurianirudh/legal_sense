@@ -67,8 +67,35 @@ cached, logged or stored.
 
 ## Rule sets
 
-Rule sets are JSON files in `rulesets/`, loaded by id (`b2b_services` today).
-A new document type is a new file, with no code changes.
+Rule sets are JSON files in `rulesets/`, loaded by id. A new document type is
+a new file, with no code changes.
+
+All rule sets follow Indian law and market practice (`"jurisdiction": "India"`).
+
+| Id | Document type | Scored from the side of |
+|---|---|---|
+| `residential_lease` | Rental or leave and licence agreement | the tenant |
+| `nda` | Non-disclosure agreement | the recipient |
+| `freelance` | Freelance or contractor agreement | the freelancer |
+| `employment_offer` | Offer or appointment letter | the candidate |
+| `saas_terms` | SaaS terms of service | the customer in India |
+| `b2b_services` | B2B service agreement (the original 10 Golden Clauses) | the reviewer |
+
+Each clause type has a definition that describes the fair, balanced version
+of the term, so a score measures how far a clause is from terms that are fair
+to both sides. Each file also sets `reviewing_party` (whose risk is scored)
+and `keywords` (the UI uses them to preselect the document type).
+
+Where a statute decides what is fair, the clause type carries a
+`jurisdiction_note` naming it, for example the Model Tenancy Act, 2021
+(deposit cap, entry notice), section 27 of the Indian Contract Act (post-exit
+non-competes are void), section 74 (penalties and bonds), the Copyright Act,
+1957 (freelance assignment), the MSMED Act (45-day payment), the labour codes
+in force since November 2025, and the DPDP Act, 2023. The prompt tells the
+models to treat a clause a statute makes void as a risk to explain, and to
+add "check state law" where rules differ by state (rent, stamp duty). The
+notes were checked in December 2026; review them when the law changes.
+A rule set for another country is a new file with its own `jurisdiction`.
 
 ## API
 
@@ -115,20 +142,10 @@ allowed.
 ## Demo recordings
 
 The demo mode replays a recorded run from `UI/.../public/demo/`, so it needs
-no backend and no key. To record a fresh run with all three models (this is
-what shows the council in the replay), put the three keys in `.env` at the
-repo root and run:
-
-```bash
-cd llm_council
-python -m scripts.record_demo path/to/contract.txt --id it-service-agreement \
-    --title "IT service agreement" --subtitle "University IT support SLA" --icon laptop
-```
-
-The recording goes to `public/demo/<id>.json` and is added to
-`public/demo/index.json`. Keys are never written to it.
-`scripts/legacy_to_demo.py` built the current sample from the first
-pipeline's saved report, which has final scores only.
+no backend and no key. `python -m scripts.record_demo` records every document
+in `examples/manifest.json` with the keys in `.env` at the repo root (see the
+main README). Recordings go to `public/demo/<id>.json`, listed in
+`public/demo/index.json` in manifest order. Keys are never written to them.
 
 ## Run
 
@@ -155,6 +172,7 @@ llm_council/
     prompts.py        system prompts
     rulesets.py       rule set loader
   rulesets/           rule set JSON files
+  examples/           fictional sample documents and manifest.json for the demo
   scripts/            record_demo.py and legacy_to_demo.py
   reports/            a saved first-pipeline report (test fixture)
   tests/

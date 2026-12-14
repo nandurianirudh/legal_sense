@@ -5,5 +5,6 @@ LLM_Investigation.ipynb
 llm_council/reports/
 llm_council/tests/
 llm_council/scripts/
+llm_council/examples/
 **/node_modules/
 **/build/

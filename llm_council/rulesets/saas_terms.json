@@ -1,0 +1,64 @@
+{
+  "id": "saas_terms",
+  "name": "SaaS terms of service (India)",
+  "description": "Ten things the terms of an online software subscription should get right for a customer in India, judged against terms that are fair to both customer and provider.",
+  "jurisdiction": "India",
+  "reviewing_party": "the customer in India signing up for the service",
+  "keywords": ["terms of service", "terms of use", "subscription", "saas", "software as a service", "customer data", "acceptable use", "account", "platform", "the service"],
+  "clause_types": [
+    {
+      "name": "Subscription and Fees",
+      "definition": "Plans, fees, billing cycle, GST and other taxes, refunds and late payment. Fair terms state the price in clear terms with taxes shown, give pro-rated refunds when the provider ends the service without the customer's fault, and do not charge undefined fees.",
+      "example": "Fees are billed annually in advance, plus applicable GST. If we end your subscription for reasons other than your breach, we will refund prepaid fees for the unused period."
+    },
+    {
+      "name": "Auto-Renewal and Price Changes",
+      "definition": "Automatic renewal, cancellation and price increases. Fair terms send a reminder before renewal and before any recurring charge, let the customer cancel online as easily as they signed up, and apply price increases only from the next term with advance notice.",
+      "example": "Your subscription renews automatically. We will remind you at least 7 days before renewal, you can cancel from your account settings at any time, and price changes apply only from the next term.",
+      "jurisdiction_note": "RBI rules on recurring card and UPI mandates require a pre-debit notice, and the CCPA Guidelines for Prevention and Regulation of Dark Patterns, 2023 list subscription traps (hard cancellation, no renewal notice) as dark patterns."
+    },
+    {
+      "name": "Changes to the Service or Terms",
+      "definition": "The provider's right to change features or terms. Fair terms give advance notice of material changes, do not cut core features during a paid term, and let the customer cancel with a pro-rated refund if they object.",
+      "example": "We will give at least 30 days notice of material changes to these terms. If you do not agree, you may cancel and receive a pro-rated refund."
+    },
+    {
+      "name": "Customer Data and Privacy",
+      "definition": "Ownership of customer content, how the provider may use it (including for AI training), security, sub-processors, cross-border transfer and breach notification. Fair terms leave ownership with the customer, limit use to providing the service, require clear consent for training, and commit to reasonable security and prompt breach notice.",
+      "example": "You own your data. We process it only to provide and support the service, will not use it to train models without your consent, and will notify you without delay of any personal data breach.",
+      "jurisdiction_note": "The Digital Personal Data Protection Act, 2023 and its 2025 Rules (phased in over 18 months from November 2025) govern personal data; CERT-In directions require cyber incidents to be reported within 6 hours."
+    },
+    {
+      "name": "Data Export and Deletion",
+      "definition": "Access to data when the subscription ends. Fair terms provide export in a standard format for a reasonable period after the end, then deletion, except copies the law requires to be kept.",
+      "example": "For 30 days after termination you may export your data in CSV or JSON. After that we delete it, except copies we must keep by law."
+    },
+    {
+      "name": "Availability and Support",
+      "definition": "Uptime, maintenance windows, support hours and service credits. Fair terms give a measurable uptime target with service credits or an exit right if it is repeatedly missed, and support during Indian business hours.",
+      "example": "We aim for 99.9% monthly uptime, excluding maintenance announced 48 hours in advance. If we miss it, you receive a service credit."
+    },
+    {
+      "name": "Suspension and Termination",
+      "definition": "When the provider may suspend or close an account, and how the customer can leave. Fair terms suspend only for serious misuse or non-payment after notice and a chance to fix it, and let the customer terminate for the provider's breach with a refund.",
+      "example": "We may suspend your account for non-payment or a serious breach of the acceptable use policy after giving notice and 10 days to fix the issue, except where immediate action is needed to prevent harm."
+    },
+    {
+      "name": "Limitation of Liability",
+      "definition": "Caps and exclusions of liability and time limits for claims. Fair terms cap each party's liability at a reasonable amount, such as fees paid in the last twelve months, apply caps to both sides, keep carve-outs for data breaches caused by the provider and for gross negligence, and do not shorten the legal time to bring a claim.",
+      "example": "Each party's total liability is limited to the fees paid in the twelve months before the claim. This limit does not apply to gross negligence, wilful misconduct, or breach of the data protection obligations.",
+      "jurisdiction_note": "Section 28 of the Indian Contract Act voids clauses that cut short the statutory limitation period for claims, and the Consumer Protection Act, 2019 lets consumer commissions strike down unfair contract terms."
+    },
+    {
+      "name": "Warranties and Indemnity",
+      "definition": "What the provider promises, disclaimers, and who defends whom against third-party claims. Fair terms promise that the service works materially as described, include an IP infringement indemnity from the provider, and limit customer indemnities to the customer's own content and misuse.",
+      "example": "We warrant that the service will perform materially as described in the documentation. We will defend you against claims that the service infringes a third party's intellectual property rights."
+    },
+    {
+      "name": "Disputes and Governing Law",
+      "definition": "Governing law, venue, arbitration and waivers. Fair terms for Indian customers use Indian law or a neutral law, an Indian seat or court, and do not force distant foreign arbitration on small claims.",
+      "example": "These terms are governed by the laws of India. Disputes will be resolved by arbitration under the Arbitration and Conciliation Act, 1996, seated in Bengaluru, and either party may approach a competent consumer commission where the law allows.",
+      "jurisdiction_note": "Consumers can approach consumer commissions in India regardless of a foreign forum clause."
+    }
+  ]
+}

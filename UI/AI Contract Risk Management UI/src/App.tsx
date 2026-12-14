@@ -65,11 +65,11 @@ export default function App() {
     }
   };
 
-  const startLive = (doc: { text: string; filename: string }, models: ModelInput[]) => {
+  const startLive = (doc: { text: string; filename: string }, ruleset: string, models: ModelInput[]) => {
     begin({ filename: doc.filename, text: doc.text, demo: null });
     const ctrl = new AbortController();
     stopRef.current = () => ctrl.abort();
-    streamAnalyze({ text: doc.text, filename: doc.filename, models }, onEvent, ctrl.signal)
+    streamAnalyze({ text: doc.text, filename: doc.filename, ruleset, models }, onEvent, ctrl.signal)
       .then(() => {
         if (!ended.current) onEvent({ type: 'error', stage: null, message: 'The server closed the connection before the report was ready.', data: null });
       })

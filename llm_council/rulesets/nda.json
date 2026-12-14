@@ -1,0 +1,59 @@
+{
+  "id": "nda",
+  "name": "Non-disclosure agreement (India)",
+  "description": "Nine things an Indian confidentiality agreement should get right, judged against terms that are fair to both the discloser and the recipient.",
+  "jurisdiction": "India",
+  "reviewing_party": "the party receiving confidential information (in a mutual NDA, the party reviewing it)",
+  "keywords": ["non-disclosure", "nondisclosure", "confidentiality agreement", "nda", "confidential information", "disclosing party", "receiving party", "recipient"],
+  "clause_types": [
+    {
+      "name": "Definition of Confidential Information",
+      "definition": "What counts as confidential. Fair terms cover information that is marked confidential, or identified as confidential when disclosed orally, or that would reasonably be understood as confidential, and avoid definitions so broad that everything ever shared, in any form, is covered forever.",
+      "example": "Confidential Information means non-public business, technical or financial information disclosed by one party to the other that is marked confidential or that a reasonable person would understand to be confidential."
+    },
+    {
+      "name": "Exclusions",
+      "definition": "Standard carve-outs. Fair terms exclude information that is or becomes public through no fault of the recipient, was already known to it, is independently developed, or is lawfully received from a third party without a duty of confidence.",
+      "example": "Confidential Information does not include information that is publicly available through no breach of this Agreement, was known to the recipient before disclosure, is independently developed, or is lawfully received from a third party."
+    },
+    {
+      "name": "Obligations and Permitted Use",
+      "definition": "How the recipient must protect information and what it may use it for. Fair terms limit use to the stated purpose, require reasonable care, allow sharing with employees, group companies and advisers who need to know it and are bound by similar duties, and handle any personal data lawfully.",
+      "example": "The recipient will use Confidential Information only for the Purpose, protect it with at least reasonable care, and share it only with its personnel and professional advisers who need to know it.",
+      "jurisdiction_note": "If personal data is shared, the Digital Personal Data Protection Act, 2023 and its 2025 Rules apply alongside the NDA."
+    },
+    {
+      "name": "Compelled Disclosure",
+      "definition": "Disclosure required by a court, regulator or law, for example SEBI, RBI or a tax authority. Fair terms allow legally required disclosure with prompt notice where lawful, limited to what is required.",
+      "example": "The recipient may disclose Confidential Information if required by law, a court or a regulator, provided it gives prompt notice where legally permitted and discloses only what is required."
+    },
+    {
+      "name": "Duration",
+      "definition": "How long the duties last. Fair terms set a defined period, commonly two to five years from disclosure, with longer protection only for genuine trade secrets.",
+      "example": "The obligations in this Agreement last for three years from the date of each disclosure, and for trade secrets for as long as they remain trade secrets."
+    },
+    {
+      "name": "Return or Destruction",
+      "definition": "What happens to materials at the end. Fair terms require return or destruction on request within a reasonable time, allow archival or legally required copies that stay confidential, and do not demand deletion of routine backups.",
+      "example": "Within thirty days of a written request, the recipient will return or destroy Confidential Information, except copies kept in routine backups or required by law, which remain subject to this Agreement."
+    },
+    {
+      "name": "Remedies and Liability",
+      "definition": "Injunctions, damages, liquidated damages and indemnities. Fair terms allow injunctive relief for real breaches, keep any pre-agreed damages to a genuine estimate of loss, and do not create uncapped no-fault indemnities.",
+      "example": "Each party acknowledges that a breach may cause irreparable harm and that the other party may seek an injunction in addition to damages.",
+      "jurisdiction_note": "Under section 74 of the Indian Contract Act, 1872 a court awards only reasonable compensation up to the stated sum, so a large fixed penalty is not automatically recoverable."
+    },
+    {
+      "name": "Non-Solicitation and Restrictive Covenants",
+      "definition": "Extra restrictions hidden in an NDA, such as non-compete, non-solicitation of staff or customers, or exclusivity. Fair NDAs leave out non-competes and keep any non-solicitation narrow, short and tied to people met through the discussions.",
+      "example": "For twelve months, neither party will directly solicit for employment any employee of the other party it first met through the discussions, except through general advertisements.",
+      "jurisdiction_note": "Section 27 of the Indian Contract Act makes agreements in restraint of trade void, so a non-compete that restricts business after the relationship is generally unenforceable."
+    },
+    {
+      "name": "Governing Law, Stamp Duty and Disputes",
+      "definition": "Governing law, seat of arbitration or courts, stamping, and costs. Fair terms choose Indian law and a seat or court reasonably connected to both parties, say who pays stamp duty, and do not impose one-sided fee shifting.",
+      "example": "This Agreement is governed by the laws of India. Disputes will be resolved by arbitration under the Arbitration and Conciliation Act, 1996, seated in Mumbai, with a sole arbitrator appointed by mutual agreement.",
+      "jurisdiction_note": "An agreement must be stamped under the applicable state Stamp Act; an unstamped agreement cannot be relied on as evidence until duty and any penalty are paid."
+    }
+  ]
+}

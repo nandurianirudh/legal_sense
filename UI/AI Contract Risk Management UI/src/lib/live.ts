@@ -11,7 +11,8 @@ export interface LiveCard {
   final: number | null;
 }
 
-export interface FeedItem { t: number; kind: 'info' | 'done' | 'warn' | 'council' | 'error'; text: string }
+/** secs: how long the model call behind this event took (recorded, so replays show the real time). */
+export interface FeedItem { t: number; kind: 'info' | 'done' | 'warn' | 'council' | 'error'; text: string; secs?: number }
 
 export interface LiveState {
   stage: Stage | null;
@@ -41,7 +42,7 @@ function feedKind(ev: PipelineEvent): FeedItem['kind'] {
 
 /** Fold one pipeline event into the live view. Pure, so replay and live share it. */
 export function applyEvent(s: LiveState, ev: PipelineEvent, t: number): LiveState {
-  const n: LiveState = { ...s, feed: ev.type === 'result' ? s.feed : [...s.feed, { t, kind: feedKind(ev), text: ev.message.replace(/\b(openai|anthropic|gemini):/g, '') }] };
+  const n: LiveState = { ...s, feed: ev.type === 'result' ? s.feed : [...s.feed, { t, kind: feedKind(ev), text: ev.message.replace(/\b(openai|anthropic|gemini):/g, ''), secs: typeof ev.data?.secs === 'number' ? ev.data.secs : undefined }] };
   const d = ev.data || {};
   const setCards = (f: (c: LiveCard) => LiveCard) => { n.cards = n.cards.map(f); };
 
@@ -64,7 +65,8 @@ export function applyEvent(s: LiveState, ev: PipelineEvent, t: number): LiveStat
     setCards(c => (c.id in d.scores ? { ...c, scores: { ...c.scores, [model]: d.scores[c.id] }, state: c.state === 'pending' ? 'scored' : c.state } : c));
     if (ev.stage === 'analyze') {
       const done = n.cards.filter(c => model in c.scores).length;
-      n.modelStatus = { ...n.modelStatus, [model]: done >= n.cards.length ? 'done' : `${done} of ${n.cards.length} clauses` };
+      const took = typeof d.secs === 'number' ? `, last call ${d.secs.toFixed(1)}s` : '';
+      n.modelStatus = { ...n.modelStatus, [model]: done >= n.cards.length ? 'done' : `${done} of ${n.cards.length} clauses${took}` };
     } else {
       n.modelStatus = { ...n.modelStatus, [model]: 'revised its view' };
     }

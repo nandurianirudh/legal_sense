@@ -247,3 +247,21 @@ def test_failed_clauses_never_make_a_report_look_clear():
     assert summarize([clause("unknown"), clause("unknown")]).overall_level == "unknown"
     mixed = summarize([clause("unknown"), clause("none", ctype=None)])
     assert mixed.overall_level == "none" and mixed.by_level["unknown"] == 1
+
+
+async def test_every_model_call_reports_how_long_it_took(numbered_doc, saved_report):
+    import asyncio
+
+    class Slow(FakeBackend):
+        async def complete(self, *a, **k):
+            await asyncio.sleep(0.05)
+            return await super().complete(*a, **k)
+
+    base = [analyst(f"{p}:m", saved_report) for p in ("openai", "anthropic")]
+    backends = [Slow(b.label, b.handler) for b in base]
+    events = await run(numbered_doc, backends)
+    batches = [e for e in events if e.type == "progress" and e.data and "model" in e.data]
+    assert batches
+    assert all(e.data["secs"] >= 0.05 for e in batches)
+    # events that are not model calls carry no duration
+    assert all("secs" not in (e.data or {}) for e in events if e.type == "stage")

@@ -49,7 +49,8 @@ async def record(text: str, ruleset: str) -> list[dict]:
     async with open_backends(models) as backends:
         async for ev in check_document(text, backends, ruleset_id=ruleset):
             events.append({"t": round(time.monotonic() - start, 2), "event": ev.model_dump()})
-            print(f"{events[-1]['t']:7.2f}s  {ev.type:8} {ev.message}", flush=True)
+            took = f"  (call took {ev.data['secs']:.1f}s)" if ev.data and "secs" in ev.data else ""
+            print(f"{events[-1]['t']:7.2f}s  {ev.type:8} {ev.message}{took}", flush=True)
     if not events or events[-1]["event"]["type"] != "result":
         raise RuntimeError(events[-1]["event"]["message"] if events else "the run did not start")
     return events

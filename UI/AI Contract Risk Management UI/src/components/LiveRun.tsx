@@ -73,7 +73,7 @@ export function LiveRun({ s, filename, elapsed, legacy, onCancel, onReport }: {
           <div style={{ marginTop: 12 }}>
             {s.feed.map((e, i) => (
               <div key={i} className={`ev ${i === s.feed.length - 1 && !s.report ? 'now' : ''}`}>
-                <span className="t">{fmtT(e.t)}</span><span className="ic">{FEED_ICON[e.kind]}</span><span>{e.text}</span>
+                <span className="t">{fmtT(e.t)}</span><span className="ic">{FEED_ICON[e.kind]}</span><span>{e.text}{e.secs != null && <span className="took" title="How long this model call took"> {e.secs.toFixed(1)}s</span>}</span>
               </div>
             ))}
             {!s.feed.length && <div className="ev now"><span className="t">0:00</span><span className="ic"><span className="spin" style={{ display: 'inline-block' }} /></span><span>Starting</span></div>}

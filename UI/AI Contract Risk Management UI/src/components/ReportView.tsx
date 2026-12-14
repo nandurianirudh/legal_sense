@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ClauseResult, RiskLevel, RunResult } from '../lib/types';
-import { byRisk, clauseTitle, overallLabel, firstSentences, LEVEL_NAME, modelName, plainSummary, reasons, resolutionText, scoreText } from '../lib/format';
+import { byRisk, typeLabel, clauseTitle, overallLabel, firstSentences, LEVEL_NAME, modelName, plainSummary, reasons, resolutionText, scoreText } from '../lib/format';
 import { wordDiff } from '../lib/diff';
 import { Disclaimer, Redline } from './common';
 import { rulesetName } from '../lib/rulesets';
@@ -72,7 +72,6 @@ export function ReportView({ run, onCompare }: { run: RunResult; onCompare: () =
           </div>
         </div>
       </section>
-      {run.demo?.legacy && <p className="note" style={{ marginTop: 12 }}>This sample comes from the first version of the pipeline, so per-model scores and short risk labels are missing. A fresh recording will fill them in.</p>}
       {report.warnings.length > 0 && <div className="note" style={{ marginTop: 12 }}>{report.warnings.map((w, i) => <div key={i}>{w}</div>)}</div>}
       <div style={{ marginTop: 12 }}><Disclaimer /></div>
 
@@ -113,7 +112,7 @@ function ClauseRow({ c, modelCount }: { c: ClauseResult; modelCount: number }) {
           <div className="ring" style={{ background: BG[c.risk_level], color: COL[c.risk_level] }}>{scoreText(c)}</div>
           <div>
             <span className={`badge b-${c.risk_level === 'unknown' ? 'none' : c.risk_level}`}>{LEVEL_NAME[c.risk_level]}</span>{' '}
-            <span className="small mut">&nbsp;{c.clause_type || ''}</span>
+            <span className="small mut">&nbsp;{typeLabel(c)}</span>
             <div className="small mut" style={{ marginTop: 4 }}>
               {[res, c.confidence != null ? `confidence ${Math.round(c.confidence * 100)}%` : null].filter(Boolean).join(' · ')}
             </div>

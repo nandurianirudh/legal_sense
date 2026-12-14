@@ -17,8 +17,8 @@ export interface ReplayControls {
   skip: () => void;
 }
 
-export function LiveRun({ s, filename, elapsed, legacy, replay, onCancel, onReport }: {
-  s: LiveState; filename: string; elapsed: number; legacy: boolean; replay?: ReplayControls;
+export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport }: {
+  s: LiveState; filename: string; elapsed: number; replay?: ReplayControls;
   onCancel: () => void; onReport: () => void;
 }) {
   const running = !s.report && !s.error;
@@ -126,7 +126,6 @@ export function LiveRun({ s, filename, elapsed, legacy, replay, onCancel, onRepo
             </div>
           )}
           {replay && replay.speed !== 1 && running && <p className="small mut" style={{ marginTop: 10 }}>Playing at {replay.speed}x. Times in the feed are from the real run.</p>}
-          {legacy && <p className="note" style={{ marginTop: 12 }}>This sample was recorded with the first version of the pipeline, so it replays the split and the final scores only.</p>}
           <div style={{ marginTop: 12 }}>
             {s.feed.map((e, i) => (
               <div key={i} className={`ev ${i === s.feed.length - 1 && !s.report ? 'now' : ''}`}>

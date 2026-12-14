@@ -407,7 +407,7 @@ def _finish(text: str, lines: list[Line], units: list[Unit], method: str,
             reasons.append(f"numbered clauses cover {coverage:.0%} of the main body, below {config.MIN_COVERAGE:.0%}")
         reasons.extend(numbering_issues)
     if oversize:
-        reasons.append(f"{len(oversize)} clause(s) over {config.MAX_CLAUSE_CHARS} characters could not be split: {', '.join(oversize)}")
+        reasons.append(f"{len(oversize)} {'clause' if len(oversize) == 1 else 'clauses'} over {config.MAX_CLAUSE_CHARS} characters could not be split: {', '.join(oversize)}")
     if not rejoin_ok:
         reasons.append("segments do not rejoin to the original text")
     return SegmentationResult(method=method, passed=not reasons, reasons=reasons, checks=checks, segments=segments)

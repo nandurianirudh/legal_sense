@@ -20,12 +20,13 @@
       "name": "Payment Terms",
       "definition": "Clause defining pricing structure, fee schedules, rate cards, payment due dates, invoicing triggers, proration methodology, interest on delayed payments, restrictions on unilateral or indefinite withholding of payments, and anything related to billing or financial charges.",
       "example": "The fees set forth in Schedule A shall be invoiced monthly and paid within thirty (30) days of receipt. Any undisputed amounts not paid when due shall accrue interest at the rate of 1.5% per month until paid in full.",
-      "jurisdiction_note": "If the provider is a Udyam-registered micro or small enterprise, the MSMED Act, 2006 caps payment at 45 days with compound interest at three times the RBI bank rate on delay. State GST and TDS treatment."
+      "jurisdiction_note": "If the provider is a Udyam-registered micro or small enterprise, the MSMED Act, 2006 caps payment at 45 days with compound interest at three times the RBI bank rate on delay. Say whether fees include GST and who deducts TDS."
     },
     {
       "name": "Term and Termination",
       "definition": "Clause defining contract duration, commencement and end conditions, automatic renewals, termination for cause, termination for convenience with notice, and settlement of obligations upon termination.",
-      "example": "This Agreement shall commence on the Effective Date and continue for one (1) year unless earlier terminated in accordance with this Agreement. Either party may terminate upon thirty (30) days written notice."
+      "example": "This Agreement shall commence on the Effective Date and continue for one (1) year unless earlier terminated in accordance with this Agreement. Either party may terminate upon thirty (30) days written notice.",
+      "jurisdiction_note": "An early exit charge or fixed payment on termination is limited by section 74 of the Indian Contract Act to reasonable compensation: the clause is not void, but the full sum may not be recoverable."
     },
     {
       "name": "Scope of Services",

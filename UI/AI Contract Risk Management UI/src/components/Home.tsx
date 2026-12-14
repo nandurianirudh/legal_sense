@@ -39,9 +39,9 @@ export function Home({ mode, setMode, onDemo, onLive }: HomeProps) {
             where they disagree, and give you a plain-English summary.
           </p>
           <div className="card" style={{ padding: 20, marginTop: 22 }}>
-            <div className="seg" role="tablist">
-              <div role="tab" aria-selected={mode === 'demo'} className={mode === 'demo' ? 'on' : ''} onClick={() => setMode('demo')}>&#9654; Demo (no key)</div>
-              <div role="tab" aria-selected={mode === 'byok'} className={mode === 'byok' ? 'on' : ''} onClick={() => setMode('byok')}>&#128273; Use my own key</div>
+            <div className="seg" role="group" aria-label="How to try it">
+              <button type="button" aria-pressed={mode === 'demo'} className={mode === 'demo' ? 'on' : ''} onClick={() => setMode('demo')}><span aria-hidden>&#9654; </span>Demo (no key)</button>
+              <button type="button" aria-pressed={mode === 'byok'} className={mode === 'byok' ? 'on' : ''} onClick={() => setMode('byok')}><span aria-hidden>&#128273; </span>Use my own key</button>
             </div>
             {mode === 'demo' ? <DemoStart onDemo={onDemo} /> : <LiveStart onLive={onLive} />}
             <div className="priv" style={{ marginTop: 14 }}>
@@ -81,8 +81,7 @@ function DemoStart({ onDemo }: { onDemo: (id: string) => void }) {
       </div>
       <p className="small mut" style={{ marginTop: 10 }}>
         Demo mode replays a real saved run, live progress included. No key needed, nothing is sent to an AI. The example documents are fictional samples written for this demo; the people, companies and addresses in them are made up.
-        {sel?.legacy && ' This sample was recorded with the first version of the pipeline, so it shows final scores only.'}
-      </p>
+              </p>
       <button className="btn pri" style={{ width: '100%', justifyContent: 'center', marginTop: 14 }} disabled={!sel} onClick={() => sel && onDemo(sel.id)}>
         Watch it review: {sel ? sel.title : 'sample'} &#8594;
       </button>
@@ -118,7 +117,7 @@ function LiveStart({ onLive }: { onLive: (doc: Doc, ruleset: string, models: Mod
     setError(null); setReading(true); setDoc(null);
     try {
       const text = await extractText(file);
-      if (text.length > MAX_DOCUMENT_CHARS) throw new Error(`This document has ${text.length.toLocaleString()} characters; the limit is ${MAX_DOCUMENT_CHARS.toLocaleString()}.`);
+      if (text.length > MAX_DOCUMENT_CHARS) throw new Error(`This document has ${text.length.toLocaleString()} characters; the limit is ${MAX_DOCUMENT_CHARS.toLocaleString()} (about 25 pages). Try a shorter document or paste the clauses you care about.`);
       setDoc({ text, filename: file.name });
       guess(text);
     } catch (e) {
@@ -136,7 +135,7 @@ function LiveStart({ onLive }: { onLive: (doc: Doc, ruleset: string, models: Mod
     setError(null);
     const d = paste ? (pasted.trim() ? { text: pasted.trim(), filename: 'Pasted text' } : null) : doc;
     if (!d) return setError('Add a document first.');
-    if (d.text.length > MAX_DOCUMENT_CHARS) return setError(`The text is longer than ${MAX_DOCUMENT_CHARS.toLocaleString()} characters.`);
+    if (d.text.length > MAX_DOCUMENT_CHARS) return setError(`The text has ${d.text.length.toLocaleString()} characters; the limit is ${MAX_DOCUMENT_CHARS.toLocaleString()} (about 25 pages).`);
     const models = used.map(p => keys[p]).filter(m => m.api_key.trim());
     if (panel === 1 && !models.length) return setError(`Add your ${PROVIDER_NAME[single]} API key.`);
     if (panel === 3 && models.length < 2) return setError('The council needs keys for at least two providers.');
@@ -160,10 +159,13 @@ function LiveStart({ onLive }: { onLive: (doc: Doc, ruleset: string, models: Mod
           <div style={{ fontSize: 26 }} aria-hidden>{doc ? '✅' : '\u{1F4C4}'}</div>
           {reading ? <b>Reading the file in your browser...</b>
             : doc ? <><b>{doc.filename}</b><div className="small mut">{doc.text.length.toLocaleString()} characters read. Click to choose another file.</div></>
-            : <><b>Drop a PDF or Word file, or click to choose</b><div className="small mut">Text is extracted in your browser. Up to 80 pages.</div></>}
+            : <><b>Drop a PDF or Word file, or click to choose</b><div className="small mut">Text is extracted in your browser. Up to 5 MB and about 25 pages.</div></>}
         </label>
       ) : (
-        <textarea className="in" style={{ marginTop: 16 }} placeholder="Paste the contract text here" value={pasted} onChange={e => setPasted(e.target.value)} onBlur={() => pasted.trim() && guess(pasted)} />
+        <>
+          <textarea className="in" style={{ marginTop: 16 }} aria-label="Contract text" placeholder="Paste the contract text here" value={pasted} onChange={e => setPasted(e.target.value)} onBlur={() => pasted.trim() && guess(pasted)} />
+          <div className={`small ${pasted.length > MAX_DOCUMENT_CHARS ? 'errtext' : 'mut'}`} style={{ marginTop: 4 }}>{pasted.length.toLocaleString()} of {MAX_DOCUMENT_CHARS.toLocaleString()} characters</div>
+        </>
       )}
       <button className="link small" style={{ marginTop: 6 }} onClick={() => setPaste(p => !p)}>{paste ? 'Upload a file instead' : 'Or paste text'}</button>
 
@@ -179,10 +181,10 @@ function LiveStart({ onLive }: { onLive: (doc: Doc, ruleset: string, models: Mod
       </div>
 
       <div className="field" style={{ marginTop: 12 }}>
-        <label>Review panel</label>
-        <div className="seg">
-          <div className={panel === 1 ? 'on' : ''} onClick={() => setPanel(1)}>1 model (faster, cheaper)</div>
-          <div className={panel === 3 ? 'on' : ''} onClick={() => setPanel(3)}>3 models (council)</div>
+        <span className="flabel" id="panel-label">Review panel</span>
+        <div className="seg" role="group" aria-labelledby="panel-label">
+          <button type="button" aria-pressed={panel === 1} className={panel === 1 ? 'on' : ''} onClick={() => setPanel(1)}>1 model (faster, cheaper)</button>
+          <button type="button" aria-pressed={panel === 3} className={panel === 3 ? 'on' : ''} onClick={() => setPanel(3)}>3 models (council)</button>
         </div>
       </div>
 

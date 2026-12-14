@@ -10,8 +10,8 @@ import type { Stage } from './types';
  * mirror llm_council/pipeline/config.py. Provider speed varies a lot, so the
  * result is always a range.
  */
-const CHUNK = 12;
-const CONCURRENCY = 4;
+const CHUNK = 8;
+const CONCURRENCY = 6;
 const SPLIT_SECS = 2;
 const callSecs = (k: number) => 5 + 2.5 * k;
 const FAST = 0.7;

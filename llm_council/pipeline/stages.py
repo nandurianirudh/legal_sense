@@ -56,6 +56,12 @@ async def run_jobs(
             on_done(label, None, e)
         except LLMError as e:
             on_done(label, None, e)
+        except Exception as e:  # noqa: BLE001
+            # An unexpected bug in one job must not leave the others running
+            # unwatched (and spending the user's key): report it like any
+            # other failed batch. Only the type is kept, never the text.
+            log.error("%s: unexpected %s", label, type(e).__name__)
+            on_done(label, None, LLMError(f"unexpected error ({type(e).__name__})"))
 
     await asyncio.gather(*(one(label, job) for label, job in jobs))
 

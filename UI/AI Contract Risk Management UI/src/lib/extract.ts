@@ -2,11 +2,13 @@
  * Text extraction in the browser. The file never leaves this tab; only the
  * extracted text is sent, and only in live mode.
  */
-export const MAX_FILE_BYTES = 15 * 1024 * 1024;
-export const MAX_PAGES = 80;
+export const MAX_FILE_BYTES = 5 * 1024 * 1024;
+export const MAX_PAGES = 40;
 
 export async function extractText(file: File): Promise<string> {
-  if (file.size > MAX_FILE_BYTES) throw new Error('This file is larger than 15 MB.');
+  if (file.size > MAX_FILE_BYTES) {
+    throw new Error(`This file is ${(file.size / 1024 / 1024).toFixed(1)} MB; the limit is 5 MB. Try a shorter document or paste the clauses you care about.`);
+  }
   const name = file.name.toLowerCase();
   if (name.endsWith('.pdf')) return extractPdf(file);
   if (name.endsWith('.docx')) return extractDocx(file);
@@ -21,7 +23,7 @@ async function extractPdf(file: File): Promise<string> {
   const task = pdfjs.getDocument({ data: new Uint8Array(await file.arrayBuffer()) });
   const doc = await task.promise;
   try {
-    if (doc.numPages > MAX_PAGES) throw new Error(`This PDF has ${doc.numPages} pages; the limit is ${MAX_PAGES}.`);
+    if (doc.numPages > MAX_PAGES) throw new Error(`This PDF has ${doc.numPages} pages; the limit is ${MAX_PAGES}. Try a shorter document or paste the clauses you care about.`);
     const pages: string[] = [];
     for (let i = 1; i <= doc.numPages; i++) {
       const page = await doc.getPage(i);

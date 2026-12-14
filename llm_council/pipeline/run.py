@@ -45,8 +45,19 @@ async def open_backends(configs: list[ModelConfig]):
                 await b.aclose()
 
 
-def _pick(backends: list[ChatBackend], prefix: str) -> ChatBackend:
-    return next((b for b in backends if b.label.startswith(prefix)), backends[0])
+def _n(count: int, word: str) -> str:
+    """'1 clause', '3 clauses'."""
+    return f"{count} {word}" + ("" if count == 1 else "s")
+
+
+def _pick(backends: list[ChatBackend], prefix: str, usable: set[str] | None = None) -> ChatBackend:
+    """The backend whose label starts with ``prefix``, else the first one.
+
+    With ``usable``, only backends in that set are considered (for example the
+    models that actually answered), so a model whose key failed is not picked.
+    """
+    pool = [b for b in backends if usable is None or b.label in usable] or backends
+    return next((b for b in pool if b.label.startswith(prefix)), pool[0])
 
 
 async def _stream_jobs(jobs, on_done) -> AsyncIterator[PipelineEvent]:
@@ -137,8 +148,8 @@ async def check_document(
             llm_seg.reasons = seg.reasons + llm_seg.reasons
             seg = llm_seg
             if seg.checks.oversize_clauses:
-                yield warn(f"{len(seg.checks.oversize_clauses)} clause(s) are longer than "
-                           f"{config.MAX_CLAUSE_CHARS} characters and could not be split.")
+                yield warn(f"Could not split {_n(len(seg.checks.oversize_clauses), 'clause')} longer than "
+                           f"{config.MAX_CLAUSE_CHARS} characters.")
         except LLMError as e:
             yield warn(f"Boundary detection failed ({e}); using the rule-based split.")
             seg = seg.model_copy(update={"method": "rules_unverified"})
@@ -157,7 +168,8 @@ async def check_document(
 
     # ── 2. Batched analysis ─────────────────────────────────────────────────
     labels = [b.label for b in backends]
-    yield PipelineEvent(type="stage", stage="analyze", message=f"{len(backends)} model(s) are reviewing the clauses",
+    yield PipelineEvent(type="stage", stage="analyze", message=(f"{len(backends)} models are reviewing the clauses" if len(backends) > 1
+                                                   else "1 model is reviewing the clauses"),
                         data={"models": labels})
     assessments: Assessments = {c.id: {} for c in clauses}
 
@@ -197,13 +209,13 @@ async def check_document(
     settled = [cid for cid in final]
     if multi and settled:
         yield PipelineEvent(type="progress", stage="analyze",
-                            message=f"The models agree on {len(settled)} clause(s)",
+                            message=f"The models agree on {_n(len(settled), 'clause')}",
                             data={"final": _final_scores(final, settled)})
 
     # ── 3. Council review (only on real disagreement) ────────────────────────
     if flagged:
         yield PipelineEvent(type="stage", stage="council",
-                            message=f"Models disagree on {len(flagged)} clause(s); the council is convening",
+                            message=f"Models disagree on {_n(len(flagged), 'clause')}; the council is convening",
                             data={"clauses": [c.id for c in flagged],
                                   "reasons": {c.id: disagreement(list(assessments[c.id].values())) for c in flagged}})
         revised: Assessments = {c.id: dict(assessments[c.id]) for c in flagged}
@@ -232,14 +244,15 @@ async def check_document(
         council_settled = [c.id for c in flagged if c not in still]
         if council_settled:
             yield PipelineEvent(type="progress", stage="council",
-                                message=f"The council settled {len(council_settled)} clause(s)",
+                                message=f"The council settled {_n(len(council_settled), 'clause')}",
                                 data={"final": _final_scores(final, council_settled)})
 
         # ── 4. Arbitration (only if the council still disagrees) ─────────────
         if still:
-            arbitrator = _pick(backends, "gemini:")
+            answered = {label for c in still for label in assessments[c.id]}
+            arbitrator = _pick(backends, "gemini:", answered)
             yield PipelineEvent(type="stage", stage="arbitrate",
-                                message=f"Arbitrating {len(still)} clause(s) the council could not settle",
+                                message=f"Arbitrating {_n(len(still), 'clause')} the council could not settle",
                                 data={"clauses": [c.id for c in still], "arbitrator": arbitrator.label})
             pending = {c.id for c in still}
 
@@ -300,7 +313,7 @@ def summarize(results: list[ClauseResult]) -> ReportSummary:
     by_level = {k: 0 for k in ("high", "medium", "low", "none", "unknown")}
     for r in results:
         by_level[r.risk_level] += 1
-    typed = [r.risk_score for r in results if r.clause_type and r.risk_score is not None]
+    typed = [r.risk_score for r in results if r.risk_level in ("low", "medium", "high") and r.risk_score is not None]
     # Failed clauses ("unknown") never make a report look clear: the UI reports
     # them separately, and a report with nothing scored is "unknown", not "none".
     checked = len(results) - by_level["unknown"]

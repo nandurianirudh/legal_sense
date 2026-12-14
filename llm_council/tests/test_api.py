@@ -25,7 +25,8 @@ def parse_sse(body: str) -> list[dict]:
 def fake_backends(monkeypatch):
     seen = {}
     fake = FakeBackend("openai:m", lambda schema, payload, _: {"assessments": [
-        assessment(c["clause_id"], "Payment Terms" if c["number"] == "2" else None, 7.0)
+        assessment(c["clause_id"], "Payment Terms" if c["number"] == "2" else None,
+                   7.0 if c["number"] == "2" else 2.0)
         for c in payload["clauses"]]})
 
     @contextlib.asynccontextmanager
@@ -48,10 +49,11 @@ def test_stream_returns_events_and_report(fake_backends, monkeypatch, tmp_path, 
     found = next(e for e in events if e["message"].startswith("Found"))
     assert [o["number"] for o in found["data"]["outline"]][:2] == ["1", "2"]
     batch = next(e for e in events if e["stage"] == "analyze" and e["type"] == "progress")
-    assert set(batch["data"]["scores"].values()) == {7.0}
+    assert set(batch["data"]["scores"].values()) == {7.0, 2.0}
     report = events[-1]
     assert report["type"] == "result"
     assert report["data"]["summary"]["by_level"]["medium"] == 1
+    assert report["data"]["summary"]["by_level"]["none"] == len(report["data"]["clauses"]) - 1
     assert fake_backends["models"][0].api_key.get_secret_value() == KEY
     assert KEY not in r.text
     assert list(tmp_path.iterdir()) == []

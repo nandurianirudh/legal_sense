@@ -53,7 +53,6 @@ export interface DemoMeta {
   icon: string;
   filename: string;
   recorded: string;
-  legacy: boolean;
   ruleset?: string;
 }
 

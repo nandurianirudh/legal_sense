@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import type { ClauseResult, Decision, RunResult } from '../lib/types';
-import { byRisk, clauseTitle, overallLabel, LEVEL_NAME, mainIssue, modelName, plainSummary, reasons, scoreText } from '../lib/format';
+import { byRisk, typeLabel, clauseTitle, overallLabel, LEVEL_NAME, mainIssue, modelName, plainSummary, reasons, scoreText } from '../lib/format';
 import { wordDiff } from '../lib/diff';
 import { isUsed } from '../lib/exports';
 import { Disclaimer, Redline } from './common';
@@ -63,7 +63,7 @@ export function PrintReport({ run, decisions, onClose, autoPrint }: {
             {rows.map(c => (
               <tr key={c.clause_id}>
                 <td>{clauseTitle(c)}</td>
-                <td className="mut">{c.clause_type || 'Not covered'}</td>
+                <td className="mut">{typeLabel(c) || 'Not covered'}</td>
                 <td><span className={`badge b-${c.risk_level === 'unknown' ? 'none' : c.risk_level}`}>{scoreText(c)}</span></td>
                 <td>{mainIssue(c)}</td>
               </tr>
@@ -91,7 +91,7 @@ function Detail({ c, used }: { c: ClauseResult; used: boolean }) {
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <b style={{ fontSize: 14 }}>{clauseTitle(c)}</b>
         <span className={`badge b-${c.risk_level}`}>{LEVEL_NAME[c.risk_level]} &middot; {scoreText(c)}</span>
-        <span className="small mut">{c.clause_type}</span>
+        <span className="small mut">{typeLabel(c)}</span>
       </div>
       {reasons(c).length > 0 && <><div className="lbl">Why</div><ul className="reasons">{reasons(c).map((r, i) => <li key={i}>{r}</li>)}</ul></>}
       {c.business_risk_if_ignored && <><div className="lbl">If you ignore it</div><p style={{ marginTop: 3 }}>{c.business_risk_if_ignored}</p></>}

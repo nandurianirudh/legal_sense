@@ -135,7 +135,7 @@ export default function App() {
       {view === 'home' && loadError && <div className="wrap" style={{ paddingBottom: 0 }}><div className="err">{loadError}</div></div>}
       {view === 'home' && <Home mode={mode} setMode={setMode} onDemo={startDemo} onLive={startLive} />}
       {view === 'run' && runInfo && (
-        <LiveRun s={live} filename={runInfo.filename} elapsed={elapsed} legacy={!!runInfo.demo?.legacy}
+        <LiveRun s={live} filename={runInfo.filename} elapsed={elapsed}
           replay={runInfo.demo ? { total: demoTotal, speed, setSpeed: changeSpeed, skip: skipReplay } : undefined}
           onCancel={cancel} onReport={() => go('report')} />
       )}

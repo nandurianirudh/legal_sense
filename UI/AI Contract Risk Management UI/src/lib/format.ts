@@ -12,6 +12,10 @@ export const modelName = (label: string) => label.split(':').slice(1).join(':') 
 export const clauseTitle = (c: Pick<ClauseResult, 'number' | 'heading' | 'clause_id'>) =>
   [c.number, c.heading].filter(Boolean).join(' ') || `Clause ${c.clause_id}`;
 
+/** The rule set type, or a note when a risky clause fits none of them. */
+export const typeLabel = (c: Pick<ClauseResult, 'clause_type' | 'risk_level'>) =>
+  c.clause_type || (c.risk_level === 'none' || c.risk_level === 'unknown' ? '' : 'Outside the checklist');
+
 export const scoreText = (c: ClauseResult) =>
   c.risk_level === 'none' ? 'n/a' : c.risk_score == null ? '?' : c.risk_score.toFixed(1);
 

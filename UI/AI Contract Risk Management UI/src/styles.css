@@ -222,3 +222,5 @@ h1{font-size:28px}
 .page{width:auto;padding:28px 20px;min-height:0}
 .page .pf{position:static;margin-top:16px}
 }
+
+.ev .took{color:var(--mut);font-variant-numeric:tabular-nums;font-size:12px;margin-left:4px}

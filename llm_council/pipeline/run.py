@@ -52,12 +52,25 @@ def _pick(backends: list[ChatBackend], prefix: str) -> ChatBackend:
 async def _stream_jobs(jobs, on_done) -> AsyncIterator[PipelineEvent]:
     """Run jobs concurrently and yield the events ``on_done`` returns, as they happen."""
     queue: asyncio.Queue = asyncio.Queue()
+    # Wall-clock time of each model call (retries and a repair included), so the
+    # live view and the recorded demo can show how long every call really took.
+    started: dict[int, float] = {}
+
+    def timed(job):
+        async def run():
+            started[id(asyncio.current_task())] = time.monotonic()
+            return await job()
+        return run
 
     def done(label, result, error):
+        t0 = started.pop(id(asyncio.current_task()), None)
+        secs = round(time.monotonic() - t0, 2) if t0 is not None else None
         for ev in on_done(label, result, error) or []:
+            if secs is not None:
+                ev.data = {**(ev.data or {}), "secs": secs}
             queue.put_nowait(ev)
 
-    task = asyncio.create_task(run_jobs(list(jobs), done))
+    task = asyncio.create_task(run_jobs([(label, timed(job)) for label, job in jobs], done))
     getter: asyncio.Task | None = None
     try:
         while not (task.done() and queue.empty()):

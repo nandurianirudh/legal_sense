@@ -100,7 +100,10 @@ python -m scripts.record_demo --check   # optional: checks keys and documents, n
 python -m scripts.record_demo           # records all six examples
 ```
 
-Set all three keys so the replays show the council. A full run makes one or
+A recording keeps the real time of every event and how long each model call
+took (retries included), and the replay plays it back at the same pace, with
+each call's duration shown in the activity feed. Set all three keys so the
+replays show the council. A full run makes one or
 two dozen model calls per document and takes a few minutes in total. If one
 document fails, the others still record and the script prints the command to
 retry only the failed ones (`--only nda,saas-terms`). Keys are read from `.env`

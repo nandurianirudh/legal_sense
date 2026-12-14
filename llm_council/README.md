@@ -47,8 +47,10 @@ All limits live in `pipeline/config.py`.
   and at most 4 calls in flight.
 - If one model fails, the run continues with the others and the report lists
   a warning.
-- `temperature=0` is sent where the model accepts it (Gemini). OpenAI's
-  reasoning models and current Claude models reject it.
+- No `temperature` is sent to the default models. OpenAI's reasoning models
+  and current Claude models reject `temperature=0`, and Google asks that
+  Gemini 3 models stay at the default of 1.0 because lower values can make
+  them loop.
 
 ## Providers
 

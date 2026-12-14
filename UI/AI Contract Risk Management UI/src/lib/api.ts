@@ -1,8 +1,13 @@
 import type { ModelInput, PipelineEvent } from './types';
 
-/** Backend for live runs. Demo mode never calls it. */
+/**
+ * Backend for live runs. Demo mode never calls it. In production the API is
+ * served from the same origin under /api (see vercel.json), so there is no
+ * CORS preflight. Override with VITE_API_BASE_URL.
+ */
 export const API_BASE_URL: string =
-  (import.meta.env.VITE_API_BASE_URL as string | undefined) ?? 'http://localhost:8000';
+  (import.meta.env.VITE_API_BASE_URL as string | undefined) ??
+  (import.meta.env.PROD ? '/api' : 'http://localhost:8000');
 
 export const MAX_DOCUMENT_CHARS = 150_000;
 

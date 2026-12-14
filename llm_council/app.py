@@ -11,9 +11,15 @@ from a static file.
 import asyncio
 import logging
 import os
+import time
+from collections import deque
 from typing import AsyncIterator
 
-from dotenv import load_dotenv
+try:  # local development only; not installed in the Vercel deployment
+    from dotenv import load_dotenv
+except ImportError:  # pragma: no cover
+    def load_dotenv() -> bool:
+        return False
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
@@ -44,6 +50,72 @@ app.add_middleware(
 # this off so that every live run uses the caller's own key.
 ALLOW_SERVER_KEYS = os.getenv("ALLOW_SERVER_KEYS", "").lower() in ("1", "true", "yes")
 KEEPALIVE_SECS = 15.0
+
+
+# ── Rate limit ───────────────────────────────────────────────────────────────
+
+STALE_RUN_SECS = limits.TOTAL_BUDGET_SECS + 60
+
+class RateLimiter:
+    """Caps live runs per client and at once, so one visitor cannot use up the
+    hosting quota. In memory only: nothing is logged or written anywhere, and
+    on a serverless host each warm instance keeps its own count (a soft limit).
+    """
+
+    def __init__(self, per_window: int, window_secs: float, max_concurrent: int, clock=time.monotonic):
+        self.per_window = per_window
+        self.window_secs = window_secs
+        self.max_concurrent = max_concurrent
+        self.clock = clock
+        self.hits: dict[str, deque[float]] = {}
+        self.active: dict[object, float] = {}  # run token -> start time
+
+    def acquire(self, client: str) -> tuple[object | None, str | None]:
+        """Reserve a run. Returns (token, None), or (None, error message) when over a limit."""
+        now = self.clock()
+        cutoff = now - self.window_secs
+        for key in [k for k, q in self.hits.items() if not q or q[-1] <= cutoff]:
+            del self.hits[key]
+        # A run that never released (client gone before streaming began) expires.
+        stale = now - STALE_RUN_SECS
+        for tok in [t for t, started in self.active.items() if started <= stale]:
+            del self.active[tok]
+        if self.max_concurrent and len(self.active) >= self.max_concurrent:
+            return None, "The live check is busy right now. Please try again in a minute."
+        q = self.hits.setdefault(client, deque())
+        while q and q[0] <= cutoff:
+            q.popleft()
+        if self.per_window and len(q) >= self.per_window:
+            wait = int(q[0] + self.window_secs - now) + 1
+            return None, f"Too many live checks from this connection. Please try again in {max(1, -(-wait // 60))} min."
+        q.append(now)
+        token = object()
+        self.active[token] = now
+        return token, None
+
+    def release(self, token: object) -> None:
+        self.active.pop(token, None)
+
+
+limiter = RateLimiter(
+    per_window=int(os.getenv("RATE_LIMIT_RUNS", "5")),
+    window_secs=float(os.getenv("RATE_LIMIT_WINDOW_SECS", "600")),
+    max_concurrent=int(os.getenv("MAX_CONCURRENT_RUNS", "4")),
+)
+
+
+def client_id(request: Request) -> str:
+    # Vercel sets x-forwarded-for itself (callers cannot spoof the first entry there).
+    fwd = request.headers.get("x-forwarded-for", "")
+    return fwd.split(",")[0].strip() or (request.client.host if request.client else "unknown")
+
+
+async def released_at_end(events: AsyncIterator[str], token: object) -> AsyncIterator[str]:
+    try:
+        async for item in events:
+            yield item
+    finally:
+        limiter.release(token)
 
 
 # ── Request models ───────────────────────────────────────────────────────────
@@ -158,7 +230,7 @@ async def list_rulesets():
 
 
 @app.post("/analyze/stream")
-async def analyze_stream(req: AnalyzeRequest):
+async def analyze_stream(req: AnalyzeRequest, request: Request):
     try:
         load_ruleset(req.ruleset)
     except UnknownRuleSet as e:
@@ -166,10 +238,13 @@ async def analyze_stream(req: AnalyzeRequest):
     if not req.text.strip():
         raise HTTPException(400, "The document is empty.")
     models = build_models(req)
+    token, busy = limiter.acquire(client_id(request))
+    if busy:
+        raise HTTPException(429, busy)
     return StreamingResponse(
-        with_keepalive(run_stream(req.text, models, req.ruleset)),
+        released_at_end(with_keepalive(run_stream(req.text, models, req.ruleset)), token),
         media_type="text/event-stream",
-        headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
+        headers={"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"},
     )
 
 

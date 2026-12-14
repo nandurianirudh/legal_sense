@@ -1,0 +1,37 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "installCommand": "cd 'UI/AI Contract Risk Management UI' && npm ci",
+  "buildCommand": "cd 'UI/AI Contract Risk Management UI' && npm run build",
+  "outputDirectory": "UI/AI Contract Risk Management UI/build",
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- api llm_council 'UI/AI Contract Risk Management UI' vercel.json requirements.txt ':!llm_council/tests' ':!llm_council/scripts' ':!*.md'",
+  "functions": {
+    "api/index.py": {
+      "maxDuration": 250,
+      "excludeFiles": "{UI/**,docs/**,Golden Clause/**,llm_council/tests/**,llm_council/reports/**,llm_council/scripts/**,**/*.png,**/*.ipynb,**/*.md}"
+    }
+  },
+  "rewrites": [
+    { "source": "/api/(.*)", "destination": "/api/index" }
+  ],
+  "headers": [
+    {
+      "source": "/assets/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/demo/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=3600, stale-while-revalidate=86400" }
+      ]
+    },
+    {
+      "source": "/api/(.*)",
+      "headers": [
+        { "key": "Cache-Control", "value": "no-store" }
+      ]
+    }
+  ]
+}

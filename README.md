@@ -33,6 +33,8 @@ Not legal advice.
 
 ## How it works
 
+![How LegalSense reviews a contract](docs/how-it-works.svg)
+
 | Step | What happens |
 |---|---|
 | Split | Python splits on numbered headings, checked for coverage, numbering and size. A model finds clause boundaries only if those checks fail. |
@@ -125,10 +127,22 @@ Limits worth knowing:
 - No CORS headers are sent on Vercel, so other websites cannot call the API
   from a visitor's browser.
 
-## Credits
+## Background
 
-Built by Anirudh on top of a fork of
-[rrb-ragini/AIAP_15_AI-Powered-Contract-Risk-Management](https://github.com/rrb-ragini/AIAP_15_AI-Powered-Contract-Risk-Management),
-which contributed the original idea, the multi-model council and the "10
-Golden Clauses" rule set (`Golden Clause/10 Golden Clauses.pdf`). The
-pipeline, UI and deployment have since been rebuilt.
+LegalSense grew out of a team project,
+[AI-Powered Contract Risk Management](https://github.com/rrb-ragini/AIAP_15_AI-Powered-Contract-Risk-Management),
+where Anirudh built the AI side: the multi-model review and council pipeline.
+This repository is his own continued version, forked from that project and
+taken further:
+
+- a faster, cheaper pipeline: batched calls, a council only where models
+  disagree, and validated, structured output throughout
+- live progress in the browser, a replay demo that needs no key, and bring
+  your own key for OpenAI, Anthropic or Gemini
+- privacy by design: text extracted in the browser, nothing stored or logged
+- tracked-changes Word redlines, PDF and JSON downloads
+- one-project deployment on Vercel
+
+Thanks to the original team for the shared starting point, including the
+"10 Golden Clauses" rule set (`Golden Clause/10 Golden Clauses.pdf`), which
+the `b2b_services` rule set is based on.

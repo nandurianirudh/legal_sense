@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import type { LiveCard, LiveState } from '../lib/live';
+import { fmtRange, remaining, totalRange } from '../lib/estimate';
 import { stepStates } from '../lib/live';
 import { modelName } from '../lib/format';
 import { STEPS } from './common';
@@ -21,6 +23,14 @@ export function LiveRun({ s, filename, elapsed, legacy, replay, onCancel, onRepo
 }) {
   const running = !s.report && !s.error;
   const left = replay ? Math.max(0, (replay.total - elapsed) / replay.speed) : 0;
+
+  // Live runs: estimate from clause and model counts, refined at each stage.
+  const stageStart = useRef<{ stage: string | null; at: number }>({ stage: null, at: 0 });
+  if (stageStart.current.stage !== s.stage) stageStart.current = { stage: s.stage, at: elapsed };
+  const est = !replay && running
+    ? remaining({ clauses: s.cards.length, models: s.models.length, stage: s.stage, elapsed, stageStart: stageStart.current.at })
+    : null;
+  const typical = !replay && s.cards.length && s.models.length ? totalRange(s.cards.length, s.models.length) : null;
   const steps = stepStates(s);
   const total = s.cards.length;
   const final = s.cards.filter(c => c.state === 'final').length;
@@ -39,10 +49,26 @@ export function LiveRun({ s, filename, elapsed, legacy, replay, onCancel, onRepo
             {running ? <>About {fmtT(left)} left &middot; </> : null}
             {fmtT(elapsed)} of {fmtT(replay.total)} real run
           </span>
-        ) : <span className="small mut">{fmtT(elapsed)} elapsed</span>}
+        ) : (
+          <span className="small mut">
+            {est ? <>{est.late ? 'Taking longer than usual, still working' : <>About {fmtRange(est, fmtT)} left</>} &middot; </> : null}
+            {fmtT(elapsed)} elapsed
+          </span>
+        )}
         {s.report ? <button className="btn sm pri" onClick={onReport}>See the report &#8594;</button>
           : <button className="btn sm" onClick={onCancel}>{s.error ? 'Back' : 'Cancel'}</button>}
       </div>
+
+      {!replay && running && (
+        <div className="replaybar">
+          <span className="spin" />
+          <span className="small mut">
+            {typical
+              ? <>A document with {s.cards.length} clauses and {s.models.length} model{s.models.length > 1 ? 's' : ''} usually takes {fmtRange(typical, fmtT)}. The estimate updates as each step finishes.</>
+              : <>Splitting the document. Most checks finish in under 2 minutes; the hard limit is 4.</>}
+          </span>
+        </div>
+      )}
 
       {replay && running && (
         <div className="replaybar">

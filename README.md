@@ -161,15 +161,49 @@ LegalSense grew out of a team project,
 [AI-Powered Contract Risk Management](https://github.com/rrb-ragini/AIAP_15_AI-Powered-Contract-Risk-Management),
 where Anirudh built the AI side: the multi-model review and council pipeline.
 This repository is his own continued version, forked from that project and
-taken further:
+taken further.
 
-- a faster, cheaper pipeline: batched calls, a council only where models
-  disagree, and validated, structured output throughout
-- live progress in the browser, a replay demo that needs no key, and bring
-  your own key for OpenAI, Anthropic or Gemini
-- privacy by design: text extracted in the browser, nothing stored or logged
-- tracked-changes Word redlines, PDF and JSON downloads
-- one-project deployment on Vercel
+### How it compares with the original
+
+**Run time.** The only timing recorded for the original pipeline is in its
+`llm_council/validate_system.ipynb` notebook (February 2026, commit
+`87c6498`): **212 seconds for 5 clauses, about 42 seconds per clause**. That
+test sent every clause through analysis, review and arbitration. The six demo
+runs recorded for this version in December 2026 took **29 to 68 seconds for a
+whole document of 13 to 17 clauses**, about 2 to 4.5 seconds per clause.
+
+These numbers are not a like-for-like benchmark. The models are different
+(the original used gpt-4o, claude-3-haiku and gemini-2.5-flash), and so are
+the documents and the test setup. At the original's measured rate, a
+15-clause document would take roughly 10 minutes, but that is an
+extrapolation, not a measurement.
+
+**Why it is faster.** Most of the difference comes from making fewer calls
+and running them at the same time.
+
+| | Original team project | This version |
+|---|---|---|
+| Splitting | One model call to split the document | Python rules with coverage, numbering and size checks; a model only if the checks fail |
+| Analysis | One clause at a time, one model after another | 12 clauses per call, all models in parallel (up to 4 calls at once) |
+| Model calls for a 15-clause document | About 3 to 7 per clause, so roughly 45 to 105 | 6 to 10 for the whole document in the demo runs |
+| Review between models | On disagreement (score spread, clause type or balance), one clause at a time | On disagreement (score gap over 2, type conflict or low confidence), all disputed clauses in one round |
+| Arbitration | On every clause any model flagged as a standard term, even when all models agreed | Only if the council still disagrees |
+| Output checking | JSON parsed as returned | Strict JSON schema, Pydantic validation, one repair attempt, up to 3 retries with backoff |
+| Time limits | None | 5 s to connect, 45 s per call, 4 minutes per document |
+
+**What else is new**
+
+- live progress in the browser over Server-Sent Events, with the real time
+  of every model call
+- a replay demo that needs no key, with speed and skip controls
+- bring your own key for OpenAI, Anthropic or Gemini, kept only in the
+  browser tab, with an estimated time while it runs
+- rule sets for six everyday document types, based on Indian law and market
+  practice
+- privacy by design: text is extracted in the browser, and nothing is stored
+  or logged
+- tracked-changes Word redlines, plus PDF and JSON downloads
+- deployment as a single Vercel project
 
 Thanks to the original team for the shared starting point, including the
 "10 Golden Clauses" rule set (`Golden Clause/10 Golden Clauses.pdf`), which

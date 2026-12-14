@@ -1,15 +1,36 @@
+import { useRef } from 'react';
 import type { LiveCard, LiveState } from '../lib/live';
+import { fmtRange, remaining, totalRange } from '../lib/estimate';
 import { stepStates } from '../lib/live';
 import { modelName } from '../lib/format';
 import { STEPS } from './common';
+import { REPLAY_SPEEDS } from '../lib/demo';
 
 const levelOf = (s: number | null) => (s == null ? 'none' : s < 4 ? 'low' : s < 8 ? 'medium' : 'high');
 const fmtT = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const FEED_ICON = { info: '▸', done: '✓', warn: '⚠', council: '\u{1F465}', error: '✕' };
 
-export function LiveRun({ s, filename, elapsed, legacy, onCancel, onReport }: {
-  s: LiveState; filename: string; elapsed: number; legacy: boolean; onCancel: () => void; onReport: () => void;
+export interface ReplayControls {
+  total: number;          // recorded length of the run, seconds
+  speed: number;
+  setSpeed: (s: number) => void;
+  skip: () => void;
+}
+
+export function LiveRun({ s, filename, elapsed, legacy, replay, onCancel, onReport }: {
+  s: LiveState; filename: string; elapsed: number; legacy: boolean; replay?: ReplayControls;
+  onCancel: () => void; onReport: () => void;
 }) {
+  const running = !s.report && !s.error;
+  const left = replay ? Math.max(0, (replay.total - elapsed) / replay.speed) : 0;
+
+  // Live runs: estimate from clause and model counts, refined at each stage.
+  const stageStart = useRef<{ stage: string | null; at: number }>({ stage: null, at: 0 });
+  if (stageStart.current.stage !== s.stage) stageStart.current = { stage: s.stage, at: elapsed };
+  const est = !replay && running
+    ? remaining({ clauses: s.cards.length, models: s.models.length, stage: s.stage, elapsed, stageStart: stageStart.current.at })
+    : null;
+  const typical = !replay && s.cards.length && s.models.length ? totalRange(s.cards.length, s.models.length) : null;
   const steps = stepStates(s);
   const total = s.cards.length;
   const final = s.cards.filter(c => c.state === 'final').length;
@@ -23,10 +44,45 @@ export function LiveRun({ s, filename, elapsed, legacy, onCancel, onReport }: {
       <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 16, flexWrap: 'wrap' }}>
         <div style={{ minWidth: 0 }}><div className="small mut">Reviewing</div><h2 style={{ fontSize: 22, overflowWrap: 'anywhere' }}>{filename}</h2></div>
         <div className="sp" />
-        <span className="small mut">{fmtT(elapsed)} elapsed</span>
+        {replay ? (
+          <span className="small mut" aria-live="off">
+            {running ? <>About {fmtT(left)} left &middot; </> : null}
+            {fmtT(elapsed)} of {fmtT(replay.total)} real run
+          </span>
+        ) : (
+          <span className="small mut">
+            {est ? <>{est.late ? 'Taking longer than usual, still working' : <>About {fmtRange(est, fmtT)} left</>} &middot; </> : null}
+            {fmtT(elapsed)} elapsed
+          </span>
+        )}
         {s.report ? <button className="btn sm pri" onClick={onReport}>See the report &#8594;</button>
           : <button className="btn sm" onClick={onCancel}>{s.error ? 'Back' : 'Cancel'}</button>}
       </div>
+
+      {!replay && running && (
+        <div className="replaybar">
+          <span className="spin" />
+          <span className="small mut">
+            {typical
+              ? <>A document with {s.cards.length} clauses and {s.models.length} model{s.models.length > 1 ? 's' : ''} usually takes {fmtRange(typical, fmtT)}. The estimate updates as each step finishes.</>
+              : <>Splitting the document. Most checks finish in under 2 minutes; the hard limit is 4.</>}
+          </span>
+        </div>
+      )}
+
+      {replay && running && (
+        <div className="replaybar">
+          <span className="small mut">This saved run took {fmtT(replay.total)} in real time.</span>
+          <div className="sp" />
+          <div className="speeds" role="group" aria-label="Replay speed">
+            {REPLAY_SPEEDS.map(v => (
+              <button key={v} className={v === replay.speed ? 'on' : ''} aria-pressed={v === replay.speed}
+                onClick={() => replay.setSpeed(v)}>{v}x</button>
+            ))}
+          </div>
+          <button className="btn sm" onClick={replay.skip}>Skip to results &#8594;</button>
+        </div>
+      )}
 
       <div className="pipe" aria-label="Pipeline progress">
         {STEPS.map((st, i) => {
@@ -69,6 +125,7 @@ export function LiveRun({ s, filename, elapsed, legacy, onCancel, onReport }: {
               })}
             </div>
           )}
+          {replay && replay.speed !== 1 && running && <p className="small mut" style={{ marginTop: 10 }}>Playing at {replay.speed}x. Times in the feed are from the real run.</p>}
           {legacy && <p className="note" style={{ marginTop: 12 }}>This sample was recorded with the first version of the pipeline, so it replays the split and the final scores only.</p>}
           <div style={{ marginTop: 12 }}>
             {s.feed.map((e, i) => (

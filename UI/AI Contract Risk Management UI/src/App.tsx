@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import type { Decision, ModelInput, PipelineEvent, Report, RunResult } from './lib/types';
 import { applyEvent, initialLive, type LiveState } from './lib/live';
-import { loadDemo, replay } from './lib/demo';
+import { DEFAULT_REPLAY_SPEED, demoLength, loadDemo, replay, type Replayer } from './lib/demo';
 import { ApiError, streamAnalyze } from './lib/api';
 import { downloadJson, downloadWord } from './lib/exports';
 import { toUtf16Offsets } from './lib/offsets';
@@ -30,13 +30,16 @@ export default function App() {
   const [autoPrint, setAutoPrint] = useState(false);
   const started = useRef(0);
   const stopRef = useRef<() => void>(() => {});
+  const replayer = useRef<Replayer | null>(null);
+  const [speed, setSpeedState] = useState(DEFAULT_REPLAY_SPEED);
+  const [demoTotal, setDemoTotal] = useState(0);
   const isLive = view === 'home' ? mode === 'byok' : !!runInfo && !runInfo.demo;
   const [loadError, setLoadError] = useState<string | null>(null);
   const ended = useRef(false);
 
   const go = (v: View) => { setView(v); window.scrollTo(0, 0); };
 
-  const stop = useCallback(() => { stopRef.current(); stopRef.current = () => {}; }, []);
+  const stop = useCallback(() => { stopRef.current(); stopRef.current = () => {}; replayer.current = null; }, []);
 
   const begin = (info: Omit<RunResult, 'report' | 'finishedAt'>) => {
     stop();
@@ -50,16 +53,20 @@ export default function App() {
     started.current = performance.now();
     go('run');
   };
-  const onEvent = useCallback((ev: PipelineEvent) => {
+  // A replay passes each event's recorded time; a live run uses the clock.
+  const onEvent = useCallback((ev: PipelineEvent, t?: number) => {
     if (ev.type === 'result' || ev.type === 'error') ended.current = true;
-    dispatch({ type: 'event', ev, t: (performance.now() - started.current) / 1000 });
+    dispatch({ type: 'event', ev, t: t ?? (performance.now() - started.current) / 1000 });
   }, []);
 
   const startDemo = async (id: string) => {
     try {
       const demo = await loadDemo(id);
       begin({ filename: demo.meta.filename, text: demo.text, demo: demo.meta });
-      stopRef.current = replay(demo, onEvent);
+      setDemoTotal(demoLength(demo));
+      const r = replay(demo, onEvent, speed);
+      replayer.current = r;
+      stopRef.current = r.stop;
     } catch (e) {
       setLoadError((e as Error).message);
     }
@@ -83,7 +90,8 @@ export default function App() {
   // Elapsed timer while a run is in progress.
   useEffect(() => {
     if (view !== 'run' || live.report || live.error) return;
-    const t = window.setInterval(() => setElapsed((performance.now() - started.current) / 1000), 500);
+    const t = window.setInterval(() => setElapsed(
+      replayer.current ? replayer.current.position() : (performance.now() - started.current) / 1000), 250);
     return () => clearInterval(t);
   }, [view, live.report, live.error]);
 
@@ -96,6 +104,9 @@ export default function App() {
   }, [live.report, runInfo]);
 
   useEffect(() => () => stop(), [stop]);
+
+  const changeSpeed = (s: number) => { setSpeedState(s); replayer.current?.setSpeed(s); };
+  const skipReplay = () => { replayer.current?.skip(); setElapsed(demoTotal); };
 
   const cancel = () => { stop(); go('home'); };
   const home = () => { if (view === 'run' && !live.report && !live.error) stop(); go('home'); };
@@ -124,6 +135,7 @@ export default function App() {
       {view === 'home' && <Home mode={mode} setMode={setMode} onDemo={startDemo} onLive={startLive} />}
       {view === 'run' && runInfo && (
         <LiveRun s={live} filename={runInfo.filename} elapsed={elapsed} legacy={!!runInfo.demo?.legacy}
+          replay={runInfo.demo ? { total: demoTotal, speed, setSpeed: changeSpeed, skip: skipReplay } : undefined}
           onCancel={cancel} onReport={() => go('report')} />
       )}
       {view === 'report' && result && <ReportView run={result} onCompare={() => go('compare')} />}

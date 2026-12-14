@@ -224,3 +224,8 @@ h1{font-size:28px}
 }
 
 .ev .took{color:var(--mut);font-variant-numeric:tabular-nums;font-size:12px;margin-left:4px}
+
+.replaybar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:-4px 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:#faf9ff}
+.speeds{display:inline-flex;background:var(--nob);border-radius:9px;padding:3px;gap:3px}
+.speeds button{border:0;background:transparent;padding:5px 10px;border-radius:7px;font-weight:600;font-size:13px;color:var(--mut);cursor:pointer}
+.speeds button.on{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.08)}

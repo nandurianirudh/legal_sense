@@ -1,0 +1,44 @@
+CONSULTING AGREEMENT
+
+SAMPLE DOCUMENT. Fictional parties, written for the LegalSense demo. Not a template and not legal advice.
+
+This Consulting Agreement is made at Kochi on 9 March 2026 between Malabar Coast Retail Private Limited, having its office at Kakkanad, Kochi (the "Client"), and Ms. Neha Varghese, an independent data analyst based in Thiruvananthapuram (the "Consultant"). The Client engages the Consultant to build a sales dashboard and a demand forecast for its stores in Kerala.
+
+1. SERVICES AND DELIVERABLES
+The Consultant will deliver: (a) a sales dashboard covering the Client's twelve stores; (b) a twelve-week demand forecast for the top 200 products; and (c) a short handover guide. The fee includes two rounds of revisions for each deliverable. The Consultant will also make any further revisions that the Client reasonably requests, without extra charge, until the deliverables are accepted.
+
+2. FEES
+The Client will pay a fixed fee of Rs. 2,40,000 (Rupees Two Lakh Forty Thousand only), plus GST at the applicable rate, in two equal parts: 50% on signing and 50% on acceptance of all deliverables. Extra work outside Clause 1 will be agreed in writing before it starts, at Rs. 2,500 per hour.
+
+3. INVOICING AND PAYMENT
+The Consultant will invoice each payment when it falls due. The Client will pay each correct invoice within sixty (60) days of receipt, after deducting TDS as required by law and providing the TDS certificate. Undisputed amounts paid late carry simple interest at 12% per year. If the Client disputes part of an invoice, it will give written reasons within ten (10) days and pay the undisputed part on time.
+
+4. EXPENSES
+The Client will reimburse reasonable travel and data access costs approved by it in writing in advance, within thirty (30) days of a claim with receipts.
+
+5. ACCEPTANCE
+The Client will review each deliverable within ten (10) working days of delivery and either accept it or give specific written reasons why it does not meet Clause 1. A deliverable is treated as accepted if the Client gives no reasons within that period.
+
+6. INTELLECTUAL PROPERTY
+On receipt of full payment, the Consultant assigns to the Client all copyright in the final deliverables, worldwide and for the full term of copyright. The Consultant keeps her pre-existing code, templates and know-how and grants the Client a perpetual, royalty-free licence to use them as part of the deliverables. The Consultant may describe the project in her portfolio without showing the Client's data.
+
+7. INDEPENDENT CONSULTANT
+The Consultant is an independent consultant and decides how, when and where she does the work, using her own equipment. She is responsible for her own taxes. Nothing in this Agreement makes her an employee of the Client.
+
+8. TERM AND TERMINATION
+This Agreement runs until all deliverables are accepted. The Client may end it at any time on fifteen (15) days written notice. The Consultant may end it on thirty (30) days written notice, or on seven (7) days notice if the Client does not pay an undisputed invoice within fifteen (15) days of a reminder. On any termination the Client will pay for all work done up to the end date, at the hourly rate in Clause 2, up to the fixed fee.
+
+9. CONFIDENTIALITY
+Each party will keep the other's non-public information confidential, use it only for this Agreement, and return or delete it when the work ends. This duty lasts for three (3) years after the Agreement ends. The Consultant will handle any personal data in the Client's sales records only on the Client's written instructions and in line with the Digital Personal Data Protection Act, 2023.
+
+10. LIABILITY
+Neither party is liable for indirect or consequential loss, including loss of profit. Each party's total liability under this Agreement is limited to twice the fees paid or payable under it, except for breach of confidentiality or fraud.
+
+11. NON-SOLICITATION
+For six (6) months after this Agreement ends, the Consultant will not directly solicit any employee of the Client whom she worked with on the project.
+
+12. GOVERNING LAW AND DISPUTES
+This Agreement is governed by the laws of India. The parties will first try to resolve any dispute through good faith discussions for thirty (30) days. Any dispute not resolved will be referred to a sole arbitrator appointed by mutual agreement under the Arbitration and Conciliation Act, 1996, seated in Kochi, with each party bearing its own costs.
+
+Signed for Malabar Coast Retail Private Limited: ____________________
+Signed by the Consultant: ____________________

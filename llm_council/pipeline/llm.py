@@ -17,6 +17,7 @@ import copy
 import json
 import logging
 import random
+import re
 import time
 from typing import Any, Protocol, TypeVar
 
@@ -24,7 +25,7 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from . import config
-from .providers import PROVIDERS, ModelConfig
+from .providers import ModelConfig
 
 log = logging.getLogger("legalsense.llm")
 
@@ -44,7 +45,37 @@ class RetryableError(LLMError):
 
 
 class FatalError(LLMError):
-    """Bad key, bad request, unknown model: retrying will not help."""
+    """Bad key, bad request, unknown model: retrying will not help.
+
+    ``stops_backend`` is True when every later call to the same model would
+    fail too (bad key, no access, unknown model). A 400 is about one request,
+    so the model keeps working on the other batches.
+    """
+
+    def __init__(self, message: str, stops_backend: bool = True):
+        super().__init__(message)
+        self.stops_backend = stops_backend
+
+
+# Anything that looks like a credential is cut out of provider error text.
+_SECRET_RE = re.compile(r"(sk-[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{10,}|Bearer\s+\S+|key=[^\s&\"']+)")
+
+
+def provider_detail(e: Any, limit: int = 200) -> str:
+    """A short, credential-free reason from a provider error, or ''."""
+    msg = ""
+    body = getattr(e, "body", None)
+    if isinstance(body, dict):
+        inner = body.get("error", body)
+        if isinstance(inner, dict):
+            msg = str(inner.get("message") or "")
+        elif isinstance(inner, str):
+            msg = inner
+    elif isinstance(body, list) and body and isinstance(body[0], dict):
+        inner = body[0].get("error", body[0])
+        msg = str(inner.get("message") or "") if isinstance(inner, dict) else ""
+    msg = _SECRET_RE.sub("[hidden]", " ".join(msg.split()))
+    return msg[:limit].rstrip() + ("..." if len(msg) > limit else "")
 
 
 class ValidationFailed(LLMError):
@@ -97,7 +128,6 @@ class OpenAICompatBackend:
 
         self.cfg = cfg
         self.label = cfg.label
-        self._spec = PROVIDERS[cfg.provider]
         self._client = AsyncOpenAI(
             api_key=cfg.api_key.get_secret_value(),
             base_url=cfg.resolved_base_url,
@@ -118,8 +148,6 @@ class OpenAICompatBackend:
             max_completion_tokens=config.MAX_OUTPUT_TOKENS,
             timeout=httpx.Timeout(timeout, connect=min(config.CONNECT_TIMEOUT_SECS, timeout)),
         )
-        if self._spec.send_temperature:
-            kwargs["temperature"] = 0
         try:
             resp = await self._client.chat.completions.create(**kwargs)
         except openai.RateLimitError as e:
@@ -130,7 +158,9 @@ class OpenAICompatBackend:
             raise RetryableError(type(e).__name__) from None
         except openai.APIStatusError as e:
             # 400, 401, 403, 404, 422 and friends
-            raise FatalError(f"{type(e).__name__} ({e.status_code})") from None
+            detail = provider_detail(e)
+            message = f"{type(e).__name__} ({e.status_code})" + (f": {detail}" if detail else "")
+            raise FatalError(message, stops_backend=e.status_code in (401, 403, 404)) from None
         choice = resp.choices[0] if resp.choices else None
         content = choice.message.content if choice else None
         if not content:

@@ -37,7 +37,11 @@ async def run_jobs(
     jobs: list[tuple[str, Callable[[], Awaitable[T]]]],
     on_done: Callable[[str, T | None, Exception | None], None],
 ) -> None:
-    """Run (backend_label, job) pairs concurrently. A FatalError stops further jobs for that backend."""
+    """Run (backend_label, job) pairs concurrently.
+
+    A FatalError that marks the whole backend as unusable (bad key, unknown
+    model) stops its further jobs; a rejected single request does not.
+    """
     dead: set[str] = set()
 
     async def one(label: str, job: Callable[[], Awaitable[T]]):
@@ -47,7 +51,8 @@ async def run_jobs(
         try:
             on_done(label, await job(), None)
         except FatalError as e:
-            dead.add(label)
+            if e.stops_backend:
+                dead.add(label)
             on_done(label, None, e)
         except LLMError as e:
             on_done(label, None, e)

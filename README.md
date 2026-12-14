@@ -18,7 +18,9 @@ Not legal advice.
 ## Two ways to try it
 
 - **Demo (default)**: replays a real recorded run in the browser, live
-  progress included. No key and no backend needed.
+  progress included. No key and no backend needed. Every demo document is a
+  fictional sample written for this project; the parties, places and
+  amounts are made up, and none is a real contract or template.
 - **Bring your own key**: upload a PDF, Word or text file, add an OpenAI,
   Anthropic or Gemini key (one model, or two to three for the council) and
   watch the check run live.

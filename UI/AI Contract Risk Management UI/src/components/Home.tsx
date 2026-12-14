@@ -80,7 +80,7 @@ function DemoStart({ onDemo }: { onDemo: (id: string) => void }) {
         ))}
       </div>
       <p className="small mut" style={{ marginTop: 10 }}>
-        Demo mode replays a real saved run, live progress included. No key needed, nothing is sent to an AI.
+        Demo mode replays a real saved run, live progress included. No key needed, nothing is sent to an AI. The example documents are fictional samples written for this demo; the people, companies and addresses in them are made up.
         {sel?.legacy && ' This sample was recorded with the first version of the pipeline, so it shows final scores only.'}
       </p>
       <button className="btn pri" style={{ width: '100%', justifyContent: 'center', marginTop: 14 }} disabled={!sel} onClick={() => sel && onDemo(sel.id)}>

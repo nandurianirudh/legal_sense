@@ -166,7 +166,7 @@ def _resp(status, headers=None):
 
 
 @pytest.mark.parametrize("provider,expects_temperature", [
-    (Provider.OPENAI, False), (Provider.ANTHROPIC, False), (Provider.GEMINI, True)])
+    (Provider.OPENAI, False), (Provider.ANTHROPIC, False), (Provider.GEMINI, False)])
 async def test_backend_request_shape(provider, expects_temperature):
     b = _backend(provider)
     seen = {}
@@ -202,4 +202,35 @@ async def test_backend_error_mapping(exc, expected):
     assert "sk-test-secret" not in str(info.value)
     if isinstance(exc, openai.RateLimitError):
         assert info.value.retry_after == 3
+    await b.aclose()
+
+
+async def test_bad_request_keeps_the_provider_reason_without_secrets():
+    b = _backend(Provider.GEMINI)
+    body = [{"error": {"code": 400, "status": "INVALID_ARGUMENT",
+                       "message": "Request contains an invalid argument. key=AIzaSyFAKEFAKEFAKEFAKE1234 sk-test-secret"}}]
+
+    async def create(**kwargs):
+        raise openai.BadRequestError("bad", response=_resp(400), body=body)
+
+    b._client.chat.completions.create = create
+    with pytest.raises(FatalError) as info:
+        await b.complete([], {}, 30)
+    text = str(info.value)
+    assert "invalid argument" in text
+    assert "AIza" not in text and "sk-test-secret" not in text
+    assert info.value.stops_backend is False
+    await b.aclose()
+
+
+async def test_auth_error_stops_the_provider():
+    b = _backend(Provider.OPENAI)
+
+    async def create(**kwargs):
+        raise openai.AuthenticationError("bad key", response=_resp(401), body={"error": {"message": "Incorrect API key"}})
+
+    b._client.chat.completions.create = create
+    with pytest.raises(FatalError) as info:
+        await b.complete([], {}, 30)
+    assert info.value.stops_backend is True
     await b.aclose()

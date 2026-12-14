@@ -30,7 +30,9 @@ class ProviderSpec:
     default_model: str
     env_key: str
     # Reasoning models from OpenAI, and Claude 4.7 and later, reject a
-    # temperature below 1, so only send temperature=0 where it is accepted.
+    # temperature below 1. Google asks that Gemini 3 models stay at their
+    # default of 1.0, because lower values can make them loop. So none of the
+    # current defaults get temperature=0; the flag stays for older models.
     send_temperature: bool
 
 
@@ -52,7 +54,7 @@ PROVIDERS: dict[Provider, ProviderSpec] = {
         base_url="https://generativelanguage.googleapis.com/v1beta/openai/",
         default_model="gemini-3.8-flash",
         env_key="GOOGLE_API_KEY",
-        send_temperature=True,
+        send_temperature=False,
     ),
 }
 

@@ -1,3 +1,4 @@
+import asyncio
 """End-to-end runs with scripted models, using the saved 17-clause report as ground truth."""
 import os
 
@@ -265,3 +266,32 @@ async def test_every_model_call_reports_how_long_it_took(numbered_doc, saved_rep
     assert all(e.data["secs"] >= 0.05 for e in batches)
     # events that are not model calls carry no duration
     assert all("secs" not in (e.data or {}) for e in events if e.type == "stage")
+
+
+async def test_a_rejected_request_does_not_stop_later_jobs():
+    from pipeline.stages import run_jobs
+    seen = []
+
+    async def bad():
+        raise FatalError("BadRequestError (400)", stops_backend=False)
+
+    async def good():
+        return "ok"
+
+    await run_jobs([("gemini:m", bad), ("gemini:m", good)], lambda label, res, err: seen.append((res, err)))
+    assert ("ok", None) in seen
+
+
+async def test_a_bad_key_stops_later_jobs():
+    from pipeline.stages import run_jobs
+    seen = []
+
+    async def bad():
+        raise FatalError("AuthenticationError (401)")
+
+    async def good():
+        await asyncio.sleep(0.01)
+        return "ok"
+
+    await run_jobs([("gemini:m", bad), ("gemini:m", good)], lambda label, res, err: seen.append((res, err)))
+    assert ("ok", None) not in seen

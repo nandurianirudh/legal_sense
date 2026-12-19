@@ -6,6 +6,21 @@ All notable changes to LegalSense. Newest first. The format follows
 ## [Unreleased]
 
 ### Added
+- Council glow redesign: new home, setup, live run and report screens, the
+  marked-up page logo, Plus Jakarta Sans and JetBrains Mono, and a brand guide
+  in `docs/brand`.
+- Live run: reviewer faces with moods, provider and model on two lines, batch
+  chips, speech bubbles with the reviewers' own notes, an agreement board of
+  thumbs (up 0 to 3, sideways 4 to 7, down 8 to 10), the council's score
+  changes and the judge. The run stays on screen when it ends.
+- Report: gauge, fix these first, pinned clause list with H, M and L letters,
+  side-by-side suggestions with Accept and Skip, reviewer reactions per clause.
+- Error screens for too many requests, wrong model name, out of credit,
+  refused key, slow batch, connection lost with Try again, leaving mid-run,
+  long contracts (pick sections) and scanned PDFs.
+- Markdown uploads, recommended for the fewest errors.
+- FAQ page with who built it, and a page on how the council works; JSON-LD,
+  robots.txt and sitemap.xml.
 - Reviewers per model: pick up to three reviewers across one or more keys,
   including the same model more than once. A council now works with one key.
 - Any OpenAI-compatible service: xAI Grok, OpenRouter, Groq, Mistral and a
@@ -21,6 +36,9 @@ All notable changes to LegalSense. Newest first. The format follows
 - `AGENTS.md` with the project's rules and decisions, and this changelog.
 
 ### Changed
+- "How it works" and the GitHub link left the header; the Demo/Live pill
+  shows only during a run or on a report.
+- The separate Compare screen is now part of the report.
 - Services that do not accept a strict JSON schema fall back to JSON mode, then
   to plain JSON.
 

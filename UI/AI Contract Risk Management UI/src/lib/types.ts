@@ -27,6 +27,7 @@ export interface ClauseResult {
 export interface Report {
   ruleset_id: string;
   models: string[];
+  judge?: string | null;
   clauses: ClauseResult[];
   summary: {
     clauses: number;
@@ -62,13 +63,29 @@ export interface DemoFile {
   events: { t: number; event: PipelineEvent }[];
 }
 
-export type Provider = 'openai' | 'anthropic' | 'gemini';
+export type Provider = 'openai' | 'anthropic' | 'gemini' | 'xai' | 'openrouter' | 'groq' | 'mistral' | 'custom';
 
-export interface ModelInput {
+/** One key. The key itself lives only in memory for the length of the tab. */
+export interface Connection {
+  id: string;
   provider: Provider;
   api_key: string;
-  model: string;
   base_url: string;
+  /** Models found by Test connection, if the service lists them. */
+  found: string[] | null;
+  status: 'untested' | 'testing' | 'ok' | 'failed';
+  statusText: string;
+  /** Models on this key and how many reviewers each gets. */
+  models: { model: string; count: number }[];
+}
+
+/** One reviewer as sent to the server: a model on a connection. */
+export interface ReviewerInput { connection: string; model: string }
+
+export interface LiveRequest {
+  connections: { id: string; provider: Provider; api_key: string; base_url: string | null }[];
+  reviewers: ReviewerInput[];
+  judge: number | null;
 }
 
 /** Everything the report, comparison and exports need about one finished run. */

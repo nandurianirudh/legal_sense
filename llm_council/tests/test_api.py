@@ -193,3 +193,41 @@ def test_client_id_ignores_spoofable_forwarded_for(monkeypatch):
     assert app_module.client_id(req({"x-vercel-forwarded-for": "1.2.3.4"})) == "10.0.0.9"
     monkeypatch.setattr(app_module, "ON_VERCEL", True)
     assert app_module.client_id(req({"x-vercel-forwarded-for": "5.6.7.8", "x-forwarded-for": "1.2.3.4"})) == "5.6.7.8"
+
+
+def test_split_preview_needs_no_key_and_returns_offsets(simple_text):
+    client = TestClient(api.app)
+    r = client.post("/split", json={"text": simple_text})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["passed"] and body["clauses"]
+    first = body["clauses"][0]
+    assert simple_text[first["start"]:first["end"]].strip()
+
+
+def test_new_request_shape_sends_reviewers_and_judge(fake_backends, simple_text):
+    client = TestClient(api.app)
+    r = client.post("/analyze/stream", json={
+        "text": simple_text,
+        "connections": [{"id": "k1", "provider": "openai", "api_key": KEY}],
+        "reviewers": [{"connection": "k1", "model": "gpt-x"}, {"connection": "k1", "model": "gpt-x"},
+                      {"connection": "k1", "model": "gpt-y"}],
+        "judge": 2,
+    })
+    assert r.status_code == 200, r.text
+    labels = [m.label for m in fake_backends["models"]]
+    assert labels == ["openai:gpt-x", "openai:gpt-x#2", "openai:gpt-y"]
+    assert KEY not in r.text
+
+
+@pytest.mark.parametrize("body", [
+    {"connections": [{"id": "k1", "provider": "openai", "api_key": KEY}], "reviewers": []},
+    {"connections": [{"id": "k1", "provider": "openai", "api_key": KEY}], "reviewers": [{"connection": "k2", "model": "m"}]},
+    {"connections": [{"id": "k1", "provider": "openai", "api_key": KEY}], "reviewers": [{"connection": "k1", "model": "m"}] * 4},
+    {"connections": [{"id": "k1", "provider": "openai", "api_key": KEY}], "reviewers": [{"connection": "k1", "model": "m"}],
+     "models": [{"provider": "openai", "api_key": KEY}]},
+])
+def test_new_request_shape_rejects_bad_reviewers(body, simple_text):
+    r = TestClient(api.app).post("/analyze/stream", json={"text": simple_text, **body})
+    assert r.status_code in (400, 422)
+    assert KEY not in r.text

@@ -307,7 +307,8 @@ def _helper_allowed(request: Request) -> None:
 
 class SplitRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
-    text: str = Field(min_length=1, max_length=limits.MAX_DOCUMENT_CHARS)
+    # Longer than a review allows, so the setup screen can offer to pick sections of a long contract.
+    text: str = Field(min_length=1, max_length=limits.MAX_DOCUMENT_CHARS * 4)
 
 
 @app.post("/split")
@@ -317,7 +318,9 @@ async def split_preview(req: SplitRequest, request: Request):
     seg = segment_by_rules(req.text)
     return {"passed": seg.passed, "method": seg.method, "reasons": seg.reasons,
             "coverage": seg.checks.coverage,
-            "clauses": [{"id": c.id, "number": c.number, "heading": c.heading, "part": c.part} for c in seg.clauses]}
+            "max_chars": limits.MAX_DOCUMENT_CHARS, "max_clauses": limits.MAX_CLAUSES,
+            "clauses": [{"id": c.id, "number": c.number, "heading": c.heading, "part": c.part,
+                         "start": c.start, "end": c.end} for c in seg.clauses]}
 
 
 class TestConnectionIn(BaseModel):

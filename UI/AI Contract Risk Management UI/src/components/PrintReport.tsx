@@ -3,7 +3,7 @@ import type { ClauseResult, Decision, RunResult } from '../lib/types';
 import { byRisk, typeLabel, clauseTitle, overallLabel, LEVEL_NAME, mainIssue, modelName, plainSummary, reasons, scoreText } from '../lib/format';
 import { wordDiff } from '../lib/diff';
 import { isUsed } from '../lib/exports';
-import { Disclaimer, Redline } from './common';
+import { Disclaimer, Redline, Wordmark } from './common';
 import { rulesetName } from '../lib/rulesets';
 
 const COL: Record<string, string> = { high: 'var(--hi)', medium: 'var(--me)', low: 'var(--lo)', none: 'var(--no)', unknown: 'var(--no)' };
@@ -34,7 +34,7 @@ export function PrintReport({ run, decisions, onClose, autoPrint }: {
       </div>
       <div className="page">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div className="logo"><i>&#167;</i>LegalSense</div><span className="sp" /><span className="small mut">Contract risk report</span>
+          <Wordmark size={18} /><span className="sp" /><span className="small mut">Contract risk report</span>
         </div>
         <h1 style={{ fontSize: 26, marginTop: 26, overflowWrap: 'anywhere' }}>{run.filename}</h1>
         <div className="small mut" style={{ marginTop: 4 }}>

@@ -1,19 +1,21 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
-import type { Decision, ModelInput, PipelineEvent, Report, RunResult } from './lib/types';
+import type { Decision, LiveRequest, PipelineEvent, Report, RunResult } from './lib/types';
 import { applyEvent, initialLive, type LiveState } from './lib/live';
 import { DEFAULT_REPLAY_SPEED, demoLength, loadDemo, replay, type Replayer } from './lib/demo';
 import { ApiError, streamAnalyze } from './lib/api';
 import { downloadJson, downloadWord } from './lib/exports';
 import { toUtf16Offsets } from './lib/offsets';
 import { keepHeadings } from './lib/headings';
-import { REPO_URL, TopBar } from './components/common';
-import { Home } from './components/Home';
+import { Blobs, TopBar } from './components/common';
+import { Home, type Doc } from './components/Home';
+import { Setup } from './components/Setup';
 import { LiveRun } from './components/LiveRun';
-import { DownloadMenu, ReportView } from './components/ReportView';
-import { CompareView } from './components/CompareView';
+import { ReportView } from './components/ReportView';
+import { DownloadMenu } from './components/DownloadMenu';
 import { PrintReport } from './components/PrintReport';
+import { LeaveDialog } from './components/ErrorScreens';
 
-type View = 'home' | 'run' | 'report' | 'compare' | 'print';
+type View = 'home' | 'setup' | 'run' | 'report' | 'print';
 type Action = { type: 'reset' } | { type: 'event'; ev: PipelineEvent; t: number };
 
 function liveReducer(s: LiveState, a: Action): LiveState {
@@ -22,24 +24,26 @@ function liveReducer(s: LiveState, a: Action): LiveState {
 
 export default function App() {
   const [view, setView] = useState<View>('home');
-  const [mode, setMode] = useState<'demo' | 'byok'>('demo');
+  const [doc, setDoc] = useState<Doc | null>(null);
   const [live, dispatch] = useReducer(liveReducer, initialLive);
   const [runInfo, setRunInfo] = useState<Omit<RunResult, 'report' | 'finishedAt'> | null>(null);
   const [result, setResult] = useState<RunResult | null>(null);
   const [decisions, setDecisions] = useState<Record<string, Decision>>({});
   const [elapsed, setElapsed] = useState(0);
   const [autoPrint, setAutoPrint] = useState(false);
+  const [leaving, setLeaving] = useState<(() => void) | null>(null);
   const started = useRef(0);
   const stopRef = useRef<() => void>(() => {});
   const replayer = useRef<Replayer | null>(null);
+  // The last live request, kept in memory only so "Try again" can rerun it. Cleared when leaving the run.
+  const lastLive = useRef<{ doc: Doc; ruleset: string; req: LiveRequest } | null>(null);
   const [speed, setSpeedState] = useState(DEFAULT_REPLAY_SPEED);
   const [demoTotal, setDemoTotal] = useState(0);
-  const isLive = view === 'home' ? mode === 'byok' : !!runInfo && !runInfo.demo;
   const [loadError, setLoadError] = useState<string | null>(null);
   const ended = useRef(false);
+  const liveRunning = view === 'run' && !!runInfo && !runInfo.demo && !live.report && !live.error;
 
   const go = (v: View) => { setView(v); window.scrollTo(0, 0); };
-
   const stop = useCallback(() => { stopRef.current(); stopRef.current = () => {}; replayer.current = null; }, []);
 
   const begin = (info: Omit<RunResult, 'report' | 'finishedAt'>) => {
@@ -54,7 +58,6 @@ export default function App() {
     started.current = performance.now();
     go('run');
   };
-  // A replay passes each event's recorded time; a live run uses the clock.
   const onEvent = useCallback((ev: PipelineEvent, t?: number) => {
     if (ev.type === 'result' || ev.type === 'error') ended.current = true;
     dispatch({ type: 'event', ev, t: t ?? (performance.now() - started.current) / 1000 });
@@ -63,6 +66,7 @@ export default function App() {
   const startDemo = async (id: string) => {
     try {
       const demo = await loadDemo(id);
+      lastLive.current = null;
       begin({ filename: demo.meta.filename, text: demo.text, demo: demo.meta });
       setDemoTotal(demoLength(demo));
       const r = replay(demo, onEvent, speed);
@@ -73,22 +77,22 @@ export default function App() {
     }
   };
 
-  const startLive = (doc: { text: string; filename: string }, ruleset: string, models: ModelInput[]) => {
-    begin({ filename: doc.filename, text: doc.text, demo: null });
+  const startLive = (d: Doc, ruleset: string, req: LiveRequest) => {
+    lastLive.current = { doc: d, ruleset, req };
+    begin({ filename: d.filename, text: d.text, demo: null });
     const ctrl = new AbortController();
     stopRef.current = () => ctrl.abort();
-    streamAnalyze({ text: doc.text, filename: doc.filename, ruleset, models }, onEvent, ctrl.signal)
+    streamAnalyze({ text: d.text, filename: d.filename, ruleset, ...req }, onEvent, ctrl.signal)
       .then(() => {
-        if (!ended.current) onEvent({ type: 'error', stage: null, message: 'The server closed the connection before the report was ready.', data: null });
+        if (!ended.current) onEvent({ type: 'error', stage: null, message: 'The connection closed before the report was ready.', data: { kind: 'connection' } });
       })
       .catch(e => {
         if ((e as Error).name === 'AbortError') return;
-        onEvent({ type: 'error', stage: null, message: e instanceof ApiError ? e.message : 'The connection was lost.', data: null });
+        onEvent({ type: 'error', stage: null, message: e instanceof ApiError ? e.message : 'The connection was lost.', data: { kind: e instanceof ApiError ? e.kind : 'connection' } });
       });
-    // models (and their keys) go out of scope here; nothing keeps them.
   };
+  const retry = () => { const l = lastLive.current; if (l) startLive(l.doc, l.ruleset, l.req); };
 
-  // Elapsed timer while a run is in progress.
   useEffect(() => {
     if (view !== 'run' || live.report || live.error) return;
     const t = window.setInterval(() => setElapsed(
@@ -96,26 +100,36 @@ export default function App() {
     return () => clearInterval(t);
   }, [view, live.report, live.error]);
 
-  // When the report arrives, keep it and move on after a short pause.
+  // Keep the report when it arrives, but stay on the run so the council and judge stay visible.
   useEffect(() => {
     if (!live.report || !runInfo) return;
     setResult({ ...runInfo, report: keepHeadings(toUtf16Offsets(live.report as Report, runInfo.text)), finishedAt: new Date() });
-    const t = window.setTimeout(() => setView(v => (v === 'run' ? 'report' : v)), 1600);
-    return () => clearTimeout(t);
   }, [live.report, runInfo]);
+
+  // Warn before closing the tab while a live review is spending the user's key.
+  useEffect(() => {
+    if (!liveRunning) return;
+    const h = (e: BeforeUnloadEvent) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', h);
+    return () => window.removeEventListener('beforeunload', h);
+  }, [liveRunning]);
 
   useEffect(() => () => stop(), [stop]);
 
   const changeSpeed = (s: number) => { setSpeedState(s); replayer.current?.setSpeed(s); };
   const skipReplay = () => { replayer.current?.skip(); setElapsed(demoTotal); };
 
-  const cancel = () => { stop(); go('home'); };
-  const home = () => { if (view === 'run' && !live.report && !live.error) stop(); go('home'); };
+  const leave = (then: () => void) => {
+    if (liveRunning) { setLeaving(() => then); return; }
+    then();
+  };
+  const toHome = () => { stop(); lastLive.current = null; go('home'); };
+  const home = () => leave(toHome);
 
   const setDecision = (id: string, d: Decision | null) =>
     setDecisions(prev => { const n = { ...prev }; if (d) n[id] = d; else delete n[id]; return n; });
 
-  const downloads = result && (
+  const downloads = result && view === 'report' && (
     <DownloadMenu
       hasFixes={result.report.clauses.some(c => c.suggested_correction)}
       onPdf={() => { setAutoPrint(true); go('print'); }}
@@ -129,23 +143,32 @@ export default function App() {
     return <PrintReport run={result} decisions={decisions} autoPrint={autoPrint} onClose={() => { setAutoPrint(false); go('report'); }} />;
   }
 
+  const mode = (view === 'run' || view === 'report') && runInfo ? (runInfo.demo ? 'demo' : 'live') : null;
   return (
     <>
-      <TopBar live={isLive} onHome={home} right={(view === 'report' || view === 'compare') ? downloads : undefined} />
+      <Blobs />
+      <TopBar mode={mode} onHome={home} right={downloads || undefined} />
       {view === 'home' && loadError && <div className="wrap" style={{ paddingBottom: 0 }}><div className="err">{loadError}</div></div>}
-      {view === 'home' && <Home mode={mode} setMode={setMode} onDemo={startDemo} onLive={startLive} />}
+      {view === 'home' && <Home speed={speed} setSpeed={changeSpeed} onDemo={startDemo} onDoc={d => { setDoc(d); go('setup'); }} />}
+      {view === 'setup' && doc && <Setup doc={doc} onBack={() => go('home')} onStart={startLive} />}
       {view === 'run' && runInfo && (
         <LiveRun s={live} filename={runInfo.filename} elapsed={elapsed}
           replay={runInfo.demo ? { total: demoTotal, speed, setSpeed: changeSpeed, skip: skipReplay } : undefined}
-          onCancel={cancel} onReport={() => go('report')} />
+          onCancel={() => leave(toHome)} onReport={() => go('report')}
+          onRetry={!runInfo.demo && lastLive.current ? retry : undefined} />
       )}
-      {view === 'report' && result && <ReportView run={result} onCompare={() => go('compare')} />}
-      {view === 'compare' && result && (
-        <CompareView run={result} decisions={decisions} setDecision={setDecision}
-          onDownload={() => downloadWord(result, decisions, 'redline')} onBack={() => go('report')} />
+      {view === 'report' && result && (
+        <>
+          <div className="wrap backrow"><button className="link small" onClick={() => go('run')}>&#8592; Back to the review</button></div>
+          <ReportView run={result} decisions={decisions} setDecision={setDecision} onRedline={() => downloadWord(result, decisions, 'redline')} />
+        </>
       )}
+      {leaving && <LeaveDialog onStay={() => setLeaving(null)} onLeave={() => { const f = leaving; setLeaving(null); f(); }} />}
       <footer className="site noprint">
-        LegalSense by Anirudh &middot; <a href={REPO_URL} target="_blank" rel="noreferrer">Source on GitHub</a> &middot; Not legal advice
+        <span>LegalSense by <a href="/faq#who-built-this">Nanduri VPS Anirudh</a> and Ragini Bhayana</span>
+        <span>·</span><a href="/how-the-council-works">How the council works</a>
+        <span>·</span><a href="/faq">FAQ</a>
+        <span>·</span><span>Not legal advice</span>
       </footer>
     </>
   );

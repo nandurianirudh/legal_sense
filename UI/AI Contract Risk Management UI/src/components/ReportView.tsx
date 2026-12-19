@@ -1,180 +1,237 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { ClauseResult, RiskLevel, RunResult } from '../lib/types';
-import { byRisk, typeLabel, clauseTitle, overallLabel, firstSentences, LEVEL_NAME, modelName, plainSummary, reasons, resolutionText, scoreText } from '../lib/format';
+import type { ClauseResult, Decision, RiskLevel, RunResult } from '../lib/types';
+import { byRisk, clauseTitle, firstSentences, LEVEL_NAME, overallLabel, plainSummary, reasons, resolutionText, scoreText, typeLabel } from '../lib/format';
 import { wordDiff } from '../lib/diff';
-import { Disclaimer, Redline } from './common';
 import { rulesetName } from '../lib/rulesets';
+import { Disclaimer, Face, LEVEL_SHORT, ModelLabel, Reaction, Redline } from './common';
 
-const COL: Record<RiskLevel, string> = { high: 'var(--hi)', medium: 'var(--me)', low: 'var(--lo)', none: 'var(--no)', unknown: 'var(--no)' };
-const BG: Record<RiskLevel, string> = { high: 'var(--hib)', medium: 'var(--meb)', low: 'var(--lob)', none: 'var(--nob)', unknown: 'var(--nob)' };
-const LEVELS: RiskLevel[] = ['high', 'medium', 'low', 'none'];
-type Filter = 'risk' | 'order' | RiskLevel;
+type Filter = 'all' | 'high' | 'medium' | 'low';
 
-export function ReportView({ run, onCompare }: { run: RunResult; onCompare: () => void }) {
+export function ReportView({ run, decisions, setDecision, onRedline }: {
+  run: RunResult;
+  decisions: Record<string, Decision>;
+  setDecision: (id: string, d: Decision | null) => void;
+  onRedline: () => Promise<void>;
+}) {
   const { report } = run;
-  const [filter, setFilter] = useState<Filter>('risk');
   const s = report.summary;
-  const b = s.by_level;
   const { lead, watch } = plainSummary(report);
-  const withFix = report.clauses.filter(c => c.suggested_correction).length;
+  const [filter, setFilter] = useState<Filter>('all');
+  const ordered = useMemo(() => [...report.clauses].sort(byRisk), [report]);
+  const list = filter === 'all' ? ordered : ordered.filter(c => c.risk_level === filter);
+  const [sel, setSel] = useState<string>(() => (watch[0] ?? ordered[0])?.clause_id);
+  const selected = report.clauses.find(c => c.clause_id === sel) ?? ordered[0];
+  const fixes = report.clauses.filter(c => c.suggested_correction);
+  const accepted = fixes.filter(c => decisions[c.clause_id] === 'accepted').length;
+  const skipped = fixes.filter(c => decisions[c.clause_id] === 'skipped').length;
+  const [busy, setBusy] = useState(false);
+  const detailRef = useRef<HTMLDivElement>(null);
   const council = report.clauses.filter(c => c.resolution === 'council').length;
-  const arbitration = report.clauses.filter(c => c.resolution === 'arbitration').length;
+  const judged = report.clauses.filter(c => c.resolution === 'arbitration').length;
 
-  const shown = useMemo(() => {
-    const list = [...report.clauses];
-    if (filter === 'risk') return list.sort(byRisk);
-    if (filter === 'order') return list;
-    return list.filter(c => c.risk_level === filter).sort(byRisk);
-  }, [filter, report]);
+  const pick = (id: string, scroll = false) => {
+    setSel(id);
+    if (scroll || window.matchMedia('(max-width: 860px)').matches) detailRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  };
+  const idx = list.findIndex(c => c.clause_id === selected?.clause_id);
+  const step = (d: number) => { const n = list[idx + d]; if (n) pick(n.clause_id); };
 
   const meta = [
     `${s.clauses} clauses`,
     report.ruleset_id ? `${rulesetName(report.ruleset_id)} rules` : null,
-    report.models.length ? `${report.models.length} model${report.models.length > 1 ? 's' : ''}` : null,
+    report.models.length ? `${report.models.length} reviewer${report.models.length > 1 ? 's' : ''}` : null,
     council ? `${council} settled by the council` : null,
-    arbitration ? `${arbitration} by arbitration` : null,
-    report.duration_secs ? `${Math.round(report.duration_secs)}s` : null,
-    report.llm_calls ? `${report.llm_calls} AI calls` : null,
+    judged ? `${judged} by the judge` : null,
+    report.duration_secs ? `${Math.round(report.duration_secs)} s` : null,
   ].filter(Boolean).join(' · ');
 
   return (
-    <main className="wrap">
-      <div style={{ display: 'flex', alignItems: 'flex-end', gap: 14, marginBottom: 16, flexWrap: 'wrap' }}>
+    <main className="wrap report">
+      <div className="runhead">
         <div style={{ minWidth: 0 }}>
-          <div className="small mut">Report</div>
-          <h2 style={{ fontSize: 22, overflowWrap: 'anywhere' }}>{run.filename}</h2>
+          <div className="small mut">Report{run.demo ? ' · sample' : ''}</div>
+          <h1 className="ellip">{run.filename}</h1>
           <div className="small mut">{meta}</div>
         </div>
-        <div className="sp" />
-        {withFix > 0 && <button className="btn sm" onClick={onCompare}>Compare suggested wording ({withFix})</button>}
       </div>
 
-      <section className="card sum">
-        <div>
-          <div className="small mut">Overall</div>
-          <div className="big" style={{ color: COL[s.overall_level] }}>{overallLabel(s)}</div>
-          <div className="small mut">Highest clause risk{s.average_score != null && <> &middot; average <b style={{ color: 'var(--ink)' }}>{s.average_score.toFixed(1)}</b> / 10</>}</div>
-        </div>
-        <div>
-          <div className="small mut">In plain English</div>
-          <p style={{ fontSize: 14.5, marginTop: 4 }}>{lead}</p>
-          {watch.length > 0 && (
-            <ul className="top3">
-              {watch.map(c => <li key={c.clause_id}><b>{clauseTitle(c)}:</b> {c.key_risks[0] || firstSentences(c.business_risk_if_ignored) || firstSentences(c.rationale)}</li>)}
-            </ul>
-          )}
-        </div>
-        <div>
-          <div className="small mut">Clauses by risk</div>
-          <div className="stack">{LEVELS.map(k => <i key={k} style={{ width: `${((b[k] || 0) / Math.max(1, s.clauses)) * 100}%`, background: COL[k] }} />)}</div>
-          <div className="legend" style={{ flexDirection: 'column', gap: 6 }}>
-            {LEVELS.map(k => <span key={k}><i className="sq" style={{ background: COL[k] }} />{LEVEL_NAME[k]} <b style={{ marginLeft: 'auto' }}>{b[k] || 0}</b></span>)}
+      <section className="card glass summary">
+        <Gauge score={s.average_score} level={s.overall_level} label={overallLabel(s)} />
+        <div className="sumtext">
+          <div className="kicker">In plain words</div>
+          <p>{lead.replace(/ Start with these:$/, '')}</p>
+          <div className="levels">
+            {(['high', 'medium', 'low', 'none'] as RiskLevel[]).map(k => (
+              <span key={k} className={`lv ${k}`}><b>{s.by_level[k] || 0}</b> {LEVEL_NAME[k].toLowerCase()}</span>
+            ))}
           </div>
+          {report.judge && <div className="small mut">Judge: <ModelLabel label={report.judge} /></div>}
         </div>
       </section>
-      {report.warnings.length > 0 && <div className="note" style={{ marginTop: 12 }}>{report.warnings.map((w, i) => <div key={i}>{w}</div>)}</div>}
-      <div style={{ marginTop: 12 }}><Disclaimer /></div>
 
-      <div className="filters" role="toolbar" aria-label="Sort and filter">
-        <button className={`f ${filter === 'risk' ? 'on' : ''}`} onClick={() => setFilter('risk')}>Riskiest first</button>
-        {(['high', 'medium', 'low'] as RiskLevel[]).map(k => (
-          <button key={k} className={`f ${filter === k ? 'on' : ''}`} onClick={() => setFilter(k)}>{k.charAt(0).toUpperCase() + k.slice(1)} ({b[k] || 0})</button>
-        ))}
-        <button className={`f hidem ${filter === 'order' ? 'on' : ''}`} onClick={() => setFilter('order')}>Contract order</button>
-        <div className="sp" />
-        <span className="small mut hidem">Original text on the left, review on the right</span>
+      {watch.length > 0 && (
+        <section className="fixfirst" aria-label="Fix these first">
+          <h2>Fix these first</h2>
+          <div className="fixcards">
+            {watch.map((c, i) => (
+              <button key={c.clause_id} className={`card glass fixcard ${c.risk_level}`} onClick={() => { setFilter('all'); pick(c.clause_id, true); }}>
+                <span className="rank">{i + 1}</span>
+                <span className={`riskpill ${c.risk_level}`}>{LEVEL_NAME[c.risk_level]} · {scoreText(c)}</span>
+                <b>{clauseTitle(c)}</b>
+                <span className="small">{c.key_risks[0] || firstSentences(c.business_risk_if_ignored) || firstSentences(c.rationale)}</span>
+                {c.suggested_correction && <span className="small vio">See the safer wording</span>}
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+      {report.warnings.length > 0 && <div className="note">{report.warnings.map((w, i) => <div key={i}>{w}</div>)}</div>}
+
+      <div className="clausegrid">
+        <nav className="card glass pinned" aria-label="Clauses">
+          <div className="filters" role="toolbar" aria-label="Filter by risk">
+            {(['all', 'high', 'medium', 'low'] as Filter[]).map(f => (
+              <button key={f} className={filter === f ? 'on' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
+                {f === 'all' ? `All ${s.clauses}` : `${LEVEL_SHORT[f]} ${s.by_level[f] || 0}`}
+              </button>
+            ))}
+          </div>
+          <div className="plist">
+            {list.map(c => (
+              <button key={c.clause_id} className={`pit ${c.clause_id === selected?.clause_id ? 'on' : ''}`} onClick={() => pick(c.clause_id)} aria-current={c.clause_id === selected?.clause_id}>
+                <span className={`lt ${c.risk_level}`} aria-label={LEVEL_NAME[c.risk_level]}>{LEVEL_SHORT[c.risk_level]}</span>
+                <span className="ellip">{clauseTitle(c)}</span>
+                {decisions[c.clause_id] === 'accepted' && <span className="acc" aria-label="accepted">✓</span>}
+                {decisions[c.clause_id] === 'skipped' && <span className="skp">skip</span>}
+              </button>
+            ))}
+            {!list.length && <p className="small mut" style={{ padding: 10 }}>No clauses at this level.</p>}
+          </div>
+          <div className="small mut pfoot">{accepted} of {fixes.length} changes accepted{skipped ? `, ${skipped} skipped` : ''}</div>
+        </nav>
+
+        <div ref={detailRef} className="detailwrap">
+          <label className="clausesel">
+            <span className="sr">Clause</span>
+            <select className="in" value={selected?.clause_id} onChange={e => pick(e.target.value)}>
+              {list.map(c => <option key={c.clause_id} value={c.clause_id}>{LEVEL_SHORT[c.risk_level]} · {clauseTitle(c)}</option>)}
+            </select>
+          </label>
+          {selected && <ClauseDetail c={selected} models={report.models} judge={report.judge ?? null}
+            decision={decisions[selected.clause_id]} setDecision={d => setDecision(selected.clause_id, d)}
+            onPrev={idx > 0 ? () => step(-1) : undefined} onNext={idx < list.length - 1 ? () => step(1) : undefined} />}
+        </div>
       </div>
-      {shown.map(c => <ClauseRow key={c.clause_id} c={c} modelCount={report.models.length} />)}
-      {!shown.length && <p className="mut" style={{ padding: 20 }}>No clauses at this level.</p>}
+
+      <section className="card glass redlinebar">
+        <div style={{ flex: 1 }}>
+          <b>{accepted} change{accepted === 1 ? '' : 's'} accepted</b>
+          <div className="small mut">The redline is a Word file with tracked changes. It includes every suggestion you did not skip. It is built in your browser.</div>
+        </div>
+        <button className="btn pri" disabled={busy || !fixes.length} onClick={async () => { setBusy(true); try { await onRedline(); } finally { setBusy(false); } }}>
+          {busy ? 'Building...' : 'Download redline'}
+        </button>
+      </section>
+      <Disclaimer />
     </main>
   );
 }
 
-function ClauseRow({ c, modelCount }: { c: ClauseResult; modelCount: number }) {
-  const [openFix, setOpenFix] = useState(false);
-  const [openText, setOpenText] = useState(false);
+function ClauseDetail({ c, models, judge, decision, setDecision, onPrev, onNext }: {
+  c: ClauseResult; models: string[]; judge: string | null; decision?: Decision;
+  setDecision: (d: Decision | null) => void; onPrev?: () => void; onNext?: () => void;
+}) {
+  const parts = useMemo(() => (c.suggested_correction ? wordDiff(c.text, c.suggested_correction) : null), [c]);
   const [copied, setCopied] = useState(false);
-  const long = c.text.length > 700;
-  const res = resolutionText(c, modelCount);
-  const parts = useMemo(() => (openFix && c.suggested_correction ? wordDiff(c.text, c.suggested_correction) : []), [openFix, c]);
-  const copy = async () => {
-    try { await navigator.clipboard.writeText(c.suggested_correction || ''); setCopied(true); setTimeout(() => setCopied(false), 1500); } catch { /* ignore */ }
-  };
+  useEffect(() => setCopied(false), [c.clause_id]);
+  const res = resolutionText(c, models.length);
   return (
-    <article className="row">
-      <div className="orig">
-        <div className="num">{[c.number, c.heading].filter(Boolean).join(' · ') || `Clause ${c.clause_id}`}</div>
-        <div className="tx">{long && !openText ? c.text.slice(0, 700).replace(/\s+\S*$/, '') + ' ...' : c.text}</div>
-        {long && <button className="link small" style={{ marginTop: 6 }} onClick={() => setOpenText(o => !o)}>{openText ? 'Show less' : 'Show the whole clause'}</button>}
-      </div>
-      <div className="an">
-        <div className="score">
-          <div className="ring" style={{ background: BG[c.risk_level], color: COL[c.risk_level] }}>{scoreText(c)}</div>
-          <div>
-            <span className={`badge b-${c.risk_level === 'unknown' ? 'none' : c.risk_level}`}>{LEVEL_NAME[c.risk_level]}</span>{' '}
-            <span className="small mut">&nbsp;{typeLabel(c)}</span>
-            <div className="small mut" style={{ marginTop: 4 }}>
-              {[res, c.confidence != null ? `confidence ${Math.round(c.confidence * 100)}%` : null].filter(Boolean).join(' · ')}
-            </div>
-          </div>
+    <article className="card glass detail">
+      <div className="dhead">
+        <span className={`ring ${c.risk_level}`}>{scoreText(c)}</span>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <h2>{clauseTitle(c)}</h2>
+          <div className="small mut">{[LEVEL_NAME[c.risk_level], typeLabel(c), res === 'Settled by arbitration' ? 'Settled by the judge' : res, c.confidence != null ? `confidence ${Math.round(c.confidence * 100)}%` : null].filter(Boolean).join(' · ')}</div>
         </div>
-        {c.error && <p className="err" style={{ marginTop: 10 }}>{c.error}</p>}
-        {reasons(c).length > 0 && <><div className="lbl">{c.risk_level === 'none' || c.risk_level === 'low' ? 'Notes' : 'Why'}</div>
-          <ul className="reasons">{reasons(c).map((k, i) => <li key={i}>{k}</li>)}</ul></>}
-        {c.business_risk_if_ignored && <><div className="lbl">If you ignore it</div><p style={{ fontSize: 13, marginTop: 4 }}>{c.business_risk_if_ignored}</p></>}
-        {Object.keys(c.model_scores).length > 1 && (
-          <div className="mrow">{Object.entries(c.model_scores).map(([m, v]) => <span className="ms" key={m}>{modelName(m)} <b>{v ?? '-'}</b></span>)}</div>
-        )}
-        {c.suggested_correction && (openFix ? (
-          <div className="fix">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-              <b>Suggested wording</b><span className="sp" />
-              <button className="link small" onClick={copy}>{copied ? 'Copied' : 'Copy'}</button>
-              <button className="link small" onClick={() => setOpenFix(false)}>Hide</button>
-            </div>
-            <div className="tx"><Redline parts={parts} /></div>
-          </div>
-        ) : <button className="fixc link" onClick={() => setOpenFix(true)}>Show suggested wording &#9662;</button>)}
+        <span className="navbtns">
+          <button className="iconbtn" onClick={onPrev} disabled={!onPrev} aria-label="Previous clause">‹</button>
+          <button className="iconbtn" onClick={onNext} disabled={!onNext} aria-label="Next clause">›</button>
+        </span>
       </div>
+
+      {Object.keys(c.model_scores).length > 1 && (
+        <div className="reactrow" aria-label="Each reviewer's score">
+          {models.map((m, i) => {
+            const v = c.model_scores[m];
+            return (
+              <span key={m} className="rr">
+                <Face who={i} mood={v == null ? 'neutral' : v >= 8 ? 'worried' : v < 4 ? 'happy' : 'thinking'} size={26} />
+                <ModelLabel label={m} />
+                {v != null ? <Reaction score={v} size={13} /> : <span className="small mut">no answer</span>}
+                {judge === m && c.resolution === 'arbitration' && <span className="judgetag small">judge</span>}
+              </span>
+            );
+          })}
+        </div>
+      )}
+
+      {c.error && <p className="err">{c.error}</p>}
+      {reasons(c).length > 0 && <><div className="kicker">{c.risk_level === 'none' || c.risk_level === 'low' ? 'Notes' : 'Why it was flagged'}</div>
+        <ul className="reasons">{reasons(c).map((k, i) => <li key={i}>{k}</li>)}</ul></>}
+      {c.business_risk_if_ignored && <><div className="kicker">If you ignore it</div><p>{firstSentences(c.business_risk_if_ignored, 2)}</p></>}
+
+      {parts ? (
+        <>
+          <div className="sidehead">
+            <div className="kicker">Original and safer wording</div>
+            <span className="legend small"><del className="d">removed</del> <ins className="d">added</ins></span>
+          </div>
+          <div className="side2">
+            <div><div className="sidelbl orig">Original</div><div className="tx"><Redline parts={parts} show="before" /></div></div>
+            <div><div className="sidelbl sugg">Suggested</div><div className="tx"><Redline parts={parts} show="after" /></div></div>
+          </div>
+          <div className="decide">
+            <button className={`btn sm ${decision === 'accepted' ? 'pri' : ''}`} aria-pressed={decision === 'accepted'} onClick={() => setDecision(decision === 'accepted' ? null : 'accepted')}>
+              {decision === 'accepted' ? '✓ Accepted' : 'Accept'}
+            </button>
+            <button className="btn sm" aria-pressed={decision === 'skipped'} onClick={() => setDecision(decision === 'skipped' ? null : 'skipped')}>
+              {decision === 'skipped' ? 'Skipped' : 'Skip'}
+            </button>
+            <span className="sp" />
+            <button className="link small" onClick={async () => { try { await navigator.clipboard.writeText(c.suggested_correction!); setCopied(true); } catch { /* ignore */ } }}>{copied ? 'Copied' : 'Copy the suggested wording'}</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <div className="kicker">Clause text</div>
+          <div className="tx">{c.text}</div>
+          <p className="small mut">No change suggested for this clause.</p>
+        </>
+      )}
     </article>
   );
 }
 
-export function DownloadMenu({ onPdf, onRedline, onClean, onJson, hasFixes }: {
-  onPdf: () => void; onRedline: () => Promise<void>; onClean: () => Promise<void>; onJson: () => void; hasFixes: boolean;
-}) {
-  const [open, setOpen] = useState(false);
-  const [busy, setBusy] = useState<string | null>(null);
-  const ref = useRef<HTMLSpanElement>(null);
-  useEffect(() => {
-    const close = (e: MouseEvent) => { if (ref.current && !ref.current.contains(e.target as Node)) setOpen(false); };
-    document.addEventListener('mousedown', close);
-    return () => document.removeEventListener('mousedown', close);
-  }, []);
-  const run = async (key: string, f: () => void | Promise<void>) => {
-    setBusy(key);
-    try { await f(); setOpen(false); } finally { setBusy(null); }
+/** A half-circle meter: green to amber to red, with the needle at the average clause score. */
+export function Gauge({ score, level, label }: { score: number | null; level: RiskLevel; label: string }) {
+  const v = score == null ? 0 : Math.max(0, Math.min(10, score));
+  const angle = -90 + (v / 10) * 180;
+  const arc = (from: number, to: number) => {
+    const p = (t: number) => { const a = Math.PI * (1 - t / 10); return [100 + 80 * Math.cos(a), 100 - 80 * Math.sin(a)]; };
+    const [x1, y1] = p(from); const [x2, y2] = p(to);
+    return `M ${x1.toFixed(1)} ${y1.toFixed(1)} A 80 80 0 0 1 ${x2.toFixed(1)} ${y2.toFixed(1)}`;
   };
-  const items = [
-    { key: 'pdf', icon: '\u{1F4C4}', title: 'Risk report (PDF)', text: 'Summary and every clause with score, reasons and suggested wording. Opens the print dialog: choose Save as PDF.', f: onPdf, on: true },
-    { key: 'redline', icon: '\u{1F4DD}', title: 'Redlined contract (Word)', text: 'Your contract with the suggested changes as tracked changes, ready to send back.', f: onRedline, on: hasFixes },
-    { key: 'clean', icon: '\u{1F4CB}', title: 'Clean revised text (Word)', text: 'The contract with the changes applied, no markup. Skipped changes are left out.', f: onClean, on: hasFixes },
-    { key: 'json', icon: '{ }', title: 'Raw data (JSON)', text: 'The full report, for developers.', f: onJson, on: true },
-  ].filter(i => i.on);
   return (
-    <span ref={ref} style={{ position: 'relative' }}>
-      <button className="btn sm pri" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>&#8681; Download &#9662;</button>
-      {open && (
-        <div className="menu" role="menu">
-          {items.map(i => (
-            <button role="menuitem" key={i.key} className="mi" onClick={() => run(i.key, i.f)} disabled={!!busy}>
-              <div className="ic" aria-hidden>{busy === i.key ? <span className="spin" style={{ display: 'inline-block' }} /> : i.icon}</div>
-              <div><b>{i.title}</b><p>{i.text}</p></div>
-            </button>
-          ))}
-          <div className="priv" style={{ margin: '6px 4px 4px' }}><span aria-hidden>&#128274;</span><div>Files are built in your browser. Nothing is uploaded or kept.</div></div>
-        </div>
-      )}
-    </span>
+    <div className="gauge">
+      <svg viewBox="0 0 200 118" role="img" aria-label={`Overall: ${label}. Average clause score ${score == null ? 'not available' : score.toFixed(1)} out of 10.`}>
+        <path d={arc(0, 3.9)} className="arc low" />
+        <path d={arc(4.1, 7.9)} className="arc medium" />
+        <path d={arc(8.1, 10)} className="arc high" />
+        {score != null && <g transform={`rotate(${angle} 100 100)`}><line x1="100" y1="100" x2="100" y2="34" className="needle" /></g>}
+        <circle cx="100" cy="100" r="7" className="hub" />
+      </svg>
+      <div className={`glabel ${level}`}>{label}</div>
+      <div className="small mut">{score == null ? 'No clause was scored' : <>Average clause score <b className="mono">{score.toFixed(1)}</b> / 10</>}</div>
+    </div>
   );
 }

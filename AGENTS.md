@@ -15,7 +15,9 @@ council cannot settle. The report shows a risk gauge, the clauses to fix
 first, and suggested wording side by side with the original, which you can
 download as a Word redline.
 
-- Live site: https://legalsense-navy.vercel.app (Vercel project `legalsense`)
+- Live site: https://legalsense.nandurianirudh.com (Vercel project `legalsense`).
+  The old address, legalsense-navy.vercel.app, redirects there (`redirects` in
+  `vercel.json`; `/api` is left alone). DNS: a DNS-only CNAME on Cloudflare.
 - Built by Nanduri VPS Anirudh (also known as Anirudh Nanduri). Public credit
   on the site names only him: the footer says "LegalSense by Nanduri VPS
   Anirudh", and the FAQ's "Who built this" credits him, with one small line

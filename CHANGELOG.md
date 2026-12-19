@@ -5,6 +5,12 @@ All notable changes to LegalSense. Newest first. The format follows
 
 ## [Unreleased]
 
+### Changed: own address
+- LegalSense now lives at legalsense.nandurianirudh.com. The old
+  legalsense-navy.vercel.app address redirects there, page by page. Canonical
+  links, social cards, the sitemap, robots.txt, the terms and the README point
+  to the new address.
+
 ### Changed: final consistency pass
 - One set of risk words everywhere: High risk, Medium risk, Looks fine. The
   gauge, filters, clause picker, bubbles, tallies, council results and PDF no

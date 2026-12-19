@@ -1,7 +1,7 @@
 # LegalSense
 
 [![Tests](https://github.com/nandurianirudh/legal_sense/actions/workflows/tests.yml/badge.svg)](https://github.com/nandurianirudh/legal_sense/actions/workflows/tests.yml)
-[![Live site](https://img.shields.io/badge/live-legalsense--navy.vercel.app-7C5CFF)](https://legalsense-navy.vercel.app)
+[![Live site](https://img.shields.io/badge/live-legalsense.nandurianirudh.com-7C5CFF)](https://legalsense.nandurianirudh.com)
 [![License: all rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)
 ![React and TypeScript](https://img.shields.io/badge/React%2018-TypeScript-3178C6)
@@ -67,7 +67,7 @@ Not legal advice.
 Progress streams to the browser as Server-Sent Events. Details, limits and
 guardrails are in [llm_council/README.md](llm_council/README.md). The idea and
 its limits are explained on the site's
-[How the council works](https://legalsense-navy.vercel.app/how-the-council-works) page.
+[How the council works](https://legalsense.nandurianirudh.com/how-the-council-works) page.
 
 Working on the code? Start with [AGENTS.md](AGENTS.md) for the rules and the
 reasons behind past decisions, and see [CHANGELOG.md](CHANGELOG.md) and the

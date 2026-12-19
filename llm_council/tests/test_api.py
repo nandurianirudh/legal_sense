@@ -70,7 +70,12 @@ def test_requires_a_key_unless_server_keys_allowed(monkeypatch, simple_text):
     ({"provider": "openai", "api_key": KEY, "base_url": "https://169.254.169.254/v1"}, 400),
     ({"provider": "openai", "api_key": KEY, "base_url": "https://localhost/v1"}, 400),
     ({"provider": "openai", "api_key": KEY, "base_url": "https://api.openai.com:8443/v1"}, 400),
-    ({"provider": "mistral", "api_key": KEY}, 422),
+    ({"provider": "nope", "api_key": KEY}, 422),
+    ({"provider": "mistral", "api_key": KEY}, 400),  # needs a model name
+    ({"provider": "custom", "api_key": KEY, "model": "m"}, 400),  # needs an address
+    ({"provider": "custom", "api_key": KEY, "model": "m", "base_url": "https://10.0.0.5/v1"}, 400),
+    ({"provider": "custom", "api_key": KEY, "model": "m", "base_url": "https://router.internal/v1"}, 400),
+    ({"provider": "xai", "api_key": KEY, "model": "grok-4", "base_url": "https://evil.example.com/v1"}, 400),
     ({"provider": "openai", "api_key": "short"}, 422),
 ])
 def test_rejects_unsafe_models(model, status, simple_text):

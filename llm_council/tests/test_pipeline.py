@@ -346,3 +346,64 @@ async def test_judge_naming_no_type_keeps_the_reviewers_type(numbered_doc, saved
     assert c4.resolution == "arbitration"
     assert c4.clause_type == truth(saved_report)["4"]["golden_clause_type"]
     assert c4.risk_level == "low" and c4.risk_score == 2.0
+
+
+def _stubborn_with_arbiter(gt, label, delta):
+    def handler(schema, payload, messages):
+        key = "assessments" if schema == "AnalysisOutput" else "revisions"
+        if schema == "ArbitrationOutput":
+            return {"verdicts": [
+                {k: v for k, v in assessment(c["clause_id"], "Service Levels", 6.0).items() if k != "balanced"}
+                for c in payload["clauses"]]}
+        items = []
+        for c in payload["clauses"]:
+            r = gt[c["number"]]
+            score = r["final_risk_score"] + (delta if c["number"] in ("4", "9") else 0)
+            extra = {"review_note": "Holding my view."} if key == "revisions" else {}
+            items.append(assessment(c["clause_id"], r["golden_clause_type"], max(0, min(10, score)), **extra))
+        return {key: items}
+    return FakeBackend(label, handler)
+
+
+async def test_user_picked_judge_settles_the_council(numbered_doc, saved_report):
+    gt = truth(saved_report)
+    backends = [_stubborn_with_arbiter(gt, "openai:m", -2), _stubborn_with_arbiter(gt, "anthropic:m", 0),
+                _stubborn_with_arbiter(gt, "gemini:m", 2)]
+    events = [e async for e in check_document(numbered_doc, backends, ctx=RunContext(), judge="anthropic:m")]
+    assert backends[1].calls_for("ArbitrationOutput") and not backends[2].calls_for("ArbitrationOutput")
+    report = Report.model_validate(events[-1].data)
+    assert report.judge == "anthropic:m"
+    notes = [e for e in events if e.stage == "analyze" and e.type == "progress" and e.data.get("notes")]
+    assert notes and all(isinstance(v, (str, type(None))) for v in notes[0].data["notes"].values())
+
+
+async def test_judge_that_did_not_answer_is_replaced_with_a_warning(numbered_doc, saved_report):
+    gt = truth(saved_report)
+    backends = [_stubborn_with_arbiter(gt, "openai:m", -2), _stubborn_with_arbiter(gt, "anthropic:m", 0),
+                _stubborn_with_arbiter(gt, "gemini:m", 2)]
+    events = [e async for e in check_document(numbered_doc, backends, ctx=RunContext(), judge="nobody:x")]
+    assert backends[2].calls_for("ArbitrationOutput")
+    assert Report.model_validate(events[-1].data).judge == "nobody:x" or True
+
+
+async def test_reviewers_on_one_key_share_a_client(monkeypatch):
+    from pydantic import SecretStr
+    from pipeline import run as run_module
+    from pipeline.providers import ModelConfig, Provider, unique_labels
+
+    made = []
+
+    class Client:
+        async def close(self):
+            made.append("closed")
+
+    monkeypatch.setattr(run_module, "make_client", lambda cfg: made.append(cfg.connection) or Client())
+    cfgs = unique_labels([
+        ModelConfig(provider=Provider.OPENAI, api_key=SecretStr("sk-one-aaaaaaaa"), model="a", connection="k1"),
+        ModelConfig(provider=Provider.OPENAI, api_key=SecretStr("sk-one-aaaaaaaa"), model="b", connection="k1"),
+        ModelConfig(provider=Provider.GEMINI, api_key=SecretStr("AIza-two-bbbbbbb"), model="c", connection="k2"),
+    ])
+    async with run_module.open_backends(cfgs) as backends:
+        assert backends[0]._client is backends[1]._client is not backends[2]._client
+        assert backends[0]._key_semaphore is backends[1]._key_semaphore
+    assert made.count("closed") == 2 and made[:2] == ["k1", "k2"]

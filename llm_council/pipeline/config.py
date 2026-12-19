@@ -25,7 +25,9 @@ BACKOFF_MAX_SECS = 20.0      # cap for a single wait, including Retry-After
 CONNECT_TIMEOUT_SECS = 5.0
 CALL_TIMEOUT_SECS = 75.0     # per batched call
 TOTAL_BUDGET_SECS = 240.0    # whole document; stays under the serverless function limit
-MAX_CONCURRENCY = 6          # simultaneous LLM calls per run (two per provider with three models)
+MAX_CONCURRENCY = 6          # simultaneous LLM calls per run
+PER_KEY_CONCURRENCY = 3      # simultaneous calls on one key, so reviewers sharing a key wait their turn
+MAX_REVIEWERS = 3            # reviewers per run, across all keys
 MAX_OUTPUT_TOKENS = 16000
 
 # ── Up-front size limits ─────────────────────────────────────────────────────

@@ -28,7 +28,9 @@ from pydantic import BaseModel, ConfigDict, Field, SecretStr
 
 from pipeline import ModelConfig, PipelineEvent, Provider, check_document, models_from_env, open_backends
 from pipeline import config as limits
-from pipeline.providers import PROVIDERS, BaseUrlError, validate_base_url
+from pipeline.llm import FatalError, LLMError, RetryableError, make_client
+from pipeline.providers import PROVIDERS, BaseUrlError, PrivateAddressError, unique_labels, validate_base_url
+from pipeline.segmentation import segment_by_rules
 from pipeline.rulesets import DEFAULT_RULESET, UnknownRuleSet, available_rulesets, load_ruleset
 
 load_dotenv()
@@ -138,6 +140,7 @@ async def released_at_end(events: AsyncIterator[str], token: object) -> AsyncIte
 # ── Request models ───────────────────────────────────────────────────────────
 
 class ModelIn(BaseModel):
+    """Older request shape: one reviewer per provider. Still accepted."""
     model_config = ConfigDict(extra="forbid")
 
     provider: Provider
@@ -146,13 +149,34 @@ class ModelIn(BaseModel):
     base_url: str | None = Field(default=None, max_length=200)
 
 
+class ConnectionIn(BaseModel):
+    """One key: a provider, its key and, for a custom service, its address."""
+    model_config = ConfigDict(extra="forbid")
+
+    id: str = Field(min_length=1, max_length=20, pattern=r"^[A-Za-z0-9_-]+$")
+    provider: Provider
+    api_key: SecretStr = Field(min_length=8, max_length=400)
+    base_url: str | None = Field(default=None, max_length=200)
+
+
+class ReviewerIn(BaseModel):
+    """One reviewer: a model on one of the connections."""
+    model_config = ConfigDict(extra="forbid")
+
+    connection: str = Field(min_length=1, max_length=20)
+    model: str = Field(default="", max_length=100)
+
+
 class AnalyzeRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
     text: str = Field(min_length=1, max_length=limits.MAX_DOCUMENT_CHARS)
     filename: str | None = Field(default=None, max_length=200)
     ruleset: str = Field(default=DEFAULT_RULESET, max_length=64)
-    models: list[ModelIn] = Field(default_factory=list, max_length=len(Provider))
+    models: list[ModelIn] = Field(default_factory=list, max_length=limits.MAX_REVIEWERS)
+    connections: list[ConnectionIn] = Field(default_factory=list, max_length=limits.MAX_REVIEWERS)
+    reviewers: list[ReviewerIn] = Field(default_factory=list, max_length=limits.MAX_REVIEWERS)
+    judge: int | None = Field(default=None, ge=0, lt=limits.MAX_REVIEWERS)
 
 
 @app.exception_handler(RequestValidationError)
@@ -162,22 +186,50 @@ async def _validation_error(_: Request, exc: RequestValidationError):
     return JSONResponse(status_code=422, content={"detail": errors})
 
 
-def build_models(req: AnalyzeRequest) -> list[ModelConfig]:
-    if not req.models:
-        if ALLOW_SERVER_KEYS and (env := models_from_env()):
-            return env
+def _config(provider: Provider, api_key: SecretStr, model: str, base_url: str | None, connection: str) -> ModelConfig:
+    spec = PROVIDERS[provider]
+    try:
+        validate_base_url(provider, base_url)
+    except BaseUrlError as e:
+        raise HTTPException(400, str(e))
+    if not model.strip() and not spec.default_model:
+        raise HTTPException(400, f"Pick a model for your {spec.name} key.")
+    return ModelConfig(provider=provider, api_key=api_key, model=model, base_url=base_url or None,
+                       connection=connection)
+
+
+def build_models(req: AnalyzeRequest) -> tuple[list[ModelConfig], str | None]:
+    """The reviewers for this run, with unique labels, and the label of the judge they picked."""
+    if req.models and (req.connections or req.reviewers):
+        raise HTTPException(400, "Send either models or connections with reviewers, not both.")
+    if req.connections or req.reviewers:
+        conns = {c.id: c for c in req.connections}
+        if len(conns) != len(req.connections):
+            raise HTTPException(400, "Each key needs its own id.")
+        if not req.reviewers:
+            raise HTTPException(400, "Add at least one reviewer.")
+        out = []
+        for r in req.reviewers:
+            c = conns.get(r.connection)
+            if c is None:
+                raise HTTPException(400, "A reviewer points to a key that was not sent.")
+            out.append(_config(c.provider, c.api_key, r.model, c.base_url, c.id))
+    elif req.models:
+        providers = [m.provider for m in req.models]
+        if len(set(providers)) != len(providers):
+            raise HTTPException(400, "Use each provider at most once.")
+        out = [_config(m.provider, m.api_key, m.model, m.base_url, m.provider.value) for m in req.models]
+    elif ALLOW_SERVER_KEYS and (env := models_from_env()):
+        out = env
+    else:
         raise HTTPException(400, "Add at least one API key.")
-    providers = [m.provider for m in req.models]
-    if len(set(providers)) != len(providers):
-        raise HTTPException(400, "Use each provider at most once.")
-    out = []
-    for m in req.models:
-        try:
-            validate_base_url(m.provider, m.base_url)
-        except BaseUrlError as e:
-            raise HTTPException(400, str(e))
-        out.append(ModelConfig(provider=m.provider, api_key=m.api_key, model=m.model, base_url=m.base_url or None))
-    return out
+    out = unique_labels(out)
+    judge = None
+    if req.judge is not None and len(out) > 1:
+        if req.judge >= len(out):
+            raise HTTPException(400, "The judge must be one of the reviewers.")
+        judge = out[req.judge].label
+    return out, judge
 
 
 # ── Server-Sent Events ───────────────────────────────────────────────────────
@@ -211,10 +263,10 @@ async def with_keepalive(events: AsyncIterator[str], every: float = KEEPALIVE_SE
             step.cancel()
 
 
-async def run_stream(text: str, models: list[ModelConfig], ruleset: str) -> AsyncIterator[str]:
+async def run_stream(text: str, models: list[ModelConfig], ruleset: str, judge: str | None = None) -> AsyncIterator[str]:
     try:
         async with open_backends(models) as backends:
-            async for ev in check_document(text, backends, ruleset_id=ruleset):
+            async for ev in check_document(text, backends, ruleset_id=ruleset, judge=judge):
                 yield sse(ev)
     except asyncio.CancelledError:
         raise
@@ -234,10 +286,84 @@ async def health_check():
 async def get_config():
     return {
         "max_document_chars": limits.MAX_DOCUMENT_CHARS,
+        "max_reviewers": limits.MAX_REVIEWERS,
         "server_keys": ALLOW_SERVER_KEYS and bool(models_from_env()),
-        "providers": {p.value: {"default_model": s.default_model, "base_url": s.base_url}
-                      for p, s in PROVIDERS.items()},
+        "providers": {p.value: {"name": s.name, "default_model": s.default_model, "base_url": s.base_url,
+                                "preferred": s.preferred} for p, s in PROVIDERS.items()},
     }
+
+
+# Light, key-free helpers for the setup screen. They have their own, looser
+# limit so the setup screen cannot be used to hammer providers or the server.
+helper_limiter = RateLimiter(per_window=int(os.getenv("HELPER_LIMIT", "40")), window_secs=600, max_concurrent=0)
+
+
+def _helper_allowed(request: Request) -> None:
+    token, busy = helper_limiter.acquire(client_id(request))
+    if busy:
+        raise HTTPException(429, "Too many checks from this connection. Please wait a few minutes.")
+    helper_limiter.release(token)
+
+
+class SplitRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    text: str = Field(min_length=1, max_length=limits.MAX_DOCUMENT_CHARS)
+
+
+@app.post("/split")
+async def split_preview(req: SplitRequest, request: Request):
+    """How the rules split the document, before any key is used. No model is called."""
+    _helper_allowed(request)
+    seg = segment_by_rules(req.text)
+    return {"passed": seg.passed, "method": seg.method, "reasons": seg.reasons,
+            "coverage": seg.checks.coverage,
+            "clauses": [{"id": c.id, "number": c.number, "heading": c.heading, "part": c.part} for c in seg.clauses]}
+
+
+class TestConnectionIn(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    provider: Provider
+    api_key: SecretStr = Field(min_length=8, max_length=400)
+    base_url: str | None = Field(default=None, max_length=200)
+
+
+@app.post("/test-connection")
+async def test_connection(req: TestConnectionIn, request: Request):
+    """Check a key with one cheap call and list the models it can use. Nothing is kept."""
+    _helper_allowed(request)
+    try:
+        cfg = ModelConfig(provider=req.provider, api_key=req.api_key, base_url=req.base_url or None,
+                          model=PROVIDERS[req.provider].default_model or "x")
+        cfg.resolved_base_url
+    except BaseUrlError as e:
+        return {"ok": False, "kind": "bad_address", "message": str(e)}
+    import openai
+    client = make_client(cfg)
+    try:
+        page = await asyncio.wait_for(client.models.list(), timeout=12)
+        ids = sorted({m.id for m in page.data if getattr(m, "id", None)})[:400]
+        return {"ok": True, "models": ids}
+    except asyncio.TimeoutError:
+        return {"ok": False, "kind": "timed_out", "message": "The service did not answer in time."}
+    except openai.AuthenticationError:
+        return {"ok": False, "kind": "key_refused", "message": "The key was refused."}
+    except openai.PermissionDeniedError:
+        return {"ok": False, "kind": "key_refused", "message": "This key is not allowed to use the service."}
+    except openai.NotFoundError:
+        # Some compatible services do not list models; the key may still work.
+        return {"ok": True, "models": [], "note": "This service does not list its models. Type the model name."}
+    except openai.APIConnectionError as e:
+        cause = e.__cause__ or e.__context__
+        if isinstance(cause, PrivateAddressError) or "private or internal" in str(cause or ""):
+            return {"ok": False, "kind": "bad_address", "message": "That address points to a private or internal network."}
+        return {"ok": False, "kind": "connection", "message": "Could not reach the service. Check the address."}
+    except openai.APIStatusError as e:
+        return {"ok": False, "kind": "other", "message": f"The service answered with an error ({e.status_code})."}
+    except Exception as e:  # never let a key reach the log
+        logger.error("Test connection failed: %s", type(e).__name__)
+        return {"ok": False, "kind": "other", "message": "The check failed. Please try again."}
+    finally:
+        await client.close()
 
 
 @app.get("/rulesets")
@@ -255,12 +381,12 @@ async def analyze_stream(req: AnalyzeRequest, request: Request):
         raise HTTPException(400, str(e))
     if not req.text.strip():
         raise HTTPException(400, "The document is empty.")
-    models = build_models(req)
+    models, judge = build_models(req)
     token, busy = limiter.acquire(client_id(request))
     if busy:
         raise HTTPException(429, busy)
     return StreamingResponse(
-        released_at_end(with_keepalive(run_stream(req.text, models, req.ruleset)), token),
+        released_at_end(with_keepalive(run_stream(req.text, models, req.ruleset, judge)), token),
         media_type="text/event-stream",
         headers={"Cache-Control": "no-store, no-transform", "X-Accel-Buffering": "no"},
     )

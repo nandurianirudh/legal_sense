@@ -241,3 +241,91 @@ def test_scrubber_hides_long_tokens_and_other_key_styles():
                    "a1b2c3d4e5f6g7h8i9j0k1l2m3n4", "Bearer eyJhbGciOi"]:
         assert secret not in _SECRET_RE.sub("[hidden]", f"error near {secret} here"), secret
     assert _SECRET_RE.sub("[hidden]", "model gemini-3.8-flash not found") == "model gemini-3.8-flash not found"
+
+
+async def test_out_of_credit_stops_the_reviewer():
+    b = _backend(Provider.OPENAI)
+
+    async def create(**kwargs):
+        raise openai.RateLimitError("quota", response=_resp(429),
+                                    body={"error": {"message": "You exceeded your current quota", "code": "insufficient_quota"}})
+
+    b._client.chat.completions.create = create
+    with pytest.raises(FatalError) as info:
+        await b.complete([], {}, 30)
+    assert info.value.kind == "out_of_credit" and info.value.stops_backend is True
+    await b.aclose()
+
+
+async def test_wrong_model_name_has_its_own_kind():
+    b = _backend(Provider.OPENAI)
+
+    async def create(**kwargs):
+        raise openai.NotFoundError("missing", response=_resp(404), body={"error": {"message": "model not found"}})
+
+    b._client.chat.completions.create = create
+    with pytest.raises(FatalError) as info:
+        await b.complete([], {}, 30)
+    assert info.value.kind == "model_not_found" and info.value.stops_backend is True
+    await b.aclose()
+
+
+async def test_rate_limit_kind_and_retry_notice():
+    from pipeline.llm import RunContext, structured_call
+    from pydantic import BaseModel
+
+    class Out(BaseModel):
+        ok: bool
+
+    notices = []
+    attempts = {"n": 0}
+
+    class Flaky:
+        label = "openai:m"
+
+        async def complete(self, messages, response_format, timeout):
+            attempts["n"] += 1
+            if attempts["n"] == 1:
+                raise RetryableError("slow down", retry_after=0, kind="rate_limited")
+            return '{"ok": true}'
+
+    ctx = RunContext()
+    ctx.notify = lambda *a: notices.append(a)
+    out = await structured_call(Flaky(), system="s", payload={}, schema=Out, ctx=ctx)
+    assert out.ok and notices and notices[0][0] == "openai:m" and notices[0][1] == "rate_limited"
+
+
+async def test_falls_back_when_a_service_rejects_json_schema():
+    b = OpenAICompatBackend(ModelConfig(provider=Provider.CUSTOM, api_key=SecretStr("sk-test-secret"),
+                                        model="m", base_url="https://api.example.com/v1"))
+    seen = []
+
+    async def create(**kwargs):
+        seen.append(kwargs.get("response_format"))
+        if kwargs.get("response_format", {}).get("type") == "json_schema":
+            raise openai.BadRequestError("bad", response=_resp(400),
+                                         body={"error": {"message": "response_format json_schema is not supported"}})
+        msg = type("M", (), {"content": "{}"})
+        return type("R", (), {"choices": [type("C", (), {"message": msg})]})
+
+    b._client.chat.completions.create = create
+    fmt = {"type": "json_schema", "json_schema": {"name": "Out", "schema": {"type": "object"}}}
+    assert await b.complete([{"role": "user", "content": "x"}], fmt, 30) == "{}"
+    assert seen[0]["type"] == "json_schema" and seen[-1] in ({"type": "json_object"}, None)
+    await b.aclose()
+
+
+async def test_custom_service_refuses_private_addresses(monkeypatch):
+    import socket
+    from pipeline.llm import make_client
+
+    def fake_getaddrinfo(host, port, *a, **k):
+        return [(socket.AF_INET, socket.SOCK_STREAM, 6, "", ("10.0.0.7", port))]
+
+    monkeypatch.setattr(socket, "getaddrinfo", fake_getaddrinfo)
+    b = OpenAICompatBackend(ModelConfig(provider=Provider.CUSTOM, api_key=SecretStr("sk-test-secret"),
+                                        model="m", base_url="https://looks-public.example.com/v1"))
+    with pytest.raises(FatalError) as info:
+        await b.complete([{"role": "user", "content": "x"}], {"type": "json_object"}, 5)
+    assert "private" in str(info.value).lower()
+    await b.aclose()

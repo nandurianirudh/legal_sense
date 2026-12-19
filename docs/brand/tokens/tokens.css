@@ -1,0 +1,43 @@
+/* LegalSense design tokens. The app imports this file; change colours here, not in components. */
+:root {
+  /* Brand */
+  --ls-violet: #7C5CFF;
+  --ls-coral: #FF6B8B;
+  --ls-peach: #FFB36B;
+  --ls-ink: #1A1530;
+  --ls-muted: #5D5873;
+  --ls-mist: #FBF9FF;
+  --ls-line: #E7E1F5;
+  --ls-tint: #F6F2FF;
+  --ls-highlight: #FFE27A;
+  --ls-gradient: linear-gradient(90deg, #7C5CFF, #FF6B8B);
+
+  /* Risk (also used for thumbs: up = low, sideways = medium, down = high) */
+  --ls-high: #D93A48;
+  --ls-high-bg: #FDECEE;
+  --ls-medium: #B86E00;
+  --ls-medium-bg: #FFF4E0;
+  --ls-low: #178A5C;
+  --ls-low-bg: #E9F8F0;
+  --ls-none: #6E6987;
+  --ls-none-bg: #F1EEF8;
+
+  /* Reviewer characters: [main, light] */
+  --ls-r1: #7C5CFF; --ls-r1-light: #A993FF;
+  --ls-r2: #FF6B8B; --ls-r2-light: #FF9DB1;
+  --ls-r3: #F59E0B; --ls-r3-light: #FFC970;
+  --ls-judge: #2A1F5C; --ls-judge-light: #5B3DD9; --ls-judge-cap: #FFC970;
+
+  /* Surfaces */
+  --ls-glass: rgba(255, 255, 255, 0.74);
+  --ls-glass-edge: rgba(255, 255, 255, 0.95);
+  --ls-shadow: 0 10px 40px rgba(76, 52, 180, 0.10);
+  --ls-shadow-sm: 0 4px 18px rgba(76, 52, 180, 0.06);
+  --ls-radius-lg: 24px;
+  --ls-radius: 16px;
+  --ls-radius-sm: 10px;
+
+  /* Type */
+  --ls-font: 'Plus Jakarta Sans Variable', 'Plus Jakarta Sans', system-ui, sans-serif;
+  --ls-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, monospace;
+}

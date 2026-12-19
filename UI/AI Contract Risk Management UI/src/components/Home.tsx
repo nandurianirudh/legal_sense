@@ -6,7 +6,8 @@ import { Disclaimer, Face, Speeds } from './common';
 import { ScannedPdf } from './ErrorScreens';
 
 const ICONS: Record<string, string> = {
-  laptop: '\u{1F4BB}', home: '\u{1F3E0}', nda: '\u{1F910}', briefcase: '\u{1F4BC}', letter: '\u{1F4DD}', cloud: '☁', file: '\u{1F4C4}',
+  laptop: '\u{1F4BB}', home: '\u{1F3E0}', nda: '\u{1F910}', handshake: '\u{1F91D}', briefcase: '\u{1F4BC}', chart: '\u{1F4CA}',
+  letter: '\u{1F4DD}', cloud: '☁', file: '\u{1F4C4}',
 };
 
 export type Doc = { text: string; filename: string };
@@ -30,7 +31,7 @@ export function Home({ speed, setSpeed, onDemo, onDoc }: HomeProps) {
         </div>
         <h1>Contract review by an <span className="grad">AI council</span>.</h1>
         <p className="lead">
-          Upload a lease, NDA, offer letter or service agreement. One to three AI reviewers score every clause,
+          Upload a rental agreement, NDA, offer letter or service agreement. One to three AI reviewers score every clause,
           talk it out where they disagree, and a judge settles the rest. You get the clauses to fix first and safer wording, side by side.
         </p>
       </section>
@@ -42,7 +43,7 @@ export function Home({ speed, setSpeed, onDemo, onDoc }: HomeProps) {
         <b>Private by design.</b> Your file is read in this browser. Your key stays in this tab and passes through
         the LegalSense server only for the review you start. Nothing is stored or logged.
       </div>
-      <div style={{ marginTop: 12 }}><Disclaimer /></div>
+      <Disclaimer />
     </main>
   );
 }
@@ -58,7 +59,7 @@ function SampleCard({ speed, setSpeed, onDemo }: { speed: number; setSpeed: (s: 
     <section className="card glass start samples">
       <div className="kicker">No key needed</div>
       <h2>Watch a sample</h2>
-      <p className="mut">A replay of a real run with three reviewers, council and judge included. The documents are fictional samples written for this demo.</p>
+      <p className="mut">A replay of a real run with three reviewers, council and judge included. The documents are fictional, written for these samples.</p>
       {samples && !samples.length ? <p className="err">No samples are available right now.</p> : (
         <div className="chips">
           {(samples || []).map(s => (
@@ -110,6 +111,8 @@ function OwnCard({ onDoc }: { onDoc: (doc: Doc) => void }) {
         <div className="kicker">Your own key</div>
         <h2>Check your own contract</h2>
         <p className="mut">Bring a key from OpenAI, Anthropic or Google, or any OpenAI-compatible service. One key can run a full council.</p>
+      </div>
+      <div className="ownfoot">
         <div className="tip"><b>Tip:</b> Markdown (.md) gives the fewest errors, because its headings mark where each clause starts.</div>
         {!scanned && <button className="link small" onClick={() => setPaste(p => !p)}>{paste ? 'Upload a file instead' : 'Or paste the text'}</button>}
       </div>

@@ -286,6 +286,8 @@ export type Mood = 'thinking' | 'happy' | 'worried' | 'talking';
 
 /** How a reviewer looks right now. */
 export function moodOf(s: LiveState, model: string): Mood {
+  // A reviewer that stopped looks the same everywhere it appears.
+  if (s.failedModels[model]) return 'worried';
   if (s.stage === 'council' && !s.report) return 'talking';
   const mine = s.cards.map(c => c.scores[model]).filter((v): v is number => typeof v === 'number');
   if (!mine.length) return 'thinking';
@@ -295,4 +297,4 @@ export function moodOf(s: LiveState, model: string): Mood {
 
 export type Band = 'up' | 'side' | 'down';
 export const band = (score: number): Band => (score < 4 ? 'up' : score < 8 ? 'side' : 'down');
-export const BAND_WORD: Record<Band, string> = { up: 'Looks fine', side: 'Worth a look', down: 'Push back' };
+export const BAND_WORD: Record<Band, string> = { up: 'Looks fine', side: 'Medium risk', down: 'High risk' };

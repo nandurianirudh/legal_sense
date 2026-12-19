@@ -8,6 +8,7 @@
 .doc p+p{margin-top:10px}
 .doc ul,.doc ol{margin:8px 0 0 20px}
 .doc li{margin-top:6px}
+.doc ul+p,.doc ol+p{margin-top:14px}
 .doc details{border-top:1px solid var(--line);padding:14px 0}
 .doc details:first-of-type{border-top:0}
 .doc summary{cursor:pointer;font-weight:800;font-size:16px;list-style:none;display:flex;justify-content:space-between;gap:12px}
@@ -23,7 +24,7 @@
 .flow div{padding:14px;border-radius:16px;background:#fff;border:1px solid var(--line)}
 .flow b{display:block}
 .flow span{font-size:13px;color:var(--mut)}
-.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
 .cta a{text-decoration:none}
-@media (max-width:860px){.doc h1{font-size:30px}.flow{grid-template-columns:1fr 1fr}.who{flex-direction:column}}
+@media (max-width:860px){.doc h1{font-size:30px}.doc section{padding:16px}.flow{grid-template-columns:1fr 1fr}.who{flex-direction:column}}
 .terms h2{margin-top:24px;font-size:19px}.terms h2:first-child{margin-top:0}.terms ul{margin-top:8px}.terms li+li{margin-top:6px}

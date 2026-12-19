@@ -1,8 +1,8 @@
 import { useId, type ReactNode } from 'react';
-import type { ClauseResult, RiskLevel } from '../lib/types';
-import { scoreText } from '../lib/format';
+import type { ClauseResult } from '../lib/types';
+import { fmtScore, scoreText } from '../lib/format';
 import type { Part } from '../lib/diff';
-import { band, type Band, type Mood } from '../lib/live';
+import { band, BAND_WORD, type Band, type Mood } from '../lib/live';
 import { providerInfo } from '../lib/providers';
 
 
@@ -98,9 +98,9 @@ export function Thumb({ b, size = 14 }: { b: Band; size?: number }) {
 export function Reaction({ score, size = 14, label }: { score: number; size?: number; label?: boolean }) {
   const b = band(score);
   return (
-    <span className={`react ${b}`} title={`${score.toFixed(1)}: ${b === 'up' ? 'looks fine' : b === 'side' ? 'worth a look' : 'push back'}`}>
+    <span className={`react ${b}`} title={`${fmtScore(score)} of 10: ${BAND_WORD[b].toLowerCase()}`}>
       <Thumb b={b} size={size} /><span className="mono">{Number.isInteger(score) ? score : score.toFixed(1)}</span>
-      {label && <span>{b === 'up' ? 'Looks fine' : b === 'side' ? 'Worth a look' : 'Push back'}</span>}
+      {label && <span>{BAND_WORD[b]}</span>}
     </span>
   );
 }
@@ -116,18 +116,26 @@ export function ModelLabel({ label, light }: { label: string; light?: boolean })
   );
 }
 
-export function TopBar({ mode, right, onHome }: { mode: 'demo' | 'live' | null; right?: ReactNode; onHome: () => void }) {
+export function TopBar({ mode, finished, onHome }: { mode: 'demo' | 'live' | null; finished?: 'Finished' | 'Stopped' | null; onHome: () => void }) {
   return (
     <header className="top noprint">
       <button className="logo" onClick={onHome} aria-label="LegalSense home"><Wordmark /></button>
       <div className="sp" />
       {mode === 'demo' && <span className="pill demo"><span className="long">Sample: replay of a real run</span><span className="short">Sample</span></span>}
-      {mode === 'live' && <span className="pill live"><span className="dot" /><span className="long">Live: your key, this tab only</span><span className="short">Live</span></span>}
-      {right}
+      {mode === 'live' && !finished && <span className="pill live"><span className="dot" /><span className="long">Live: your key, this tab only</span><span className="short">Live</span></span>}
+      {mode === 'live' && finished && <span className="pill finished"><span className="long">{finished}: your key was not stored</span><span className="short">{finished}</span></span>}
       <nav className="nav glassy" aria-label="Pages">
         <a href="/how-the-council-works">How the council works</a>
         <a href="/faq">FAQ</a>
       </nav>
+      <details className="sitemenu">
+        <summary aria-label="Menu" className="iconbtn">☰</summary>
+        <div className="menupop glassy">
+          <a href="/how-the-council-works">How the council works</a>
+          <a href="/faq">FAQ</a>
+          <a href="/terms">Terms and privacy</a>
+        </div>
+      </details>
     </header>
   );
 }
@@ -142,8 +150,6 @@ export function Disclaimer({ compact }: { compact?: boolean }) {
     </div>
   );
 }
-
-export const LEVEL_SHORT: Record<RiskLevel, string> = { high: 'H', medium: 'M', low: 'L', none: 'L', unknown: '?' };
 
 export function Badge({ c }: { c: ClauseResult }) {
   return <span className={`badge b-${c.risk_level === 'unknown' ? 'none' : c.risk_level === 'none' ? 'low' : c.risk_level}`}>{scoreText(c)}</span>;

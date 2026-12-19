@@ -7,7 +7,7 @@ const BUBBLE_SECS = 4;
 
 const TAG = { analyze: 'First read', council: 'Council', arbitrate: 'Ruling' } as const;
 
-/** The score line: "7 of 10 · worth a look", "Changed 2 → 3 of 10 · looks fine", "Kept 3 of 10 · ...". */
+/** The score line: "7 of 10 · medium risk", "Changed 2 → 3 of 10 · looks fine", "Kept 3 of 10 · ...". */
 export function scoreLine(th: Thought, first: number | undefined): string {
   if (th.score == null) return '';
   const word = BAND_WORD[band(th.score)].toLowerCase();
@@ -56,13 +56,13 @@ export function Bubble({ s, who, speed, onPick, idle }: {
   const go = (d: number) => { setPaused(true); setI((at + d + ids.length) % ids.length); };
   const tag = TAG[latest.stage as keyof typeof TAG] || 'Note';
   return (
-    <div className="bubble talk" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
+    <div className="bubble" onMouseEnter={() => setHold(true)} onMouseLeave={() => setHold(false)}>
       <div className="bhead">
         <span className={`btag st-${latest.stage}`}>{tag}</span>
         {ids.length > 1 && (
           <span className="bnav">
             <button aria-label="Previous clause" onClick={() => go(-1)}>‹</button>
-            <span aria-live="polite">{at + 1} of {ids.length}</span>
+            <span aria-live="polite">{at + 1} of {ids.length} riskiest</span>
             <button aria-label="Next clause" onClick={() => go(1)}>›</button>
             <button className="bplay" aria-label={paused ? 'Play' : 'Pause'} onClick={() => setPaused(p => !p)}>{paused ? '▶' : '❚❚'}</button>
           </span>

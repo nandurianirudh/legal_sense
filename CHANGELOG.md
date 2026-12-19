@@ -5,6 +5,42 @@ All notable changes to LegalSense. Newest first. The format follows
 
 ## [Unreleased]
 
+### Changed: final consistency pass
+- One set of risk words everywhere: High risk, Medium risk, Looks fine. The
+  gauge, filters, clause picker, bubbles, tallies, council results and PDF no
+  longer use "worth a look", "push back", "low risk" or H, M and L letters.
+  Clauses with no answer are "Not checked" everywhere, the PDF included.
+- The gauge says why when the level is above the average, for example "Because
+  2 clauses are high risk".
+- A reviewer that stops gets a warning card and a Change model button that goes
+  back to setup with the same keys and models; its face is the same everywhere.
+- The header tag reads Finished or Stopped when the run ends. Download moved
+  into the report title row. The judge step is greyed, not struck through,
+  when no judge was needed, and the judge tag hides then.
+- Clause notes says which clause it shows and scrolls the clause strip to it.
+- Report: Accept is the main button and Skip a text link; the redline bar says
+  how many suggested changes the file will hold. Clause headings read
+  "Clause 1, Term". The clause list shows scores instead of letters.
+- Live run: one place for the time and Stop on every screen; the report button
+  is full width on phones. One time estimate on screen. Times read "11
+  seconds".
+- Phone: one-row header with a menu, main buttons full width, tap targets at
+  least 40px, no dangling dots in the footer, the drop area before the tip,
+  fix-first rows on two lines, the board fades at its right edge.
+- Look and feel: five button styles, one shade per risk level, coral for the
+  council and navy for the judge, one corner size, one message box shape,
+  hover looks on buttons, focus rings that keep their shape and one on the key
+  box. The header lines up with the page on laptops; one reviewer gets a full
+  width card; the board fills its card.
+- Info pages share the app's footer and header menu and one pair of end
+  buttons.
+- Wording: rental agreement, checklist, sample and clauses each named one way;
+  plainer setup words ("Works best", "Shared speed limit", "found without
+  using your key"); sentence case on status tags; board legend and FAQ match
+  half scores; a rejected setting is explained in plain words.
+- Fixed a class name clash that made board cells in the council oversized.
+- Mutual NDA and the consulting sample have their own icons.
+
 ### Added
 - Council glow redesign: new home, setup, live run and report screens, the
   marked-up page logo, Plus Jakarta Sans and JetBrains Mono, and a brand guide

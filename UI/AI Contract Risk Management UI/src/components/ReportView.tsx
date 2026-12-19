@@ -1,16 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ClauseResult, Decision, RiskLevel, RunResult } from '../lib/types';
-import { byRisk, clauseTitle, firstSentences, LEVEL_NAME, overallLabel, plainSummary, reasons, resolutionText, scoreText, shownCounts, shownLevel, typeLabel } from '../lib/format';
+import { byRisk, clauseShort, clauseTitle, firstSentences, LEVEL_NAME, overallBecause, overallLabel, plainSummary, reasons, resolutionText, scoreText, secondsText, shownCounts, shownLevel, typeLabel } from '../lib/format';
 import { wordDiff } from '../lib/diff';
 import { rulesetName } from '../lib/rulesets';
-import { Disclaimer, Face, LEVEL_SHORT, ModelLabel, Reaction, Redline } from './common';
+import { Disclaimer, Face, ModelLabel, Reaction, Redline } from './common';
 
 type Filter = 'all' | 'high' | 'medium' | 'low';
 const LEGEND: Record<'high' | 'medium' | 'low', (n: number) => string> = {
   high: () => 'high risk', medium: () => 'medium risk', low: n => (n === 1 ? 'looks fine' : 'look fine'),
 };
 
-export function ReportView({ run, decisions, setDecision, onRedline }: {
+export function ReportView({ run, decisions, setDecision, onRedline, actions }: {
+  actions?: React.ReactNode;
   run: RunResult;
   decisions: Record<string, Decision>;
   setDecision: (id: string, d: Decision | null) => void;
@@ -42,25 +43,27 @@ export function ReportView({ run, decisions, setDecision, onRedline }: {
 
   const meta = [
     `${s.clauses} clauses`,
-    report.ruleset_id ? `${rulesetName(report.ruleset_id)} rules` : null,
+    report.ruleset_id ? `${rulesetName(report.ruleset_id)} checklist` : null,
     report.models.length ? `${report.models.length} reviewer${report.models.length > 1 ? 's' : ''}` : null,
     council ? `${council} settled by the council` : null,
-    judged ? `${judged} by the judge` : null,
-    report.duration_secs ? `${Math.round(report.duration_secs)} s` : null,
+    judged ? `${judged} settled by the judge` : null,
+    report.duration_secs != null ? secondsText(report.duration_secs) : null,
   ].filter(Boolean).join(' · ');
 
   return (
     <main className="wrap report">
       <div className="runhead">
         <div style={{ minWidth: 0 }}>
-          <div className="small mut">Report{run.demo ? ' · sample' : ''}</div>
+          <div className="small mut">{run.demo ? 'Sample report' : 'Report'}</div>
           <h1 className="ellip">{run.filename}</h1>
           <div className="small mut">{meta}</div>
         </div>
+        <div className="sp" />
+        {actions}
       </div>
 
       <section className="card glass summary">
-        <Gauge score={s.average_score} level={s.overall_level} label={overallLabel(s)} />
+        <Gauge score={s.average_score} level={s.overall_level} label={overallLabel(s)} because={overallBecause(s)} />
         <div className="sumtext">
           <div className="kicker">In plain words</div>
           <p>{lead.replace(/ Start with these:$/, '')}</p>
@@ -106,29 +109,29 @@ export function ReportView({ run, decisions, setDecision, onRedline }: {
             {(['all', 'high', 'medium', 'low'] as Filter[]).map(f => (
               <button key={f} className={filter === f ? 'on' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}
                 title={f === 'all' ? 'All clauses' : f === 'low' ? 'Looks fine' : `${f === 'high' ? 'High' : 'Medium'} risk`}>
-                {f === 'all' ? `All ${s.clauses}` : `${LEVEL_SHORT[f]} ${counts[f]}`}
+                {f === 'all' ? `All ${s.clauses}` : `${f === 'low' ? 'Looks fine' : f === 'high' ? 'High' : 'Medium'} ${counts[f]}`}
               </button>
             ))}
           </div>
           <div className="plist">
             {list.map(c => (
               <button key={c.clause_id} className={`pit ${c.clause_id === selected?.clause_id ? 'on' : ''}`} onClick={() => pick(c.clause_id)} aria-current={c.clause_id === selected?.clause_id}>
-                <span className={`lt ${shownLevel(c.risk_level)}`} aria-label={LEVEL_NAME[c.risk_level]}>{LEVEL_SHORT[shownLevel(c.risk_level)]}</span>
-                <span className="ellip">{clauseTitle(c)}</span>
+                <span className={`lt ${shownLevel(c.risk_level)}`} title={LEVEL_NAME[c.risk_level]}><span className="sr">{LEVEL_NAME[c.risk_level]}, </span>{scoreText(c)}</span>
+                <span className="ellip">{clauseShort(c)}</span>
                 {decisions[c.clause_id] === 'accepted' && <span className="acc" aria-label="accepted">✓</span>}
                 {decisions[c.clause_id] === 'skipped' && <span className="skp">skip</span>}
               </button>
             ))}
             {!list.length && <p className="small mut" style={{ padding: 10 }}>No clauses at this level.</p>}
           </div>
-          <div className="small mut pfoot">{accepted} of {fixes.length} changes accepted{skipped ? `, ${skipped} skipped` : ''}</div>
+          <div className="small mut pfoot">{accepted} of {fixes.length} suggested changes accepted{skipped ? `, ${skipped} skipped` : ''}</div>
         </nav>
 
         <div ref={detailRef} className="detailwrap">
           <label className="clausesel">
             <span className="sr">Clause</span>
             <select className="in" value={selected?.clause_id} onChange={e => pick(e.target.value)}>
-              {list.map(c => <option key={c.clause_id} value={c.clause_id}>{LEVEL_SHORT[c.risk_level]} · {clauseTitle(c)}</option>)}
+              {list.map(c => <option key={c.clause_id} value={c.clause_id}>{clauseTitle(c)} · {LEVEL_NAME[c.risk_level]}</option>)}
             </select>
           </label>
           {selected && <ClauseDetail c={selected} models={report.models} judge={report.judge ?? null}
@@ -139,8 +142,8 @@ export function ReportView({ run, decisions, setDecision, onRedline }: {
 
       <section className="card glass redlinebar">
         <div style={{ flex: 1 }}>
-          <b>{accepted} change{accepted === 1 ? '' : 's'} accepted</b>
-          <div className="small mut">The redline is a Word file with tracked changes. It includes every suggestion you did not skip. It is built in your browser.</div>
+          <b>{fixes.length - skipped} suggested change{fixes.length - skipped === 1 ? '' : 's'} in the redline: {accepted} accepted, {skipped} skipped</b>
+          <div className="small mut">The redline is a Word file with tracked changes, built in your browser. It has every suggested change except the ones you skip.</div>
         </div>
         <button className="btn pri" disabled={busy || !fixes.length} onClick={async () => { setBusy(true); try { await onRedline(); } finally { setBusy(false); } }}>
           {busy ? 'Building...' : 'Download redline'}
@@ -181,8 +184,8 @@ function ClauseDetail({ c, models, judge, decision, setDecision, onPrev, onNext 
               <span key={m} className="rr">
                 <Face who={i} mood={v == null ? 'neutral' : v >= 8 ? 'worried' : v < 4 ? 'happy' : 'thinking'} size={26} />
                 <ModelLabel label={m} />
-                {v != null ? <Reaction score={v} size={13} /> : <span className="small mut">no answer</span>}
-                {judge === m && c.resolution === 'arbitration' && <span className="judgetag small">judge</span>}
+                {v != null ? <Reaction score={v} size={13} /> : <span className="small mut">No answer</span>}
+                {judge === m && c.resolution === 'arbitration' && <span className="judgebadge">Judge</span>}
               </span>
             );
           })}
@@ -205,14 +208,14 @@ function ClauseDetail({ c, models, judge, decision, setDecision, onPrev, onNext 
             <div><div className="sidelbl sugg">Suggested</div><div className="tx"><Redline parts={parts} show="after" /></div></div>
           </div>
           <div className="decide">
-            <button className={`btn sm ${decision === 'accepted' ? 'pri' : ''}`} aria-pressed={decision === 'accepted'} onClick={() => setDecision(decision === 'accepted' ? null : 'accepted')}>
+            <button className="btn pri acceptbtn" aria-pressed={decision === 'accepted'} onClick={() => setDecision(decision === 'accepted' ? null : 'accepted')}>
               {decision === 'accepted' ? '✓ Accepted' : 'Accept'}
             </button>
-            <button className="btn sm" aria-pressed={decision === 'skipped'} onClick={() => setDecision(decision === 'skipped' ? null : 'skipped')}>
+            <button className={`link skipbtn ${decision === 'skipped' ? 'on' : ''}`} aria-pressed={decision === 'skipped'} onClick={() => setDecision(decision === 'skipped' ? null : 'skipped')}>
               {decision === 'skipped' ? 'Skipped' : 'Skip'}
             </button>
             <span className="sp" />
-            <button className="link small" onClick={async () => { try { await navigator.clipboard.writeText(c.suggested_correction!); setCopied(true); } catch { /* ignore */ } }}>{copied ? 'Copied' : 'Copy the suggested wording'}</button>
+            <button className="link small copybtn" onClick={async () => { try { await navigator.clipboard.writeText(c.suggested_correction!); setCopied(true); } catch { /* ignore */ } }}>{copied ? 'Copied' : 'Copy the suggested wording'}</button>
           </div>
         </>
       ) : (
@@ -227,7 +230,7 @@ function ClauseDetail({ c, models, judge, decision, setDecision, onPrev, onNext 
 }
 
 /** A half-circle meter: green to amber to red, with the needle at the average clause score. */
-export function Gauge({ score, level, label }: { score: number | null; level: RiskLevel; label: string }) {
+export function Gauge({ score, level, label, because }: { score: number | null; level: RiskLevel; label: string; because?: string | null }) {
   const v = score == null ? 0 : Math.max(0, Math.min(10, score));
   const angle = -90 + (v / 10) * 180;
   const arc = (from: number, to: number) => {
@@ -245,7 +248,8 @@ export function Gauge({ score, level, label }: { score: number | null; level: Ri
         <circle cx="100" cy="100" r="7" className="hub" />
       </svg>
       <div className={`glabel ${level}`}>{label}</div>
-      <div className="small mut">{score == null ? 'No clause was scored' : <>Average clause score <b className="mono">{score.toFixed(1)}</b> / 10</>}</div>
+      {because && <div className={`gbecause ${level}`}>{because}</div>}
+      <div className="small mut">{score == null ? 'No clause was checked' : <>Average clause score <b className="mono">{score.toFixed(1)}</b> of 10</>}</div>
     </div>
   );
 }

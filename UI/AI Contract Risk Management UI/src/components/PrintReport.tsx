@@ -1,6 +1,6 @@
 import { useEffect, useMemo } from 'react';
 import type { ClauseResult, Decision, RunResult } from '../lib/types';
-import { byRisk, typeLabel, clauseTitle, overallLabel, LEVEL_NAME, mainIssue, modelName, plainSummary, reasons, scoreText } from '../lib/format';
+import { byRisk, typeLabel, clauseTitle, overallLabel, LEVEL_NAME, mainIssue, modelName, plainSummary, reasons, scoreText, shownLevel } from '../lib/format';
 import { wordDiff } from '../lib/diff';
 import { isUsed } from '../lib/exports';
 import { Disclaimer, Redline, Wordmark } from './common';
@@ -21,7 +21,7 @@ export function PrintReport({ run, decisions, onClose, autoPrint }: {
 
   useEffect(() => {
     const prev = document.title;
-    document.title = `${run.filename} - LegalSense report`;
+    document.title = `${run.filename}, LegalSense report`;
     const t = autoPrint ? window.setTimeout(() => window.print(), 400) : undefined;
     return () => { document.title = prev; if (t) clearTimeout(t); };
   }, [run, autoPrint]);
@@ -29,7 +29,7 @@ export function PrintReport({ run, decisions, onClose, autoPrint }: {
   return (
     <div className="printwrap">
       <div className="printbar">
-        <button className="btn sm" onClick={onClose}>&#8592; Back</button>
+        <button className="btn sm" onClick={onClose}>&#8592; Back to the report</button>
         <button className="btn sm pri" onClick={() => window.print()}>Print or save as PDF</button>
       </div>
       <div className="page">
@@ -40,18 +40,18 @@ export function PrintReport({ run, decisions, onClose, autoPrint }: {
         <div className="small mut" style={{ marginTop: 4 }}>
           Reviewed {date} &middot; {s.clauses} clauses
           {report.models.length > 0 && <> &middot; {report.models.map(modelName).join(', ')}</>}
-          {' '}&middot; rule set: {rulesetName(report.ruleset_id)}
+          {' '}&middot; Checklist: {rulesetName(report.ruleset_id)}
         </div>
         <div style={{ display: 'grid', gridTemplateColumns: '170px 1fr', gap: 20, marginTop: 22, border: '1px solid var(--line)', borderRadius: 12, padding: 16 }}>
           <div>
             <div className="small mut">Overall</div>
             <div style={{ fontSize: 30, fontWeight: 800, color: COL[s.overall_level] }}>{overallLabel(s)}</div>
-            {s.average_score != null && <div className="small mut">Average {s.average_score.toFixed(1)} / 10</div>}
+            {s.average_score != null && <div className="small mut">Average {s.average_score.toFixed(1)} of 10</div>}
             <div className="stack" style={{ height: 8 }}>{['high', 'medium', 'low', 'none'].map(k => <i key={k} style={{ width: `${((s.by_level[k] || 0) / Math.max(1, s.clauses)) * 100}%`, background: COL[k] }} />)}</div>
-            <div className="small">{s.by_level.high || 0} high &middot; {s.by_level.medium || 0} medium &middot; {(s.by_level.low || 0) + (s.by_level.none || 0)} look fine</div>
+            <div className="small">{s.by_level.high || 0} high risk &middot; {s.by_level.medium || 0} medium risk &middot; {(s.by_level.low || 0) + (s.by_level.none || 0)} {(s.by_level.low || 0) + (s.by_level.none || 0) === 1 ? 'looks' : 'look'} fine</div>
           </div>
           <div>
-            <div className="small mut">In plain English</div>
+            <div className="small mut">In plain words</div>
             <p style={{ marginTop: 3 }}>{lead}</p>
             <ul className="top3">{watch.map(c => <li key={c.clause_id}><b>{clauseTitle(c)}:</b> {mainIssue(c)}</li>)}</ul>
           </div>
@@ -63,8 +63,8 @@ export function PrintReport({ run, decisions, onClose, autoPrint }: {
             {rows.map(c => (
               <tr key={c.clause_id}>
                 <td>{clauseTitle(c)}</td>
-                <td className="mut">{typeLabel(c) || 'Not covered'}</td>
-                <td><span className={`badge b-${c.risk_level === 'unknown' ? 'none' : c.risk_level}`}>{scoreText(c)}</span></td>
+                <td className="mut">{typeLabel(c) || 'Not checked'}</td>
+                <td><span className={`badge b-${c.risk_level === 'unknown' ? 'none' : shownLevel(c.risk_level)}`}>{scoreText(c)}</span></td>
                 <td>{mainIssue(c)}</td>
               </tr>
             ))}
@@ -90,7 +90,7 @@ function Detail({ c, used }: { c: ClauseResult; used: boolean }) {
     <div style={{ borderTop: '1.5px solid var(--ink)', paddingTop: 10, marginTop: 18, breakInside: 'avoid-page' }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
         <b style={{ fontSize: 14 }}>{clauseTitle(c)}</b>
-        <span className={`badge b-${c.risk_level}`}>{LEVEL_NAME[c.risk_level]} &middot; {scoreText(c)}</span>
+        <span className={`badge b-${shownLevel(c.risk_level)}`}>{LEVEL_NAME[c.risk_level]} &middot; {scoreText(c)}</span>
         <span className="small mut">{typeLabel(c)}</span>
       </div>
       {reasons(c).length > 0 && <><div className="lbl">Why</div><ul className="reasons">{reasons(c).map((r, i) => <li key={i}>{r}</li>)}</ul></>}

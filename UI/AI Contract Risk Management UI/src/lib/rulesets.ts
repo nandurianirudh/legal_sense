@@ -11,7 +11,7 @@ export interface RuleSetInfo {
 
 /** Used when the server list cannot be fetched, so a live run can still start. */
 export const FALLBACK_RULESETS: RuleSetInfo[] = [
-  { id: 'residential_lease', name: 'Residential lease (India)' },
+  { id: 'residential_lease', name: 'Rental agreement (India)' },
   { id: 'nda', name: 'Non-disclosure agreement (India)' },
   { id: 'freelance', name: 'Freelance or contractor agreement (India)' },
   { id: 'employment_offer', name: 'Employment offer letter (India)' },
@@ -28,7 +28,9 @@ export async function loadRulesets(): Promise<RuleSetInfo[]> {
     if (!Array.isArray(list) || !list.length) return FALLBACK_RULESETS;
     const order = FALLBACK_RULESETS.map(f => f.id);
     const rank = (id: string) => (order.includes(id) ? order.indexOf(id) : order.length);
-    return [...list].sort((a, b) => rank(a.id) - rank(b.id));
+    // Show the app's own names (the server's names also go into the prompt, so they stay as they are).
+    const shown = (r: RuleSetInfo) => ({ ...r, name: FALLBACK_RULESETS.find(f => f.id === r.id)?.name ?? r.name });
+    return [...list].map(shown).sort((a, b) => rank(a.id) - rank(b.id));
   } catch {
     return FALLBACK_RULESETS;
   }

@@ -5,7 +5,7 @@
   "buildCommand": "cd 'UI/AI Contract Risk Management UI' && npm run build",
   "outputDirectory": "UI/AI Contract Risk Management UI/build",
   "cleanUrls": true,
-  "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- api llm_council 'UI/AI Contract Risk Management UI' vercel.json requirements.txt docs/brand ':!llm_council/tests' ':!llm_council/scripts' ':!llm_council/examples' ':!*.md'",
+  "ignoreCommand": "git diff --quiet ${VERCEL_GIT_PREVIOUS_SHA:-HEAD^} HEAD -- api llm_council 'UI/AI Contract Risk Management UI' vercel.json .vercelignore requirements.txt docs/brand ':!llm_council/tests' ':!llm_council/scripts' ':!llm_council/examples' ':!*.md'",
   "functions": {
     "api/index.py": {
       "maxDuration": 250,

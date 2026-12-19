@@ -217,6 +217,7 @@ class ReportSummary(BaseModel):
 class Report(BaseModel):
     ruleset_id: str
     models: list[str]
+    judge: str | None = None          # the reviewer the user picked to judge, if any
     segmentation: SegmentationResult
     clauses: list[ClauseResult]
     summary: ReportSummary

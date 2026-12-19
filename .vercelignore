@@ -1,5 +1,10 @@
 # Not needed to build or run the deployment
-docs/
+# docs/brand/tokens holds the design tokens the UI imports, so only the rest of docs is left out
+docs/screenshots/
+docs/how-it-works.svg
+docs/brand/characters/
+docs/brand/logo/
+docs/brand/README.md
 Golden Clause/
 LLM_Investigation.ipynb
 llm_council/reports/

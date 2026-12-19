@@ -1,12 +1,21 @@
 [
   {
+    "id": "offer-letter",
+    "title": "Job offer letter",
+    "subtitle": "Notice, bond, non-compete",
+    "icon": "letter",
+    "filename": "offer letter.pdf",
+    "ruleset": "employment_offer",
+    "recorded": "2026-12-19"
+  },
+  {
     "id": "residential-lease",
     "title": "Rental agreement",
     "subtitle": "Bengaluru flat, 11 months",
     "icon": "home",
     "filename": "rental agreement.pdf",
     "ruleset": "residential_lease",
-    "recorded": "2026-12-14"
+    "recorded": "2026-12-19"
   },
   {
     "id": "nda",
@@ -15,7 +24,7 @@
     "icon": "nda",
     "filename": "nda.pdf",
     "ruleset": "nda",
-    "recorded": "2026-12-14"
+    "recorded": "2026-12-19"
   },
   {
     "id": "mutual-nda",
@@ -24,7 +33,7 @@
     "icon": "nda",
     "filename": "mutual nda.pdf",
     "ruleset": "nda",
-    "recorded": "2026-12-14"
+    "recorded": "2026-12-19"
   },
   {
     "id": "freelance-agreement",
@@ -33,7 +42,7 @@
     "icon": "briefcase",
     "filename": "freelance agreement.docx",
     "ruleset": "freelance",
-    "recorded": "2026-12-14"
+    "recorded": "2026-12-19"
   },
   {
     "id": "consulting-agreement",
@@ -42,16 +51,7 @@
     "icon": "briefcase",
     "filename": "consulting agreement.docx",
     "ruleset": "freelance",
-    "recorded": "2026-12-14"
-  },
-  {
-    "id": "offer-letter",
-    "title": "Job offer letter",
-    "subtitle": "Notice, bond, non-compete",
-    "icon": "letter",
-    "filename": "offer letter.pdf",
-    "ruleset": "employment_offer",
-    "recorded": "2026-12-14"
+    "recorded": "2026-12-19"
   },
   {
     "id": "saas-terms",
@@ -60,7 +60,7 @@
     "icon": "cloud",
     "filename": "terms of service.pdf",
     "ruleset": "saas_terms",
-    "recorded": "2026-12-14"
+    "recorded": "2026-12-19"
   },
   {
     "id": "it-service-agreement",
@@ -69,6 +69,6 @@
     "icon": "laptop",
     "filename": "it services agreement.pdf",
     "ruleset": "b2b_services",
-    "recorded": "2026-12-14"
+    "recorded": "2026-12-19"
   }
 ]

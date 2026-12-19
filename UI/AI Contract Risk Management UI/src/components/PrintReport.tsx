@@ -3,7 +3,7 @@ import type { ClauseResult, Decision, RunResult } from '../lib/types';
 import { byRisk, typeLabel, clauseTitle, overallLabel, LEVEL_NAME, mainIssue, modelName, plainSummary, reasons, scoreText } from '../lib/format';
 import { wordDiff } from '../lib/diff';
 import { isUsed } from '../lib/exports';
-import { Disclaimer, Redline } from './common';
+import { Disclaimer, Redline, Wordmark } from './common';
 import { rulesetName } from '../lib/rulesets';
 
 const COL: Record<string, string> = { high: 'var(--hi)', medium: 'var(--me)', low: 'var(--lo)', none: 'var(--no)', unknown: 'var(--no)' };
@@ -34,7 +34,7 @@ export function PrintReport({ run, decisions, onClose, autoPrint }: {
       </div>
       <div className="page">
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-          <div className="logo"><i>&#167;</i>LegalSense</div><span className="sp" /><span className="small mut">Contract risk report</span>
+          <Wordmark size={18} /><span className="sp" /><span className="small mut">Contract risk report</span>
         </div>
         <h1 style={{ fontSize: 26, marginTop: 26, overflowWrap: 'anywhere' }}>{run.filename}</h1>
         <div className="small mut" style={{ marginTop: 4 }}>
@@ -48,7 +48,7 @@ export function PrintReport({ run, decisions, onClose, autoPrint }: {
             <div style={{ fontSize: 30, fontWeight: 800, color: COL[s.overall_level] }}>{overallLabel(s)}</div>
             {s.average_score != null && <div className="small mut">Average {s.average_score.toFixed(1)} / 10</div>}
             <div className="stack" style={{ height: 8 }}>{['high', 'medium', 'low', 'none'].map(k => <i key={k} style={{ width: `${((s.by_level[k] || 0) / Math.max(1, s.clauses)) * 100}%`, background: COL[k] }} />)}</div>
-            <div className="small">{s.by_level.high || 0} high &middot; {s.by_level.medium || 0} medium &middot; {s.by_level.low || 0} low</div>
+            <div className="small">{s.by_level.high || 0} high &middot; {s.by_level.medium || 0} medium &middot; {(s.by_level.low || 0) + (s.by_level.none || 0)} look fine</div>
           </div>
           <div>
             <div className="small mut">In plain English</div>

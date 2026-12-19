@@ -85,8 +85,6 @@ def disagreement(items: list[ClauseAssessment], include_confidence: bool = True)
     if len(items) < 2:
         return None
     types = {a.clause_type for a in items}
-    if len(types) > 1:
-        return "type_conflict"
     if types == {None}:
         return None                    # nobody thinks a rule set type applies
     scores = [a.risk_score for a in items]
@@ -94,6 +92,10 @@ def disagreement(items: list[ClauseAssessment], include_confidence: bool = True)
         return "score_gap"
     if include_confidence and any(a.confidence < config.LOW_CONFIDENCE for a in items):
         return "low_confidence"
+    # Reviewers that agree on the risk but file the clause under different
+    # kinds are not sent to the council: merge() takes the majority kind. A
+    # council round and a judge's ruling over a label alone cost two calls and
+    # read as a dispute that is not there.
     return None
 
 
@@ -151,6 +153,12 @@ def arbitration_jobs(arbitrator: ChatBackend, clauses: list[Segment], text: str,
         vctx = {"allowed_types": rs.type_names, "expected_ids": [c.id for c in chunk]}
         yield arbitrator.label, (lambda p={"clauses": items}, v=vctx: structured_call(
             arbitrator, system=system, payload=p, schema=ArbitrationOutput, ctx=ctx, validation_context=v))
+
+
+def majority_type(items: Iterable[ClauseAssessment]) -> str | None:
+    """The clause type most reviewers named, ignoring reviewers that named none."""
+    counts = Counter(a.clause_type for a in items if a.clause_type)
+    return counts.most_common(1)[0][0] if counts else None
 
 
 def verdict_to_assessment(v: ArbitrationVerdict, balanced: bool) -> ClauseAssessment:

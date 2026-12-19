@@ -4,9 +4,11 @@ Record every example document in one go (from llm_council/):
 
     python -m scripts.record_demo
 
-Keys come from the .env file at the repo root (OPENAI_API_KEY,
-ANTHROPIC_API_KEY, GOOGLE_API_KEY). Every key that is set joins the panel; set
-all three to show the council. Keys are never written to a recording.
+Keys come from environment variables or the .env file at the repo root
+(OPENAI_API_KEY, ANTHROPIC_API_KEY, GOOGLE_API_KEY). Every key that is set joins
+the panel; set all three to show the council. Keys are never written to a
+recording. A recording keeps every event in full, including each reviewer's
+risks and reasons per clause, so the sample's Clause notes show real words.
 
 Other options:
 
@@ -53,6 +55,8 @@ async def record(text: str, ruleset: str) -> list[dict]:
             print(f"{events[-1]['t']:7.2f}s  {ev.type:8} {ev.message}{took}", flush=True)
     if not events or events[-1]["event"]["type"] != "result":
         raise RuntimeError(events[-1]["event"]["message"] if events else "the run did not start")
+    with_words = {cid for e in events for cid in ((e["event"].get("data") or {}).get("reasoning") or {})}
+    print(f"  Reasoning saved for {len(with_words)} clauses (shown in Clause notes when the sample plays).")
     return events
 
 

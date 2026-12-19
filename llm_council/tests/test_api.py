@@ -70,7 +70,12 @@ def test_requires_a_key_unless_server_keys_allowed(monkeypatch, simple_text):
     ({"provider": "openai", "api_key": KEY, "base_url": "https://169.254.169.254/v1"}, 400),
     ({"provider": "openai", "api_key": KEY, "base_url": "https://localhost/v1"}, 400),
     ({"provider": "openai", "api_key": KEY, "base_url": "https://api.openai.com:8443/v1"}, 400),
-    ({"provider": "mistral", "api_key": KEY}, 422),
+    ({"provider": "nope", "api_key": KEY}, 422),
+    ({"provider": "mistral", "api_key": KEY}, 400),  # needs a model name
+    ({"provider": "custom", "api_key": KEY, "model": "m"}, 400),  # needs an address
+    ({"provider": "custom", "api_key": KEY, "model": "m", "base_url": "https://10.0.0.5/v1"}, 400),
+    ({"provider": "custom", "api_key": KEY, "model": "m", "base_url": "https://router.internal/v1"}, 400),
+    ({"provider": "xai", "api_key": KEY, "model": "grok-4", "base_url": "https://evil.example.com/v1"}, 400),
     ({"provider": "openai", "api_key": "short"}, 422),
 ])
 def test_rejects_unsafe_models(model, status, simple_text):
@@ -188,3 +193,41 @@ def test_client_id_ignores_spoofable_forwarded_for(monkeypatch):
     assert app_module.client_id(req({"x-vercel-forwarded-for": "1.2.3.4"})) == "10.0.0.9"
     monkeypatch.setattr(app_module, "ON_VERCEL", True)
     assert app_module.client_id(req({"x-vercel-forwarded-for": "5.6.7.8", "x-forwarded-for": "1.2.3.4"})) == "5.6.7.8"
+
+
+def test_split_preview_needs_no_key_and_returns_offsets(simple_text):
+    client = TestClient(api.app)
+    r = client.post("/split", json={"text": simple_text})
+    assert r.status_code == 200
+    body = r.json()
+    assert body["passed"] and body["clauses"]
+    first = body["clauses"][0]
+    assert simple_text[first["start"]:first["end"]].strip()
+
+
+def test_new_request_shape_sends_reviewers_and_judge(fake_backends, simple_text):
+    client = TestClient(api.app)
+    r = client.post("/analyze/stream", json={
+        "text": simple_text,
+        "connections": [{"id": "k1", "provider": "openai", "api_key": KEY}],
+        "reviewers": [{"connection": "k1", "model": "gpt-x"}, {"connection": "k1", "model": "gpt-x"},
+                      {"connection": "k1", "model": "gpt-y"}],
+        "judge": 2,
+    })
+    assert r.status_code == 200, r.text
+    labels = [m.label for m in fake_backends["models"]]
+    assert labels == ["openai:gpt-x", "openai:gpt-x#2", "openai:gpt-y"]
+    assert KEY not in r.text
+
+
+@pytest.mark.parametrize("body", [
+    {"connections": [{"id": "k1", "provider": "openai", "api_key": KEY}], "reviewers": []},
+    {"connections": [{"id": "k1", "provider": "openai", "api_key": KEY}], "reviewers": [{"connection": "k2", "model": "m"}]},
+    {"connections": [{"id": "k1", "provider": "openai", "api_key": KEY}], "reviewers": [{"connection": "k1", "model": "m"}] * 4},
+    {"connections": [{"id": "k1", "provider": "openai", "api_key": KEY}], "reviewers": [{"connection": "k1", "model": "m"}],
+     "models": [{"provider": "openai", "api_key": KEY}]},
+])
+def test_new_request_shape_rejects_bad_reviewers(body, simple_text):
+    r = TestClient(api.app).post("/analyze/stream", json={"text": simple_text, **body})
+    assert r.status_code in (400, 422)
+    assert KEY not in r.text

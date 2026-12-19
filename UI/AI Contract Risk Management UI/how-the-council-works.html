@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>How the LegalSense AI council reviews a contract</title>
+  <meta name="description" content="How LegalSense uses a council of AI reviewers and a judge to review contracts, based on multiagent debate research, with its benefits and limits." />
+  <meta name="author" content="Nanduri VPS Anirudh (Anirudh Nanduri)" />
+  <link rel="canonical" href="https://legalsense-navy.vercel.app/how-the-council-works" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <meta property="og:type" content="article" />
+  <meta property="og:site_name" content="LegalSense" />
+  <meta property="og:title" content="How the LegalSense AI council reviews a contract" />
+  <meta property="og:description" content="How LegalSense uses a council of AI reviewers and a judge to review contracts, based on multiagent debate research, with its benefits and limits." />
+  <meta property="og:url" content="https://legalsense-navy.vercel.app/how-the-council-works" />
+  <meta name="theme-color" content="#7C5CFF" />
+  <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "Person", "@id": "https://legalsense-navy.vercel.app/#anirudh", "name": "Nanduri VPS Anirudh", "alternateName": ["Anirudh Nanduri", "Nanduri Anirudh", "Nanduri V P S Anirudh", "Nanduri Venkata Phani Sai Anirudh"], "url": "https://nandurianirudh.com", "sameAs": ["https://nandurianirudh.com", "https://www.linkedin.com/in/anirudh-nanduri", "https://github.com/nandurianirudh"]}, {"@type": "WebPage", "@id": "https://legalsense-navy.vercel.app/how-the-council-works", "url": "https://legalsense-navy.vercel.app/how-the-council-works", "name": "How the LegalSense AI council reviews a contract", "description": "How LegalSense uses a council of AI reviewers and a judge to review contracts, based on multiagent debate research, with its benefits and limits.", "author": {"@id": "https://legalsense-navy.vercel.app/#anirudh"}, "isPartOf": {"@type": "WebSite", "name": "LegalSense", "url": "https://legalsense-navy.vercel.app/"}}, {"@type": "TechArticle", "headline": "How the LegalSense AI council reviews a contract", "author": {"@id": "https://legalsense-navy.vercel.app/#anirudh"}, "citation": ["https://arxiv.org/abs/2305.14325", "https://github.com/karpathy/llm-council"]}]}</script>
+  <script type="module" src="/src/pages/static.ts"></script>
+</head>
+<body>
+  <div class="blobs" aria-hidden="true"><i></i><i></i><i></i></div>
+  <header class="top">
+    <a class="logo" href="/" aria-label="LegalSense home" style="text-decoration:none"><span class="wordmark" style="font-size:20px"><svg aria-hidden="true" width="30" height="30" viewBox="0 0 40 40"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#7C5CFF"/><stop offset="1" stop-color="#FF6B8B"/></linearGradient></defs><path d="M7 3h18l9 9v22a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3z" fill="url(#lg)"/><path d="M25 3v6a3 3 0 0 0 3 3h6" fill="#fff" opacity=".45"/><rect x="9" y="15" width="16" height="3" rx="1.5" fill="#fff" opacity=".7"/><rect x="9" y="21" width="20" height="5" rx="2" fill="#FFE27A"/><rect x="9" y="29" width="12" height="3" rx="1.5" fill="#fff" opacity=".7"/></svg><span>Legal<span class="grad">Sense</span></span></span></a>
+    <div class="sp"></div>
+    <nav class="nav glassy" aria-label="Pages"><a href="/how-the-council-works">How the council works</a><a href="/faq">FAQ</a></nav>
+  </header>
+  <main class="wrap doc">
+    <h1>How the council works</h1>
+    <p class="lead mut">Several AI reviewers read your contract on their own, check each other's work where they disagree, and a judge settles what is left. Here is why, and where it falls short.</p>
+    <section class="card glass">
+      <h2>The four steps</h2>
+      <div class="flow">
+        <div><b>1. Read</b><span>Each reviewer scores every clause alone, eight clauses per call, all at once.</span></div>
+        <div><b>2. Council</b><span>Only where they disagree, each reads the others' reasons without names and may change its score.</span></div>
+        <div><b>3. Judge</b><span>Only if they still disagree, the judge you picked reads every view and rules.</span></div>
+        <div><b>4. Report</b><span>One scale everywhere: under 4 low, under 8 medium, 8 and up high.</span></div>
+      </div>
+      <p style="margin-top:14px">Reviewers disagree when their scores are more than 2 points apart, or when one of them is unsure (confidence under 60%). If they agree on the risk but file a clause under different kinds, the majority kind is used without a council round. Clauses they agree on skip the council, so most of a contract costs only the first read.</p>
+      <p>With one reviewer there is no council or judge: its scores are final. You can still add a second reviewer on the same key.</p>
+    </section>
+    <section class="card glass">
+      <h2>Where the idea comes from</h2>
+      <p>The council follows <b>multiagent debate</b>: several model instances propose answers, read each other's answers, and revise over a few rounds. Du, Li, Torralba, Tenenbaum and Mordatch showed in 2023 that this improves reasoning and cuts made-up facts compared with a single model (<a href="https://arxiv.org/abs/2305.14325">Improving Factuality and Reasoning in Language Models through Multiagent Debate</a>, arXiv 2305.14325).</p>
+      <p>Andrej Karpathy's <a href="https://github.com/karpathy/llm-council">llm-council</a> project popularised the idea of a panel of different models that answer, review each other without names, and hand off to a chair. LegalSense applies the same shape to contract clauses, with a checklist of fair terms for each kind of contract.</p>
+    </section>
+    <section class="card glass">
+      <h2>What it is good for</h2>
+      <ul>
+        <li><b>Fewer blind spots.</b> Different models miss different things. A clause one reviewer waves through, another may flag.</li>
+        <li><b>Visible disagreement.</b> When reviewers split, you see it, and you see how the council moved. A single model never tells you it might be wrong.</li>
+        <li><b>Cost where it matters.</b> The council only meets on disputed clauses, so a mostly fair contract costs about one read per reviewer.</li>
+      </ul>
+    </section>
+    <section class="card glass">
+      <h2>Its limits</h2>
+      <ul>
+        <li><b>Copies of one model agree too easily.</b> Three reviewers on the same model give less variety than three different models.</li>
+        <li><b>The judge is on the panel.</b> It is one of your reviewers, so it is not fully independent. It does read the views without names.</li>
+        <li><b>Agreement is not truth.</b> Reviewers can agree and still be wrong, especially on local law or unusual deals.</li>
+        <li><b>More reviewers cost more.</b> Each reviewer is billed for a full read of the contract.</li>
+      </ul>
+      <p>LegalSense is not legal advice. Use it to find the clauses worth a closer look, then check anything important with a qualified lawyer.</p>
+    </section>
+    <div class="cta"><a class="btn pri" href="/">Watch the council review a sample</a><a class="btn" href="/faq">FAQ</a></div>
+  </main>
+  <footer class="site">
+    <span>LegalSense by <a href="/faq#who-built-this">Nanduri VPS Anirudh</a></span><span>·</span><a href="/">Try it</a><span>·</span><a href="/terms">Terms and privacy</a><span>·</span><span>Not legal advice</span>
+  </footer>
+</body>
+</html>

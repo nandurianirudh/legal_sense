@@ -25,7 +25,7 @@ import httpx
 from pydantic import BaseModel, ValidationError
 
 from . import config
-from .providers import ModelConfig
+from .providers import ModelConfig, PrivateAddressError, Provider, public_only_transport
 
 log = logging.getLogger("legalsense.llm")
 
@@ -35,13 +35,21 @@ T = TypeVar("T", bound=BaseModel)
 # ── Errors ───────────────────────────────────────────────────────────────────
 
 class LLMError(Exception):
-    """Base class. Messages never include API keys or prompt text."""
+    """Base class. Messages never include API keys or prompt text.
+
+    ``kind`` names the problem for the interface: key_refused,
+    model_not_found, out_of_credit, rate_limited, server_error, timed_out,
+    connection, bad_request, bad_output, budget or other.
+    """
+
+    kind = "other"
 
 
 class RetryableError(LLMError):
-    def __init__(self, message: str, retry_after: float | None = None):
+    def __init__(self, message: str, retry_after: float | None = None, kind: str = "other"):
         super().__init__(message)
         self.retry_after = retry_after
+        self.kind = kind
 
 
 class FatalError(LLMError):
@@ -52,13 +60,18 @@ class FatalError(LLMError):
     so the model keeps working on the other batches.
     """
 
-    def __init__(self, message: str, stops_backend: bool = True):
+    def __init__(self, message: str, stops_backend: bool = True, kind: str = "other"):
         super().__init__(message)
         self.stops_backend = stops_backend
+        self.kind = kind
 
 
-# Anything that looks like a credential is cut out of provider error text.
-_SECRET_RE = re.compile(r"(sk-[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{10,}|Bearer\s+\S+|key=[^\s&\"']+)")
+# Anything that looks like a credential is cut out of provider error text:
+# known key prefixes, bearer tokens, key=... query parameters, and any long
+# unbroken run of key-like characters (24 or more) that a provider might echo.
+_SECRET_RE = re.compile(
+    r"(sk-[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{10,}|xai-[A-Za-z0-9_-]{8,}|gsk_[A-Za-z0-9_-]{8,}"
+    r"|Bearer\s+\S+|(?:api[_-]?)?key=[^\s&\"']+|[A-Za-z0-9_\-]{24,})")
 
 
 def provider_detail(e: Any, limit: int = 200) -> str:
@@ -79,11 +92,26 @@ def provider_detail(e: Any, limit: int = 200) -> str:
 
 
 class ValidationFailed(LLMError):
-    pass
+    kind = "bad_output"
 
 
 class BudgetExceeded(LLMError):
-    pass
+    kind = "budget"
+
+
+_CREDIT_WORDS = ("insufficient_quota", "insufficient quota", "credit balance", "out of credit", "billing",
+                 "exceeded your current quota", "payment required", "insufficient credits", "quota exceeded")
+
+
+def _is_out_of_credit(e: Any, detail: str) -> bool:
+    code = ""
+    body = getattr(e, "body", None)
+    if isinstance(body, dict):
+        inner = body.get("error", body)
+        if isinstance(inner, dict):
+            code = f"{inner.get('code', '')} {inner.get('type', '')}"
+    text = f"{code} {detail}".lower()
+    return getattr(e, "status_code", None) == 402 or any(w in text for w in _CREDIT_WORDS)
 
 
 # ── Budget and call accounting ───────────────────────────────────────────────
@@ -101,6 +129,9 @@ class RunContext:
         self.semaphore = asyncio.Semaphore(max_concurrency)
         self.calls = 0
         self.sleep = sleep
+        # Called as notify(label, kind, wait_secs, attempt, max_attempts) before a
+        # retry, so the interface can show that a reviewer is waiting.
+        self.notify = None
 
     def remaining(self) -> float:
         return self.deadline - time.monotonic()
@@ -117,55 +148,127 @@ class ChatBackend(Protocol):
 
 
 class OpenAICompatBackend:
-    """One model behind an OpenAI-compatible endpoint (OpenAI, Anthropic or Gemini).
+    """One reviewer behind an OpenAI-compatible endpoint.
 
-    A new client is created per run and closed afterwards; nothing is cached
-    by key. SDK retries are disabled because ``structured_call`` owns retries.
+    Reviewers on the same key share one client (``client``) and one per-key
+    limit on calls at once (``key_semaphore``). Clients are created per run and
+    closed afterwards; nothing is cached by key. SDK retries are disabled
+    because ``structured_call`` owns retries.
+
+    Some OpenAI-compatible services reject the strict ``json_schema`` response
+    format. Then the reviewer falls back to ``json_object``, and after that to
+    no response format, with the schema in the instructions instead.
     """
 
-    def __init__(self, cfg: ModelConfig):
-        from openai import AsyncOpenAI
+    _FORMATS = ("schema", "object", "plain")
 
+    def __init__(self, cfg: ModelConfig, client=None, key_semaphore: asyncio.Semaphore | None = None):
         self.cfg = cfg
         self.label = cfg.label
-        self._client = AsyncOpenAI(
-            api_key=cfg.api_key.get_secret_value(),
-            base_url=cfg.resolved_base_url,
-            max_retries=0,
-            timeout=httpx.Timeout(config.CALL_TIMEOUT_SECS, connect=config.CONNECT_TIMEOUT_SECS),
-        )
+        self._owns_client = client is None
+        self._client = client or make_client(cfg)
+        self._key_semaphore = key_semaphore
+        self._format = "schema"
 
     async def aclose(self) -> None:
-        await self._client.close()
+        if self._owns_client:
+            await self._client.close()
+
+    def _request(self, messages: list[dict], response_format: dict) -> tuple[list[dict], dict | None]:
+        if self._format == "schema":
+            return messages, response_format
+        schema = response_format.get("json_schema", {}).get("schema")
+        note = ("Reply with one JSON object only, no other text. It must match this JSON schema:\n"
+                + json.dumps(schema, ensure_ascii=False)) if schema else "Reply with one JSON object only."
+        msgs = [{"role": "system", "content": note}] + messages
+        return msgs, ({"type": "json_object"} if self._format == "object" else None)
 
     async def complete(self, messages: list[dict], response_format: dict, timeout: float) -> str:
+        if self._key_semaphore is None:
+            return await self._complete(messages, response_format, timeout)
+        async with self._key_semaphore:
+            return await self._complete(messages, response_format, timeout)
+
+    async def _complete(self, messages: list[dict], response_format: dict, timeout: float) -> str:
         import openai
 
-        kwargs: dict[str, Any] = dict(
-            model=self.cfg.model_id,
-            messages=messages,
-            response_format=response_format,
-            max_completion_tokens=config.MAX_OUTPUT_TOKENS,
-            timeout=httpx.Timeout(timeout, connect=min(config.CONNECT_TIMEOUT_SECS, timeout)),
-        )
-        try:
-            resp = await self._client.chat.completions.create(**kwargs)
-        except openai.RateLimitError as e:
-            raise RetryableError("rate limited (429)", _retry_after(e)) from None
-        except openai.InternalServerError as e:
-            raise RetryableError(f"server error ({e.status_code})", _retry_after(e)) from None
-        except (openai.APITimeoutError, openai.APIConnectionError) as e:
-            raise RetryableError(type(e).__name__) from None
-        except openai.APIStatusError as e:
-            # 400, 401, 403, 404, 422 and friends
-            detail = provider_detail(e)
-            message = f"{type(e).__name__} ({e.status_code})" + (f": {detail}" if detail else "")
-            raise FatalError(message, stops_backend=e.status_code in (401, 403, 404)) from None
-        choice = resp.choices[0] if resp.choices else None
-        content = choice.message.content if choice else None
-        if not content:
-            raise RetryableError("empty response")
-        return content
+        while True:
+            msgs, fmt = self._request(messages, response_format)
+            kwargs: dict[str, Any] = dict(
+                model=self.cfg.model_id,
+                messages=msgs,
+                max_completion_tokens=config.MAX_OUTPUT_TOKENS,
+                timeout=httpx.Timeout(timeout, connect=min(config.CONNECT_TIMEOUT_SECS, timeout)),
+            )
+            if fmt is not None:
+                kwargs["response_format"] = fmt
+            try:
+                resp = await self._client.chat.completions.create(**kwargs)
+            except openai.RateLimitError as e:
+                detail = provider_detail(e)
+                if _is_out_of_credit(e, detail):
+                    raise FatalError("out of credit" + (f": {detail}" if detail else ""), kind="out_of_credit") from None
+                raise RetryableError("rate limited (429)", _retry_after(e), kind="rate_limited") from None
+            except openai.InternalServerError as e:
+                raise RetryableError(f"server error ({e.status_code})", _retry_after(e), kind="server_error") from None
+            except openai.APITimeoutError:
+                raise RetryableError("APITimeoutError", kind="timed_out") from None
+            except openai.APIConnectionError as e:
+                if _caused_by(e, PrivateAddressError):
+                    raise FatalError("That address points to a private or internal network.", kind="bad_request") from None
+                raise RetryableError("APIConnectionError", kind="connection") from None
+            except openai.APIStatusError as e:
+                # 400, 401, 402, 403, 404, 422 and friends
+                detail = provider_detail(e)
+                if e.status_code in (400, 422) and self._format != "plain" and _format_rejected(detail):
+                    self._format = self._FORMATS[self._FORMATS.index(self._format) + 1]
+                    log.info("%s: response format not supported, trying %s", self.label, self._format)
+                    continue
+                if _is_out_of_credit(e, detail):
+                    raise FatalError("out of credit" + (f": {detail}" if detail else ""), kind="out_of_credit") from None
+                message = f"{type(e).__name__} ({e.status_code})" + (f": {detail}" if detail else "")
+                kind = {401: "key_refused", 403: "key_refused", 404: "model_not_found"}.get(e.status_code, "bad_request")
+                raise FatalError(message, stops_backend=e.status_code in (401, 403, 404), kind=kind) from None
+            choice = resp.choices[0] if resp.choices else None
+            content = choice.message.content if choice else None
+            if not content:
+                raise RetryableError("empty response", kind="server_error")
+            return content
+
+
+def _caused_by(e: BaseException, cls: type) -> bool:
+    seen: set[int] = set()
+    x: BaseException | None = e
+    while x is not None and id(x) not in seen:
+        if isinstance(x, cls):
+            return True
+        seen.add(id(x))
+        x = x.__cause__ or x.__context__
+    return False
+
+
+def _format_rejected(detail: str) -> bool:
+    d = detail.lower()
+    return any(w in d for w in ("response_format", "json_schema", "json schema", "structured output",
+                                 "response format", "json_object"))
+
+
+def make_client(cfg: ModelConfig):
+    """One OpenAI SDK client for a connection. Custom addresses get the public-only transport."""
+    from openai import AsyncOpenAI
+
+    http_client = None
+    if cfg.provider is Provider.CUSTOM:
+        http_client = httpx.AsyncClient(
+            transport=public_only_transport(), follow_redirects=False,
+            timeout=httpx.Timeout(config.CALL_TIMEOUT_SECS, connect=config.CONNECT_TIMEOUT_SECS))
+    return AsyncOpenAI(
+        api_key=cfg.api_key.get_secret_value(),
+        base_url=cfg.resolved_base_url,
+        max_retries=0,
+        timeout=httpx.Timeout(config.CALL_TIMEOUT_SECS, connect=config.CONNECT_TIMEOUT_SECS),
+        http_client=http_client,
+    )
 
 
 def _retry_after(e: Any) -> float | None:
@@ -279,19 +382,21 @@ async def _call_with_retries(backend: ChatBackend, messages: list[dict], fmt: di
                 ctx.calls += 1
                 return await asyncio.wait_for(backend.complete(messages, fmt, timeout), timeout + 1)
         except asyncio.TimeoutError:
-            error: RetryableError = RetryableError("timed out")
+            error: RetryableError = RetryableError("timed out", kind="timed_out")
         except RetryableError as e:
             error = e
         # FatalError and anything unexpected propagate immediately.
 
         if attempt >= config.MAX_RETRIES:
-            raise RetryableError(f"{backend.label}: gave up after {attempt + 1} attempts ({error})")
+            raise RetryableError(f"{backend.label}: gave up after {attempt + 1} attempts ({error})", kind=error.kind)
         wait = config.BACKOFF_BASE_SECS * (2 ** attempt) + random.uniform(0, 0.5)
         if error.retry_after is not None:
             wait = max(wait, error.retry_after)
         wait = min(wait, config.BACKOFF_MAX_SECS)
         if wait >= ctx.remaining() - 1:
             raise BudgetExceeded("time budget for this document ran out")
-        log.info("%s: %s, retrying in %.1fs (attempt %d)", backend.label, error, wait, attempt + 2)
+        log.info("%s: %s, retrying in %.1fs (attempt %d)", backend.label, error.kind, wait, attempt + 2)
+        if ctx.notify is not None:
+            ctx.notify(backend.label, error.kind, round(wait, 1), attempt + 2, config.MAX_RETRIES + 1)
         attempt += 1
         await ctx.sleep(wait)

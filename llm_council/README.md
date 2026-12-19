@@ -1,8 +1,9 @@
 # LegalSense backend
 
 FastAPI service and the document check pipeline. A contract is split into
-clauses, reviewed by up to three models against a rule set, and disagreements
-go to a council and, if needed, an arbitrator. Nothing is written to disk.
+clauses, reviewed by one to three reviewers against a rule set, and
+disagreements go to a council and, if needed, a judge (called the arbitrator
+in the code). Nothing is written to disk.
 
 ## Pipeline
 
@@ -10,8 +11,8 @@ go to a council and, if needed, an arbitrator. Nothing is written to disk.
 |---|---|---|
 | 1. Split | Python splits on numbered headings and stores offsets only. The result is used only if every guardrail passes (below). Otherwise one model returns clause boundaries as line numbers, never rewritten text. | 0 or 1 |
 | 2. Analyze | Each model gets the rule set once plus a batch of 8 clauses and returns a list of `ClauseAssessment`. | 1 per model per batch |
-| 3. Council | Only for clauses with a real disagreement: a risk score gap over 2, a clause type conflict, or confidence under 0.6. Each model sees every model's anonymised analysis and revises its own. | 0 or 1 per model per batch |
-| 4. Arbitrate | Only for clauses the council still disagrees on. One batched call with the rule set included; returns verdicts by clause id. Agreeing clauses are merged in code (majority type, mean score). | 0 or 1 per batch |
+| 3. Council | Only for clauses with a real disagreement: a risk score gap over 2, or confidence under 0.6. When the scores agree but the clause types differ, the majority type is used and the council is skipped. Each model sees every model's anonymised analysis and revises its own. | 0 or 1 per model per batch |
+| 4. Arbitrate | Only for clauses the council still disagrees on. The judge the user picked (else the first Gemini reviewer that answered, else the first that answered) gets one batched call with the rule set; returns verdicts by clause id. A verdict with no clause type keeps the reviewers' majority type. Agreeing clauses are merged in code (majority type, mean score). | 0 or 1 per batch |
 | 5. Report | A validated `Report` with one risk level mapping everywhere: under 4 low, under 8 medium, 8 and up high, `none` when no rule set type applies. | 0 |
 
 A 17-clause contract takes about 3 to 7 calls (2 to 3 with a single model),
@@ -57,18 +58,33 @@ All limits live in `pipeline/config.py`.
 
 ## Providers
 
-One OpenAI SDK client per model, per run, pointed at the provider's
-OpenAI-compatible endpoint. Only these three are allowed:
+Every reviewer talks to an OpenAI-compatible endpoint through the OpenAI SDK.
+Reviewers on the same key share one client and at most three calls at once
+(`PER_KEY_CONCURRENCY`); clients are created per run and closed after it.
 
 | Provider | Default model | Env key |
 |---|---|---|
-| OpenAI | `gpt-6-luna` | `OPENAI_API_KEY` |
-| Anthropic | `claude-haiku-5-5` | `ANTHROPIC_API_KEY` |
-| Gemini | `gemini-3.8-flash` | `GOOGLE_API_KEY` |
+| OpenAI (preferred) | `gpt-6-luna` | `OPENAI_API_KEY` |
+| Anthropic (preferred) | `claude-haiku-5-5` | `ANTHROPIC_API_KEY` |
+| Gemini (preferred) | `gemini-3.8-flash` | `GOOGLE_API_KEY` |
+| xAI Grok, OpenRouter, Groq, Mistral | none, the user picks | none |
+| Custom | none, the user picks | none |
 
-A custom base URL is accepted only if it is https, has no credentials or
-custom port, and uses the provider's own host. Keys are `SecretStr`, never
-cached, logged or stored.
+Known providers stay on their own host: a base URL must be https, have no
+credentials or custom port, and use that host. A custom address must be https
+on a public DNS name (no IP literals, no `localhost`, no `.local`, `.internal`
+and similar). Its connection is opened only to IP addresses that were resolved
+and checked as public at connect time, and redirects are not followed, so a
+name that points inside a private network is refused.
+
+Services that reject the strict `json_schema` response format fall back to
+`json_object`, then to plain JSON with the schema in the instructions.
+
+Every failure carries a kind the UI maps to a screen: `rate_limited`,
+`out_of_credit`, `model_not_found`, `key_refused`, `timed_out`, `connection`,
+`server_error`, `bad_request`, `bad_output`, `budget`, `judge_replaced`.
+Keys are `SecretStr`, never cached, logged or stored, and provider error text
+is scrubbed of anything that looks like a key before it reaches the user.
 
 ## Rule sets
 
@@ -106,8 +122,10 @@ A rule set for another country is a new file with its own `jurisdiction`.
 
 | Route | What it does |
 |---|---|
-| `POST /analyze/stream` | Body: `{"text", "filename", "ruleset", "models": [{"provider", "api_key", "model", "base_url"}]}` with one to three providers. Streams pipeline events as Server-Sent Events (`event: stage|progress|warning|result|error`); the last one is `result` with the full report. A comment line is sent every 15 seconds while a model is thinking. |
-| `GET /config` | Document size limit and default model per provider. |
+| `POST /analyze/stream` | Body: `{"text", "filename", "ruleset", "connections": [{"id", "provider", "api_key", "base_url"}], "reviewers": [{"connection", "model"}], "judge"}` with one to three reviewers; `judge` is a reviewer index. The same model may appear twice (labels get `#2`, `#3`). The older `"models": [{"provider", "api_key", "model", "base_url"}]` shape still works. Streams pipeline events as Server-Sent Events (`event: stage|progress|warning|result|error`); the last one is `result` with the full report. Progress events carry short per-clause `notes`; retries arrive as progress events with `retry: {kind, wait, attempt, max}`; warnings carry `kind` and `model`. A comment line is sent every 15 seconds while a model is thinking. |
+| `POST /split` | Body: `{"text"}`. The rule-based clause split with offsets, so the UI can show the clause count and let the user pick sections of a long contract. No key, no model call. |
+| `POST /test-connection` | Body: `{"provider", "api_key", "base_url"}`. One cheap call that lists the models the key can use, or returns an error kind. Nothing is kept. |
+| `GET /config` | Limits and the providers with their default models. |
 | `GET /rulesets` | Available rule sets. |
 | `GET /health` | Health check. |
 
@@ -168,7 +186,7 @@ llm_council/
   app.py              FastAPI app (stateless)
   pipeline/
     config.py         limits and thresholds
-    providers.py      provider allowlist, ModelConfig, base URL checks
+    providers.py      providers, ModelConfig, address rules, public-only connections, reviewer labels
     llm.py            structured calls: schema, validation, retries, timeouts
     segmentation.py   rules-based split, guardrails, LLM boundary fallback
     stages.py         batched analysis, council, arbitration, merge

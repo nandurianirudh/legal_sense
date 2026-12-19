@@ -84,6 +84,20 @@ def _note(text: str | None, limit: int = 140) -> str | None:
     return first if len(first) <= limit else first[: limit - 1].rstrip() + "…"
 
 
+def _reason(a, note: str | None = None) -> dict:
+    """Everything a reviewer said about one clause, for the live Clause notes.
+
+    Sent in full (no cutting), so the live view can show what each reviewer
+    found risky and why while the run goes. ``note`` is the council's line on
+    what changed after reading the others, or the judge's ruling.
+    """
+    out = {"score": a.risk_score, "risks": list(a.key_risks or []), "why": a.rationale or "",
+           "balanced": getattr(a, "balanced", None), "type": a.clause_type}
+    if note:
+        out["note"] = note
+    return out
+
+
 def _error_kind(error: Exception) -> str:
     return getattr(error, "kind", "other")
 
@@ -231,7 +245,8 @@ async def check_document(
                               data={"model": label, "clauses": [a.clause_id for a in result.assessments],
                                     "scores": {a.clause_id: a.risk_score for a in result.assessments},
                                     "notes": {a.clause_id: _note(a.key_risks[0] if a.key_risks else a.rationale)
-                                              for a in result.assessments}})]
+                                              for a in result.assessments},
+                                    "reasoning": {a.clause_id: _reason(a) for a in result.assessments}})]
 
     async for ev in _stream_jobs(analysis_jobs(backends, clauses, text, rs, ctx), on_analysis, ctx, "analyze"):
         yield ev
@@ -280,7 +295,8 @@ async def check_document(
             return [PipelineEvent(type="progress", stage="council", message=f"{label} revised its view",
                                   data={"model": label, "clauses": [r.clause_id for r in result.revisions],
                                         "scores": {r.clause_id: r.risk_score for r in result.revisions},
-                                        "notes": {r.clause_id: _note(r.review_note) for r in result.revisions}})]
+                                        "notes": {r.clause_id: _note(r.review_note) for r in result.revisions},
+                                        "reasoning": {r.clause_id: _reason(r, r.review_note) for r in result.revisions}})]
 
         async for ev in _stream_jobs(council_jobs(backends, flagged, text, assessments, rs, ctx), on_council,
                                      ctx, "council"):
@@ -336,7 +352,9 @@ async def check_document(
                                       data={"model": label, "clauses": [v.clause_id for v in result.verdicts],
                                             "final": _final_scores(final, [v.clause_id for v in result.verdicts]),
                                             "notes": {v.clause_id: _note(final[v.clause_id].rationale)
-                                                      for v in result.verdicts}})]
+                                                      for v in result.verdicts},
+                                            "reasoning": {v.clause_id: _reason(final[v.clause_id])
+                                                          for v in result.verdicts}})]
 
             async for ev in _stream_jobs(arbitration_jobs(arbitrator, still, text, assessments, rs, ctx),
                                          on_arbitration, ctx, "arbitrate"):

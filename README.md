@@ -120,8 +120,10 @@ each call's duration shown in the activity feed. Set all three keys so the
 replays show the council. A full run makes one or
 two dozen model calls per document and takes a few minutes in total. If one
 document fails, the others still record and the script prints the command to
-retry only the failed ones (`--only nda,saas-terms`). Keys are read from `.env`
-and never written to a recording. Then commit the files in `public/demo/`.
+retry only the failed ones (`--only nda,saas-terms`). Keys are read from
+environment variables or `.env` and never written to a recording. Each
+recording also keeps every reviewer's risks and reasons per clause, which the
+sample's Clause notes panel shows. Then commit the files in `public/demo/`.
 
 | Example | File in `llm_council/examples/` | Rule set |
 |---|---|---|

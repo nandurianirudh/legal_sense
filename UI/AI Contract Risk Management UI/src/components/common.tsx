@@ -28,6 +28,34 @@ export function Wordmark({ size = 20 }: { size?: number }) {
 
 const RV = [['#7C5CFF', '#A993FF'], ['#FF6B8B', '#FF9DB1'], ['#F59E0B', '#FFC970']];
 
+const WIG_CURLS: [number, number][] = [
+  [14, 9], [22, 5], [30, 4], [38, 5], [46, 9],
+  [8, 17], [6, 25], [5, 33], [6, 41], [8, 49],
+  [52, 17], [54, 25], [55, 33], [54, 41], [52, 49],
+];
+
+/** A curled white court wig for the judge. */
+function JudgeWig() {
+  return (
+    <g>
+      <path d="M8 22 Q8 4 30 3 Q52 4 52 22 L50 18 Q46 10 30 10 Q14 10 10 18 Z" fill="#fff" stroke="#D9D3EE" strokeWidth="1" />
+      {WIG_CURLS.map(([x, y], i) => <circle key={i} cx={x} cy={y} r="4.6" fill="#fff" stroke="#D9D3EE" strokeWidth="1" />)}
+    </g>
+  );
+}
+
+/** A small wooden gavel, held at the judge's side. */
+function Gavel() {
+  return (
+    <g transform="rotate(-35 50 50)">
+      <rect x="47.5" y="44" width="4" height="15" rx="2" fill="#8A5A2B" />
+      <rect x="41" y="38" width="17" height="8" rx="2.5" fill="#B9773A" stroke="#6E4520" strokeWidth="1" />
+      <rect x="44" y="38" width="2" height="8" fill="#FFC970" />
+      <rect x="53" y="38" width="2" height="8" fill="#FFC970" />
+    </g>
+  );
+}
+
 /** A reviewer character. index 0 to 2, or 'judge'. */
 export function Face({ who, mood = 'happy', size = 48 }: { who: number | 'judge'; mood?: Mood | 'neutral'; size?: number }) {
   const id = useId();
@@ -49,12 +77,13 @@ export function Face({ who, mood = 'happy', size = 48 }: { who: number | 'judge'
     brows = <path d="M17 19 L26 18 M43 19 L34 18" stroke={ink} strokeWidth="2.2" strokeLinecap="round" />;
   } else mouth = <path d="M23 39 L37 39" stroke={ink} strokeWidth="2.6" strokeLinecap="round" />;
   return (
-    <svg aria-hidden width={size} height={size} viewBox="0 0 60 60" className={`face ${mood}`}>
+    <svg aria-hidden width={size} height={size} viewBox="0 0 60 60" className={`face ${mood}`} style={judge ? { overflow: 'visible' } : undefined}>
       <defs><linearGradient id={id} x1="0" y1="0" x2="1" y2="1"><stop offset="0" stopColor={c2} /><stop offset="1" stopColor={c1} /></linearGradient></defs>
       <circle cx="30" cy="32" r="26" fill={`url(#${id})`} />
-      {judge && <><rect x="10" y="3" width="40" height="7" rx="2" fill="#FFC970" /><rect x="18" y="0" width="24" height="5" rx="2" fill="#FFC970" /></>}
+      {judge && <JudgeWig />}
       {!judge && <><circle cx="16" cy="35" r="3.5" fill="#fff" opacity=".35" /><circle cx="44" cy="35" r="3.5" fill="#fff" opacity=".35" /></>}
       {brows}{eyes}{mouth}
+      {judge && <Gavel />}
     </svg>
   );
 }

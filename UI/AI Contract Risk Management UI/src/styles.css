@@ -202,11 +202,7 @@ textarea.in{min-height:180px;resize:vertical;line-height:1.5}
 .rtop{display:flex;align-items:center;gap:12px}
 .rtop b{font-size:16px;display:block}
 .judgetag{color:#8A5A00;font-weight:800}
-.bchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px}
-.bchip{padding:4px 9px;border-radius:999px;font-size:11.5px;font-weight:700;white-space:nowrap;background:var(--nob);color:var(--mut)}
-.bchip.reading{background:#F1ECFF;color:var(--vio)}
-.bchip.done{background:#ECFBF4;color:#0F6B45}
-.bchip.failed{background:#FDE3E6;color:#A3162B}
+.rexplain{margin-top:10px;line-height:1.45}
 .tally{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
 .board{margin-top:16px;padding:18px}
 .boardhead{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
@@ -214,9 +210,12 @@ textarea.in{min-height:180px;resize:vertical;line-height:1.5}
 .board table{border-collapse:separate;border-spacing:4px;font-size:12px}
 .board th{font-weight:700;color:var(--mut);text-align:center;white-space:nowrap}
 .board thead th.hot{color:var(--coral)}
-.board th[scope=row]{text-align:left;padding-right:8px;position:sticky;left:0;background:rgba(251,249,255,.95);z-index:1}
-.board .grp{border-radius:8px;padding:3px 6px;font-size:11px;font-weight:800}
-.board .grp.g0{background:#F1ECFF;color:var(--vio)}.board .grp.g1{background:#FFE9EE;color:#C2415D}
+.board th[scope=row]{text-align:left;padding-right:8px;position:sticky;left:0;background:#fff;z-index:2;box-shadow:6px 0 6px -6px rgba(26,21,48,.18)}
+/* The corner stays put over the reviewer column, so clause numbers slide under it instead of over R1 to R3. */
+.board thead th.corner{position:sticky;left:0;z-index:3;background:#fff;text-align:left;color:var(--ink);font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding-right:8px;box-shadow:6px 0 6px -6px rgba(26,21,48,.18)}
+.board thead th.sel .colbtn{background:var(--vio);color:#fff}
+.colbtn{min-width:34px;min-height:28px;border-radius:8px;border:0;background:#F1ECFF;color:var(--vio);font:inherit;font-weight:800;cursor:pointer}
+.board thead th.hot .colbtn{background:#FFE9EE;color:#C2415D}
 .rowlabel{display:flex;align-items:center;gap:8px;max-width:190px}
 .rowlabel .rshort{display:none;font-weight:800;color:var(--ink)}
 .board td{text-align:center;min-width:46px}
@@ -237,6 +236,37 @@ textarea.in{min-height:180px;resize:vertical;line-height:1.5}
 .judgecard{display:flex;gap:14px;align-items:flex-start;background:linear-gradient(120deg,rgba(42,31,92,.06),rgba(91,61,217,.08))}
 .judgecard>div>b{display:block;font-size:16px}
 .donecard{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+/* Clause notes: what each reviewer thought, under the board. */
+.notes{margin-top:16px;padding:18px}
+.noteshead{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.livepill{font-size:12px;font-weight:800;padding:5px 10px;border-radius:999px;background:var(--nob);color:var(--mut)}
+.livepill.on{background:#ECFBF4;color:#0F6B45}
+.livepill.on:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#16A36A;margin-right:6px;animation:pulse 1.4s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.3}}
+.chips{display:flex;align-items:center;gap:8px;margin-top:12px}
+.chips .arrow{min-width:36px;padding:0;font-size:18px}
+.chiprow{display:flex;gap:6px;overflow-x:auto;flex:1;padding:2px;-webkit-overflow-scrolling:touch}
+.cchip{flex:none;min-width:34px;min-height:32px;border-radius:9px;border:1px solid var(--line);background:#fff;font-weight:800;font-size:12px;color:var(--mut);cursor:pointer}
+.cchip.up{border-color:var(--lo);color:#0F6B45}.cchip.side{border-color:var(--me);color:#8A5A00}.cchip.down{border-color:var(--hi);color:#A3162B}
+.cchip.sel{outline:3px solid var(--vio);outline-offset:1px}
+.notetitle{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:14px}
+.notetitle b{font-size:16px}
+.chipstate{padding:3px 9px;border-radius:999px;background:#F1ECFF;color:var(--vio);font-weight:700}
+.chipstate.up{background:var(--lob);color:#0F6B45}.chipstate.side{background:var(--meb);color:#8A5A00}.chipstate.down{background:var(--hib);color:#A3162B}
+.notecards{display:grid;gap:12px;margin-top:12px}
+.notecards.n1{grid-template-columns:minmax(0,1fr)}
+.notecards.n2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.notecards.n3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.notecard{border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#fff;min-width:0}
+.notecard.judgenote{margin-top:12px;background:linear-gradient(120deg,rgba(42,31,92,.05),rgba(91,61,217,.07))}
+.nctop{display:flex;align-items:center;gap:10px}
+.nctop b{display:block;font-size:14px}
+.nrow{display:grid;grid-template-columns:52px 1fr;gap:8px;margin-top:10px;font-size:13.5px;line-height:1.5}
+.nrow ul{margin:0;padding-left:18px}
+.nrow p{margin:0}
+.nlabel{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.05em;color:var(--mut);padding-top:2px}
+.councilnote{margin-top:10px;padding:9px 11px;border-radius:10px;background:#F1ECFF;font-size:13.5px;line-height:1.5}
+.councilnote p{margin:4px 0 0}
 .donecard h2{font-size:18px}
 .feed{margin-top:16px;padding:14px 18px;background:rgba(255,255,255,.7)}
 .feed summary{cursor:pointer;font-weight:700;font-size:14px}
@@ -382,6 +412,8 @@ footer.site a{color:var(--mut)}
   .status{order:3;max-width:none;white-space:normal;flex-basis:100%}
   .redlinebar .btn{width:100%}
   .rowlabel .mlabel{display:none}
+  .notecards.n2,.notecards.n3{grid-template-columns:minmax(0,1fr)}
+  .nrow{grid-template-columns:1fr;gap:2px}
   .rowlabel .rshort{display:inline}
   .modelrow{flex-wrap:wrap}
   .modelrow .in{flex-basis:100%}

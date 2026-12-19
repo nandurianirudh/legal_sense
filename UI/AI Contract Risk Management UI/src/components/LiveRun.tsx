@@ -1,9 +1,10 @@
-import { useMemo, useRef } from 'react';
-import { band, BAND_WORD, moodOf, stepStates, type LiveCard, type LiveState, type Said, type StepKey } from '../lib/live';
+import { useMemo, useRef, useState } from 'react';
+import { band, BAND_WORD, JUDGE, moodOf, stepStates, type LiveCard, type LiveState, type Said, type StepKey } from '../lib/live';
 import { fmtRange, remaining, totalRange } from '../lib/estimate';
 import { REPLAY_SPEEDS } from '../lib/demo';
 import { Face, ModelLabel, Reaction, Speeds } from './common';
 import { problemFor, ProblemCard } from './ErrorScreens';
+import { ClauseNotes } from './ClauseNotes';
 
 const fmtT = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const FEED_ICON = { info: '▸', done: '✓', warn: '!', council: '↔', error: '✕' };
@@ -24,17 +25,21 @@ const STEPS: { key: StepKey; name: string; text: string; skipped: string }[] = [
 
 const short = (c: LiveCard | undefined) => (c ? [c.number, c.heading].filter(Boolean).join(' ') || `Clause ${c.id}` : 'a clause');
 
-/** A reviewer's line. Uses the model's own words when the run sent them; older recordings fall back to the score. */
+/**
+ * A reviewer's line: the clause, its score and verdict, then the reviewer's
+ * own words in full (its first risk, or what changed in the council). Older
+ * recordings without those words fall back to the score.
+ */
 function line(said: Said | undefined, cards: LiveCard[]): string {
   if (!said) return 'Reading the clauses...';
   const c = cards.find(x => x.id === said.clause);
   const s = said.score;
-  const head = `${short(c)}${s != null ? `: ${s % 1 ? s.toFixed(1) : s}` : ''}.`;
-  if (said.text) return `${head} ${said.text}`;
-  if (s == null) return head;
-  if (said.stage === 'council') return `Revised ${short(c)} to ${s}.`;
-  if (said.stage === 'arbitrate') return `Ruled on ${short(c)}: ${s}.`;
-  return `${head} ${BAND_WORD[band(s)]}.`;
+  const num = s != null ? (s % 1 ? s.toFixed(1) : String(s)) : '';
+  const words = said.text ? ` ${said.text}` : '';
+  if (s == null) return `${short(c)}.${words}`;
+  if (said.stage === 'council') return `Revised ${short(c)} to ${num}.${words}`;
+  if (said.stage === 'arbitrate') return `Ruled on ${short(c)}: ${num}, ${BAND_WORD[band(s)].toLowerCase()}.${words}`;
+  return `${short(c)}: ${num}, ${BAND_WORD[band(s)].toLowerCase()}.${words}`;
 }
 
 export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRetry }: {
@@ -43,6 +48,8 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
 }) {
   const running = !s.report && !s.error;
   const steps = stepStates(s);
+  // A clause picked on the board or in Clause notes; null while following live.
+  const [pick, setPick] = useState<string | null>(null);
   const single = s.models.length === 1;
   const stageStart = useRef<{ stage: string | null; at: number }>({ stage: null, at: 0 });
   if (stageStart.current.stage !== s.stage) stageStart.current = { stage: s.stage, at: elapsed };
@@ -153,7 +160,8 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
         </section>
       )}
 
-      {s.cards.length > 0 && s.models.length > 0 && <Board s={s} />}
+      {s.cards.length > 0 && s.models.length > 0 && <Board s={s} pick={pick} onPick={setPick} />}
+      {s.noteBatches.length > 0 && <ClauseNotes s={s} speed={replay ? replay.speed : 1} pick={pick} setPick={setPick} />}
 
       {s.councilIds.length > 0 && <CouncilPanel s={s} />}
       {s.arbitrateIds.length > 0 && <JudgeCard s={s} />}
@@ -187,7 +195,7 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
 function ReviewerCard({ i, model, s, single }: { i: number; model: string; s: LiveState; single: boolean }) {
   const mood = s.failedModels[model] ? 'worried' : moodOf(s, model);
   const batches = s.batchState[model] || [];
-  const secs = s.batchSecs[model] || [];
+  const back = batches.filter(b => b === 'done').length;
   const mine = s.cards.map(c => c.scores[model]).filter((v): v is number => typeof v === 'number');
   const counts = { up: 0, side: 0, down: 0 };
   mine.forEach(v => { counts[band(v)]++; });
@@ -201,13 +209,11 @@ function ReviewerCard({ i, model, s, single }: { i: number; model: string; s: Li
           <ModelLabel label={model} />
         </div>
       </div>
-      <div className="bchips">
-        {batches.map((b, k) => {
-          const ids = s.batches[k] || [];
-          const range = ids.length ? `${s.cards.findIndex(c => c.id === ids[0]) + 1} to ${s.cards.findIndex(c => c.id === ids[ids.length - 1]) + 1}` : '';
-          return <span key={k} className={`bchip ${b}`}>{b === 'done' ? '✓ ' : ''}Clauses {range}{b === 'done' && secs[k] != null ? ` · ${secs[k]!.toFixed(0)}s` : b === 'reading' ? ' · reading' : b === 'failed' ? ' · not back' : ''}</span>;
-        })}
-      </div>
+      <p className="rexplain small mut">
+        {batches.length > 1
+          ? <>Reads groups of up to 8 clauses at the same time, so the review finishes faster. {back} of {batches.length} groups back.</>
+          : <>Reads all {s.cards.length} clauses in one go.</>}
+      </p>
       <div className="bubble" aria-live="polite">{s.failedModels[model] ? problemFor(s.failedModels[model]).title + '.' : line(s.said[model], s.cards)}</div>
       {mine.length > 0 && (
         <div className="tally small">
@@ -220,21 +226,26 @@ function ReviewerCard({ i, model, s, single }: { i: number; model: string; s: Li
   );
 }
 
-/** Clauses across, reviewers down, a thumb in each cell. Clauses are grouped by batch because batches run at once. */
-function Board({ s }: { s: LiveState }) {
+/** Clauses across, reviewers down, a thumb in each cell. The corner and the reviewer column stay put when it scrolls. */
+function Board({ s, pick, onPick }: { s: LiveState; pick: string | null; onPick: (id: string) => void }) {
   const groups = s.batches.length ? s.batches : [s.cards.map(c => c.id)];
   const byId = new Map(s.cards.map((c, i) => [c.id, { c, n: i + 1 }]));
   return (
     <section className="card glass board" aria-label="How each reviewer scored each clause">
       <div className="boardhead">
         <h2>Agreement board</h2>
-        <span className="small mut">Thumbs up 0 to 3 · sideways 4 to 7 · down 8 to 10. Batches of up to 8 clauses are read at the same time.</span>
+        <span className="small mut">Thumbs up 0 to 3 · sideways 4 to 7 · down 8 to 10. Tap a clause number to read the notes.</span>
       </div>
       <div className="boardscroll">
         <table>
           <thead>
-            <tr><th />{groups.map((g, gi) => <th key={gi} colSpan={g.length} className={`grp g${gi % 2}`}>Batch {gi + 1}</th>)}</tr>
-            <tr><th />{groups.flat().map(id => { const x = byId.get(id); return <th key={id} title={x ? short(x.c) : id} className={x && s.councilIds.includes(id) ? 'hot' : ''}>{x?.n}</th>; })}</tr>
+            <tr><th className="corner" scope="col">Clause</th>{groups.flat().map(id => {
+              const x = byId.get(id);
+              const cls = [x && s.councilIds.includes(id) ? 'hot' : '', pick === id ? 'sel' : ''].join(' ').trim();
+              return <th key={id} scope="col" className={cls}>
+                {s.thoughts[id] ? <button className="colbtn" title={x ? short(x.c) : id} aria-label={`Notes for ${x ? short(x.c) : id}`} onClick={() => onPick(id)}>{x?.n}</button> : x?.n}
+              </th>;
+            })}</tr>
           </thead>
           <tbody>
             {s.models.map((m, i) => (
@@ -295,7 +306,7 @@ function CouncilPanel({ s }: { s: LiveState }) {
 }
 
 function JudgeCard({ s }: { s: LiveState }) {
-  const said = s.said.__judge__;
+  const said = s.said[JUDGE];
   const done = s.cards.filter(c => s.arbitrateIds.includes(c.id) && c.state === 'final').length;
   return (
     <section className="card glass judgecard">

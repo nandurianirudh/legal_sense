@@ -9,8 +9,9 @@ All notable changes to LegalSense. Newest first. The format follows
 - Council glow redesign: new home, setup, live run and report screens, the
   marked-up page logo, Plus Jakarta Sans and JetBrains Mono, and a brand guide
   in `docs/brand`.
-- Live run: reviewer faces with moods, provider and model on two lines, batch
-  chips, speech bubbles with the reviewers' own notes, an agreement board of
+- Live run: reviewer faces with moods, provider and model on two lines, a line
+  on each reviewer card explaining that clauses are read in groups of up to 8
+  at the same time, speech bubbles with each reviewer's first risk in full, an agreement board of
   thumbs (up 0 to 3, sideways 4 to 7, down 8 to 10), the council's score
   changes and the judge. The run stays on screen when it ends.
 - Report: gauge, fix these first, pinned clause list with H, M and L letters,
@@ -33,12 +34,29 @@ All notable changes to LegalSense. Newest first. The format follows
   (too many requests, wrong model name, out of credit, slow batch and more).
 - Short per-clause notes in live progress events for the reviewers' speech
   bubbles.
+- Full per-reviewer reasoning in live progress events (`data.reasoning`): for
+  each clause the score, every key risk, the whole rationale and whether it is
+  balanced; council events add the reviewer's note on what changed, and judge
+  events carry the ruling. No prompt or schema change, so no extra cost.
+- Clause notes under the agreement board: one clause at a time, a card per
+  reviewer with what it found risky and why, the council change, and the
+  judge's ruling. It follows the run live, stepping through each batch
+  riskiest clause first, and stops when you pick a clause (chips, arrows, or a
+  clause number on the board) until you press Follow live.
+- Recorded samples now keep that reasoning, so a re-recording shows each
+  reviewer's own words.
 - `AGENTS.md` with the project's rules and decisions, and this changelog.
 
 ### Changed
 - "How it works" and the GitHub link left the header; the Demo/Live pill
   shows only during a run or on a report.
 - The separate Compare screen is now part of the report.
+- The agreement board drops its batch row and pins a "Clause" corner, so the
+  clause numbers slide under the reviewer column when it scrolls instead of
+  showing above R1 to R3.
+- The judge wears a curled white court wig and holds a gavel.
+- FAQ: "Nanduri VPS Anirudh (Anirudh Nanduri)" in the credit sentence, a
+  "Find Nanduri Anirudh on" link line, and Ragini Bhayana's name in plain text.
 - Services that do not accept a strict JSON schema fall back to JSON mode, then
   to plain JSON.
 

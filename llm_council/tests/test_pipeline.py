@@ -377,6 +377,25 @@ async def test_user_picked_judge_settles_the_council(numbered_doc, saved_report)
     assert notes and all(isinstance(v, (str, type(None))) for v in notes[0].data["notes"].values())
 
 
+async def test_live_events_carry_each_reviewers_full_reasoning(numbered_doc, saved_report):
+    gt = truth(saved_report)
+    backends = [_stubborn_with_arbiter(gt, "openai:m", -2), _stubborn_with_arbiter(gt, "anthropic:m", 0),
+                _stubborn_with_arbiter(gt, "gemini:m", 2)]
+    events = [e async for e in check_document(numbered_doc, backends, ctx=RunContext(), judge="anthropic:m")]
+    by_stage = {}
+    for e in events:
+        if e.type == "progress" and e.data and e.data.get("reasoning"):
+            by_stage.setdefault(e.stage, []).append(e.data["reasoning"])
+    assert set(by_stage) >= {"analyze", "council", "arbitrate"}
+    first = next(iter(by_stage["analyze"][0].values()))
+    assert set(first) >= {"score", "risks", "why", "balanced", "type"}
+    assert isinstance(first["risks"], list) and first["why"]
+    council = next(iter(by_stage["council"][0].values()))
+    assert council["note"] == "Holding my view."
+    # Nothing is cut: the full rationale reaches the live view.
+    assert all(not r["why"].endswith("…") for batch in by_stage["analyze"] for r in batch.values())
+
+
 async def test_judge_that_did_not_answer_is_replaced_with_a_warning(numbered_doc, saved_report):
     gt = truth(saved_report)
     backends = [_stubborn_with_arbiter(gt, "openai:m", -2), _stubborn_with_arbiter(gt, "anthropic:m", 0),

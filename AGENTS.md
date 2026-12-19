@@ -112,8 +112,20 @@ npm run build && npm run typecheck                                  # before eve
 - **2026-12-19 Logo: a marked-up page.** A page with one highlighted line,
   next to the wordmark "Legal" in ink and "Sense" in the gradient.
 - **2026-12-19 Batches stay parallel.** Clauses are reviewed 8 per call, all
-  batches at once. The live view shows a chip per batch per reviewer, rather
-  than pretending clauses run one by one.
+  batches at once. Each reviewer card says so in one line ("groups of up to 8
+  clauses at the same time") with a count of groups back. The board has no
+  batch row. Why: Anirudh found the batch chips and row hard to read.
+- **2026-12-19 Full reasoning streams live.** Progress events carry
+  `data.reasoning[clause_id] = {score, risks, why, balanced, type, note?}` in
+  full, next to the short `data.notes`. Clause notes (`ClauseNotes.tsx`) shows
+  it per reviewer; following live it steps through each arrival riskiest first
+  every 4 s (divided by the replay speed) and jumps ahead if more than 16
+  clauses are waiting. There is no "Fine" line because the schema has no field
+  for what is fair, and we chose not to add one. Older recordings without
+  `reasoning` fall back to the short note.
+- **2026-12-19 Board corner is pinned.** The top-left "Clause" cell and the
+  reviewer column are sticky with a solid background. Why: clause numbers used
+  to scroll over the R1 to R3 labels on phones.
 - **2026-12-19 Thumbs by score.** Each reviewer's reaction to a clause: thumbs
   up for 0 to 3, sideways for 4 to 7, down for 8 to 10, drawn as SVG.
 - **2026-12-19 Markdown first.** `.md` uploads are recommended because they give
@@ -142,7 +154,8 @@ npm run build && npm run typecheck                                  # before eve
 
 ## Open work
 
-- Record new demo runs that include per-clause notes, so the demo's speech
-  bubbles use real model words instead of score-based summaries.
+- Re-record the samples (`python -m scripts.record_demo` from `llm_council/`)
+  so they carry full reasoning; the current recordings only have scores, so
+  Clause notes in the samples shows scores without words until then.
 - A front-end test runner (vitest) for the pure functions in `src/lib`.
 - A custom domain (a subdomain of nandurianirudh.com) once Anirudh picks one.

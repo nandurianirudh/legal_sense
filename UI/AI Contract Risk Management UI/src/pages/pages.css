@@ -16,8 +16,8 @@
 .doc details[open] summary:after{content:"−"}
 .doc details>div{margin-top:8px}
 .who{display:flex;gap:18px;align-items:flex-start}
-.who .names{font-size:14px;color:var(--mut)}
-.links{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.links .findon{align-self:center;font-size:14px;font-weight:700;color:var(--mut);margin-right:2px}
+.links{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .links a{padding:8px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:700;font-size:14px;text-decoration:none}
 .flow{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}
 .flow div{padding:14px;border-radius:16px;background:#fff;border:1px solid var(--line)}

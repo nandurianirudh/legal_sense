@@ -19,6 +19,26 @@ export type BatchState = 'waiting' | 'reading' | 'done' | 'failed';
 /** What a reviewer last said, for its speech bubble. */
 export interface Said { clause: string; score: number | null; text: string | null; stage: Stage }
 
+/**
+ * Everything one reviewer (or the judge) said about one clause at one step:
+ * the first read, a council revision, or the judge's ruling. Runs and
+ * recordings from before full reasoning was streamed only carry a short note,
+ * which lands in ``why`` with no risks.
+ */
+export interface Thought {
+  stage: Stage;
+  score: number | null;
+  risks: string[];
+  why: string;
+  balanced: boolean | null;
+  /** Council: what changed after reading the others. */
+  note?: string;
+  t: number;
+}
+
+/** The judge's thoughts are filed under this key, next to the reviewers. */
+export const JUDGE = '__judge__';
+
 export interface Retry { kind: string; wait: number; attempt: number; max: number; t: number }
 
 export interface LiveWarning { text: string; kind: string; model: string | null; t: number }
@@ -40,6 +60,10 @@ export interface LiveState {
   councilIds: string[];
   arbitrateIds: string[];
   cards: LiveCard[];
+  /** clause id, then reviewer label or JUDGE, then each step in order. */
+  thoughts: Record<string, Record<string, Thought[]>>;
+  /** Clause ids in the order Clause notes walks them when following live: each arrival, riskiest first. */
+  noteBatches: string[][];
   feed: FeedItem[];
   warnings: LiveWarning[];
   report: Report | null;
@@ -49,7 +73,7 @@ export interface LiveState {
 
 export const initialLive: LiveState = {
   stage: null, stagesSeen: [], models: [], judge: null, batches: [], batchState: {}, batchSecs: {}, said: {},
-  retry: {}, failedModels: {}, councilIds: [], arbitrateIds: [], cards: [], feed: [], warnings: [],
+  retry: {}, failedModels: {}, councilIds: [], arbitrateIds: [], cards: [], thoughts: {}, noteBatches: [], feed: [], warnings: [],
   report: null, error: null, t: 0,
 };
 
@@ -68,6 +92,37 @@ function feedKind(ev: PipelineEvent): FeedItem['kind'] {
   if (ev.stage === 'council' || ev.stage === 'arbitrate') return 'council';
   if (ev.type === 'progress') return 'done';
   return 'info';
+}
+
+function asThought(raw: any, fallbackNote: string | null | undefined, score: number | null, stage: Stage, t: number): Thought {
+  if (raw && typeof raw === 'object') {
+    return {
+      stage, t,
+      score: typeof raw.score === 'number' ? raw.score : score,
+      risks: Array.isArray(raw.risks) ? raw.risks.map(String) : [],
+      why: typeof raw.why === 'string' ? raw.why : '',
+      balanced: typeof raw.balanced === 'boolean' ? raw.balanced : null,
+      note: typeof raw.note === 'string' && raw.note ? raw.note : undefined,
+    };
+  }
+  return { stage, t, score, risks: [], why: fallbackNote || '', balanced: null };
+}
+
+function addThoughts(s: LiveState, who: string, items: { id: string; th: Thought }[]): Pick<LiveState, 'thoughts' | 'noteBatches'> {
+  const thoughts = { ...s.thoughts };
+  for (const { id, th } of items) {
+    const forClause = { ...(thoughts[id] || {}) };
+    forClause[who] = [...(forClause[who] || []), th];
+    thoughts[id] = forClause;
+  }
+  const order = [...items].sort((a, b) => (b.th.score ?? -1) - (a.th.score ?? -1)).map(x => x.id);
+  return { thoughts, noteBatches: order.length ? [...s.noteBatches, order] : s.noteBatches };
+}
+
+/** The bubble line: the reviewer's first risk in full, or the council note. */
+function bubbleText(th: Thought): string | null {
+  if (th.stage === 'council' && th.note) return th.note;
+  return th.risks[0] || th.why || null;
 }
 
 /** Batches still being read when analysis ends did not come back. */
@@ -115,6 +170,9 @@ export function applyEvent(s: LiveState, ev: PipelineEvent, t: number): LiveStat
     const model: string = d.model;
     const ids = Object.keys(d.scores);
     const notes: Record<string, string | null> = d.notes || {};
+    const reasoning: Record<string, any> = d.reasoning || {};
+    const items = ids.map(id => ({ id, th: asThought(reasoning[id], notes[id], d.scores[id], ev.stage as Stage, t) }));
+    Object.assign(n, addThoughts(n, model, items));
     setCards(c => {
       if (!(c.id in d.scores)) return c;
       const v = d.scores[c.id];
@@ -127,7 +185,8 @@ export function applyEvent(s: LiveState, ev: PipelineEvent, t: number): LiveStat
     });
     // The bubble shows the riskiest clause of this batch.
     const top = ids.reduce((a, b) => (d.scores[b] > d.scores[a] ? b : a), ids[0]);
-    if (top) n.said = { ...s.said, [model]: { clause: top, score: d.scores[top], text: notes[top] ?? null, stage: ev.stage as Stage } };
+    const topTh = items.find(x => x.id === top)?.th;
+    if (top) n.said = { ...s.said, [model]: { clause: top, score: d.scores[top], text: topTh ? bubbleText(topTh) : notes[top] ?? null, stage: ev.stage as Stage } };
     // A retry notice stays up until its wait is over, even if another batch of the same reviewer lands meanwhile.
     const r = n.retry[model];
     if (r && t >= r.t + r.wait) n.retry = { ...n.retry, [model]: undefined };
@@ -155,8 +214,12 @@ export function applyEvent(s: LiveState, ev: PipelineEvent, t: number): LiveStat
   }
   if (ev.type === 'progress' && ev.stage === 'arbitrate' && Array.isArray(d.clauses) && d.clauses.length) {
     const judge = d.model || n.judge;
-    const cid = String(d.clauses[0]);
-    if (judge) n.said = { ...n.said, __judge__: { clause: cid, score: d.final?.[cid] ?? null, text: d.notes?.[cid] ?? null, stage: 'arbitrate' } };
+    const ids = (d.clauses as any[]).map(String);
+    const reasoning: Record<string, any> = d.reasoning || {};
+    const items = ids.map(id => ({ id, th: asThought(reasoning[id], d.notes?.[id], d.final?.[id] ?? null, 'arbitrate', t) }));
+    Object.assign(n, addThoughts(n, JUDGE, items));
+    const top = [...items].sort((a, b) => (b.th.score ?? -1) - (a.th.score ?? -1))[0];
+    if (judge && top) n.said = { ...n.said, [JUDGE]: { clause: top.id, score: top.th.score, text: bubbleText(top.th), stage: 'arbitrate' } };
   }
   if (ev.type === 'warning') {
     const kind: string = d.kind || 'general';

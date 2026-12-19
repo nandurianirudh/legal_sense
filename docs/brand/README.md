@@ -72,11 +72,12 @@ reviewer is doing:
 | Worried | it has scored something 8 or more |
 | Talking | in the council round |
 
-The judge is a deep violet face with a gold cap. It appears only when the
-council still disagrees.
+The judge is a deep violet face in a curled white court wig, holding a small
+wooden gavel. It appears only when the council still disagrees. The wig and
+the gavel reach a little past the face, so give it a couple of pixels of room.
 
 Files are in [`characters/`](characters/): three reviewers in four moods, the
-judge in two, and the three thumbs.
+judge in three (thinking, talking, happy), and the three thumbs.
 
 ## Voice
 

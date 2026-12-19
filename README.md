@@ -165,6 +165,12 @@ browser calls `/api/...` on its own domain.
    `MAX_CONCURRENT_RUNS` (see `.env.example`).
 3. Deploy, then check `https://<your-domain>/api/health` returns
    `{"status": "ok"}` and that the demo plays.
+4. Custom domain (optional). The live site uses legalsense.nandurianirudh.com:
+   add the name under the project's Domains in Vercel, then add the DNS record
+   Vercel shows (here a CNAME on Cloudflare, set to DNS only so Vercel can
+   issue the certificate). If you fork this, change the host names in
+   `vercel.json`, the canonical links in the HTML pages, `public/sitemap.xml`
+   and `public/robots.txt`.
 
 What `vercel.json` does:
 
@@ -175,6 +181,9 @@ What `vercel.json` does:
   screenshots and docs are left out of the function bundle.
 - Skips a build when a push changes nothing the site uses (docs, tests,
   scripts).
+- Sends anyone who opens the old address, legalsense-navy.vercel.app, to the
+  same page on legalsense.nandurianirudh.com with a permanent redirect. Calls
+  under `/api` are not redirected.
 
 Limits worth knowing:
 

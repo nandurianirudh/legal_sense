@@ -11,7 +11,7 @@ in the code). Nothing is written to disk.
 |---|---|---|
 | 1. Split | Python splits on numbered headings and stores offsets only. The result is used only if every guardrail passes (below). Otherwise one model returns clause boundaries as line numbers, never rewritten text. | 0 or 1 |
 | 2. Analyze | Each model gets the rule set once plus a batch of 8 clauses and returns a list of `ClauseAssessment`. | 1 per model per batch |
-| 3. Council | Only for clauses with a real disagreement: a risk score gap over 2, a clause type conflict, or confidence under 0.6. Each model sees every model's anonymised analysis and revises its own. | 0 or 1 per model per batch |
+| 3. Council | Only for clauses with a real disagreement: a risk score gap over 2, or confidence under 0.6. When the scores agree but the clause types differ, the majority type is used and the council is skipped. Each model sees every model's anonymised analysis and revises its own. | 0 or 1 per model per batch |
 | 4. Arbitrate | Only for clauses the council still disagrees on. The judge the user picked (else the first Gemini reviewer that answered, else the first that answered) gets one batched call with the rule set; returns verdicts by clause id. A verdict with no clause type keeps the reviewers' majority type. Agreeing clauses are merged in code (majority type, mean score). | 0 or 1 per batch |
 | 5. Report | A validated `Report` with one risk level mapping everywhere: under 4 low, under 8 medium, 8 and up high, `none` when no rule set type applies. | 0 |
 

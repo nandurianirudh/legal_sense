@@ -50,7 +50,7 @@ Not legal advice.
 |---|---|
 | Split | Python splits on numbered headings, checked for coverage, numbering and size. A model finds clause boundaries only if those checks fail. |
 | Analyze | Each model scores every clause in batches of 8 against the rule set. |
-| Council | Only where the models disagree (score gap over 2, type conflict or low confidence), they read each other's reasoning and revise. |
+| Council | Only where the models disagree on the risk (score gap over 2 or low confidence), they read each other's reasoning and revise. Different clause types with agreeing scores are settled by majority. |
 | Judge | Only if the council still disagrees, the reviewer the user picked as judge rules. |
 | Report | One risk scale everywhere: under 4 low, under 8 medium, 8 and up high. |
 
@@ -211,7 +211,7 @@ and running them at the same time.
 | Splitting | One model call to split the document | Python rules with coverage, numbering and size checks; a model only if the checks fail |
 | Analysis | One clause at a time, one model after another | 8 clauses per call, all models in parallel (up to 6 calls at once) |
 | Model calls for a 15-clause document | About 3 to 7 per clause, so roughly 45 to 105 | 6 to 10 for the whole document in the demo runs |
-| Review between models | On disagreement (score spread, clause type or balance), one clause at a time | On disagreement (score gap over 2, type conflict or low confidence), all disputed clauses in one round |
+| Review between models | On disagreement (score spread, clause type or balance), one clause at a time | On disagreement (score gap over 2 or low confidence), all disputed clauses in one round |
 | Arbitration | On every clause any model flagged as a standard term, even when all models agreed | Only if the council still disagrees |
 | Output checking | JSON parsed as returned | Strict JSON schema, Pydantic validation, one repair attempt, up to 3 retries with backoff |
 | Time limits | None | 5 s to connect, 75 s per call, 4 minutes per document |

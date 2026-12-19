@@ -165,9 +165,10 @@ export default function App() {
       )}
       {leaving && <LeaveDialog onStay={() => setLeaving(null)} onLeave={() => { const f = leaving; setLeaving(null); f(); }} />}
       <footer className="site noprint">
-        <span>LegalSense by <a href="/faq#who-built-this">Nanduri VPS Anirudh</a> and Ragini Bhayana</span>
+        <span>LegalSense by <a href="/faq#who-built-this">Nanduri VPS Anirudh</a></span>
         <span>·</span><a href="/how-the-council-works">How the council works</a>
         <span>·</span><a href="/faq">FAQ</a>
+        <span>·</span><a href="/terms">Terms and privacy</a>
         <span>·</span><span>Not legal advice</span>
       </footer>
     </>

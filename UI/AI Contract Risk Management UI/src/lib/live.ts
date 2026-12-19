@@ -31,6 +31,8 @@ export interface Thought {
   risks: string[];
   why: string;
   balanced: boolean | null;
+  /** The kind of clause this reviewer filed it under, from the rule set. */
+  type: string | null;
   /** Council: what changed after reading the others. */
   note?: string;
   t: number;
@@ -64,6 +66,10 @@ export interface LiveState {
   thoughts: Record<string, Record<string, Thought[]>>;
   /** Clause ids in the order Clause notes walks them when following live: each arrival, riskiest first. */
   noteBatches: string[][];
+  /** Each reviewer's (and the judge's) latest batch, riskiest first, for its cycling speech bubble. */
+  latest: Record<string, { stage: Stage; ids: string[]; t: number }>;
+  /** Why each clause went to the council: score_gap, low_confidence or (older runs) type_conflict. */
+  councilReasons: Record<string, string>;
   feed: FeedItem[];
   warnings: LiveWarning[];
   report: Report | null;
@@ -73,7 +79,7 @@ export interface LiveState {
 
 export const initialLive: LiveState = {
   stage: null, stagesSeen: [], models: [], judge: null, batches: [], batchState: {}, batchSecs: {}, said: {},
-  retry: {}, failedModels: {}, councilIds: [], arbitrateIds: [], cards: [], thoughts: {}, noteBatches: [], feed: [], warnings: [],
+  retry: {}, failedModels: {}, councilIds: [], arbitrateIds: [], cards: [], thoughts: {}, noteBatches: [], latest: {}, councilReasons: {}, feed: [], warnings: [],
   report: null, error: null, t: 0,
 };
 
@@ -102,13 +108,14 @@ function asThought(raw: any, fallbackNote: string | null | undefined, score: num
       risks: Array.isArray(raw.risks) ? raw.risks.map(String) : [],
       why: typeof raw.why === 'string' ? raw.why : '',
       balanced: typeof raw.balanced === 'boolean' ? raw.balanced : null,
+      type: typeof raw.type === 'string' ? raw.type : null,
       note: typeof raw.note === 'string' && raw.note ? raw.note : undefined,
     };
   }
-  return { stage, t, score, risks: [], why: fallbackNote || '', balanced: null };
+  return { stage, t, score, risks: [], why: fallbackNote || '', balanced: null, type: null };
 }
 
-function addThoughts(s: LiveState, who: string, items: { id: string; th: Thought }[]): Pick<LiveState, 'thoughts' | 'noteBatches'> {
+function addThoughts(s: LiveState, who: string, items: { id: string; th: Thought }[]): Pick<LiveState, 'thoughts' | 'noteBatches' | 'latest'> {
   const thoughts = { ...s.thoughts };
   for (const { id, th } of items) {
     const forClause = { ...(thoughts[id] || {}) };
@@ -116,7 +123,12 @@ function addThoughts(s: LiveState, who: string, items: { id: string; th: Thought
     thoughts[id] = forClause;
   }
   const order = [...items].sort((a, b) => (b.th.score ?? -1) - (a.th.score ?? -1)).map(x => x.id);
-  return { thoughts, noteBatches: order.length ? [...s.noteBatches, order] : s.noteBatches };
+  const t = items[0]?.th.t ?? 0;
+  return {
+    thoughts,
+    noteBatches: order.length ? [...s.noteBatches, order] : s.noteBatches,
+    latest: order.length ? { ...s.latest, [who]: { stage: items[0].th.stage, ids: order, t } } : s.latest,
+  };
 }
 
 /** The bubble line: the reviewer's first risk in full, or the council note. */
@@ -204,6 +216,7 @@ export function applyEvent(s: LiveState, ev: PipelineEvent, t: number): LiveStat
   if (ev.type === 'stage' && ev.stage === 'council') {
     const ids = (d.clauses || []).map(String);
     n.councilIds = ids;
+    if (d.reasons && typeof d.reasons === 'object') n.councilReasons = { ...s.councilReasons, ...d.reasons };
     setCards(c => (ids.includes(c.id) ? { ...c, state: 'council' } : c));
   }
   if (ev.type === 'stage' && ev.stage === 'arbitrate') {

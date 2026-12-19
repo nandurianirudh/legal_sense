@@ -1,5 +1,7 @@
 import { useMemo, useRef, useState } from 'react';
-import { band, BAND_WORD, JUDGE, moodOf, stepStates, type LiveCard, type LiveState, type Said, type StepKey } from '../lib/live';
+import { band, JUDGE, moodOf, stepStates, type LiveCard, type LiveState, type StepKey, type Thought } from '../lib/live';
+import { asSentence, becausePart, clauseLabel, firstSentences, fmtScore, kindName, levelWord, plainNote } from '../lib/format';
+import { Bubble } from './Bubble';
 import { fmtRange, remaining, totalRange } from '../lib/estimate';
 import { REPLAY_SPEEDS } from '../lib/demo';
 import { Face, ModelLabel, Reaction, Speeds } from './common';
@@ -23,24 +25,7 @@ const STEPS: { key: StepKey; name: string; text: string; skipped: string }[] = [
   { key: 'report', name: 'Report', text: 'Your results', skipped: '' },
 ];
 
-const short = (c: LiveCard | undefined) => (c ? [c.number, c.heading].filter(Boolean).join(' ') || `Clause ${c.id}` : 'a clause');
-
-/**
- * A reviewer's line: the clause, its score and verdict, then the reviewer's
- * own words in full (its first risk, or what changed in the council). Older
- * recordings without those words fall back to the score.
- */
-function line(said: Said | undefined, cards: LiveCard[]): string {
-  if (!said) return 'Reading the clauses...';
-  const c = cards.find(x => x.id === said.clause);
-  const s = said.score;
-  const num = s != null ? (s % 1 ? s.toFixed(1) : String(s)) : '';
-  const words = said.text ? ` ${said.text}` : '';
-  if (s == null) return `${short(c)}.${words}`;
-  if (said.stage === 'council') return `Revised ${short(c)} to ${num}.${words}`;
-  if (said.stage === 'arbitrate') return `Ruled on ${short(c)}: ${num}, ${BAND_WORD[band(s)].toLowerCase()}.${words}`;
-  return `${short(c)}: ${num}, ${BAND_WORD[band(s)].toLowerCase()}.${words}`;
-}
+const short = (c: LiveCard | undefined) => (c ? clauseLabel(c.number, c.heading, c.id) : 'a clause');
 
 export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRetry }: {
   s: LiveState; filename: string; elapsed: number; replay?: ReplayControls;
@@ -50,6 +35,12 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
   const steps = stepStates(s);
   // A clause picked on the board or in Clause notes; null while following live.
   const [pick, setPick] = useState<string | null>(null);
+  const speed = replay ? replay.speed : 1;
+  // A tap on a bubble opens that clause in Clause notes.
+  const openNotes = (id: string) => {
+    setPick(id);
+    window.setTimeout(() => document.querySelector('.notes')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
+  };
   const single = s.models.length === 1;
   const stageStart = useRef<{ stage: string | null; at: number }>({ stage: null, at: 0 });
   if (stageStart.current.stage !== s.stage) stageStart.current = { stage: s.stage, at: elapsed };
@@ -149,11 +140,16 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
       {general.length > 0 && <div className="note">{general.map((w, i) => <div key={i}>{w.text}</div>)}</div>}
 
       {s.models.length > 0 ? (
-        <section className={`reviewers n${s.models.length}`} aria-label="Reviewers">
-          {s.models.map((m, i) => (
-            <ReviewerCard key={m} i={i} model={m} s={s} single={single} />
-          ))}
-        </section>
+        <>
+          <p className="small mut readers-guide">
+            {single ? 'The card is your AI reviewer.' : 'Each card is one AI reviewer.'} Its bubble steps through the clauses it just read, riskiest first. Tap a bubble to see everything it said about that clause.
+          </p>
+          <section className={`reviewers n${s.models.length}`} aria-label="Reviewers">
+            {s.models.map((m, i) => (
+              <ReviewerCard key={m} i={i} model={m} s={s} speed={speed} onPick={openNotes} />
+            ))}
+          </section>
+        </>
       ) : running && (
         <section className="reviewers n3 waiting" aria-label="Reviewers">
           <div className="card glass rcard"><Face who={0} mood="thinking" size={56} /><div className="bubble">Splitting the document into clauses...</div></div>
@@ -161,10 +157,10 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
       )}
 
       {s.cards.length > 0 && s.models.length > 0 && <Board s={s} pick={pick} onPick={setPick} />}
-      {s.noteBatches.length > 0 && <ClauseNotes s={s} speed={replay ? replay.speed : 1} pick={pick} setPick={setPick} />}
+      {s.noteBatches.length > 0 && <ClauseNotes s={s} speed={speed} pick={pick} setPick={setPick} />}
 
       {s.councilIds.length > 0 && <CouncilPanel s={s} />}
-      {s.arbitrateIds.length > 0 && <JudgeCard s={s} />}
+      {s.arbitrateIds.length > 0 && <JudgeCard s={s} speed={speed} onPick={openNotes} />}
 
       {s.report && (
         <section className="card glass donecard">
@@ -192,7 +188,7 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
   );
 }
 
-function ReviewerCard({ i, model, s, single }: { i: number; model: string; s: LiveState; single: boolean }) {
+function ReviewerCard({ i, model, s, speed, onPick }: { i: number; model: string; s: LiveState; speed: number; onPick: (id: string) => void }) {
   const mood = s.failedModels[model] ? 'worried' : moodOf(s, model);
   const batches = s.batchState[model] || [];
   const back = batches.filter(b => b === 'done').length;
@@ -214,10 +210,13 @@ function ReviewerCard({ i, model, s, single }: { i: number; model: string; s: Li
           ? <>Reads groups of up to 8 clauses at the same time, so the review finishes faster. {back} of {batches.length} groups back.</>
           : <>Reads all {s.cards.length} clauses in one go.</>}
       </p>
-      <div className="bubble" aria-live="polite">{s.failedModels[model] ? problemFor(s.failedModels[model]).title + '.' : line(s.said[model], s.cards)}</div>
+      {s.failedModels[model]
+        ? <div className="bubble">{problemFor(s.failedModels[model]).title}.</div>
+        : <Bubble s={s} who={model} speed={speed} onPick={onPick} idle="Reading the clauses..." />}
       {mine.length > 0 && (
         <div className="tally small">
-          <span className="react up">{counts.up} fine</span>
+          <span className="mut">So far:</span>
+          <span className="react up">{counts.up} look{counts.up === 1 ? 's' : ''} fine</span>
           <span className="react side">{counts.side} worth a look</span>
           <span className="react down">{counts.down} push back</span>
         </div>
@@ -275,45 +274,122 @@ function Board({ s, pick, onPick }: { s: LiveState; pick: string | null; onPick:
   );
 }
 
+const NUM = ['no', 'one', 'two', 'three'];
+const cap = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+const list = (xs: string[]) => (xs.length < 2 ? xs.join('') : `${xs.slice(0, -1).join(', ')} and ${xs[xs.length - 1]}`);
+const lastOf = (steps: Thought[] | undefined, stage: string) => [...(steps || [])].reverse().find(t => t.stage === stage);
+
+/** "Why it came here: ..." in plain words, from the reason the run gave and the first reads. */
+function whyLine(s: LiveState, c: LiveCard): string {
+  const reason = s.councilReasons[c.id];
+  const firsts = s.models.map(m => c.first[m]).filter((v): v is number => typeof v === 'number');
+  const sorted = [...firsts].sort((a, b) => a - b).map(fmtScore);
+  if (reason === 'score_gap') return `The scores were far apart (${list(sorted)} of 10).`;
+  if (reason === 'low_confidence') return "A reviewer said it wasn't sure of its score.";
+  if (reason === 'type_conflict') {
+    const same = firsts.length > 1 && firsts.every(v => v === firsts[0]);
+    const scores = same ? `${firsts.length === 2 ? 'Both' : `All ${NUM[firsts.length] || firsts.length}`} scored it ${fmtScore(firsts[0])} of 10`
+      : `The scores were close (${list(sorted)} of 10)`;
+    const kinds = new Map<string, number>();
+    for (const m of s.models) {
+      const th = lastOf(s.thoughts[c.id]?.[m], 'analyze');
+      if (!th) continue;
+      const k = th.type ? kindName(th.type) : '';
+      kinds.set(k, (kinds.get(k) || 0) + 1);
+    }
+    const parts = [...kinds.entries()].sort((a, b) => b[1] - a[1])
+      .map(([k, n]) => `${NUM[n] || n} ${k ? `said ${k}` : 'gave no kind'}`);
+    return `${scores}, but filed it as different kinds of clause.${parts.length ? ` ${cap(list(parts))}.` : ''}`;
+  }
+  return "The reviewers didn't agree.";
+}
+
+/** One line per reviewer on what it did in the council, or null while it is still talking. */
+function whatHappened(s: LiveState, c: LiveCard): { lines: string[]; changed: boolean } | null {
+  const lines: string[] = [];
+  let changed = false;
+  let answered = 0;
+  const kept: string[] = [];
+  s.models.forEach((m, i) => {
+    const after = lastOf(s.thoughts[c.id]?.[m], 'council');
+    if (!after || after.score == null) return;
+    answered++;
+    const a = c.first[m];
+    const before = lastOf(s.thoughts[c.id]?.[m], 'analyze');
+    const kindMoved = before && after.type && before.type !== after.type ? ` It now calls it ${kindName(after.type)}.` : '';
+    if (a != null && a !== after.score) {
+      changed = true;
+      lines.push(`Reviewer ${i + 1} ${after.score > a ? 'raised' : 'lowered'} ${fmtScore(a)} → ${fmtScore(after.score)}: ${after.note ? becausePart(plainNote(after.note)) : asSentence(firstSentences(plainNote(after.why)))}${kindMoved}`);
+    } else {
+      kept.push(`Reviewer ${i + 1} kept ${fmtScore(after.score)}.${kindMoved}`);
+    }
+  });
+  if (!answered) return null;
+  if (!changed) {
+    const moves = kept.filter(k => k.includes('now calls')).map(k => k.replace(/^Reviewer (\d+) kept [^.]+\. It now calls it (.+)\.$/, 'Reviewer $1 now calls it $2 too.'));
+    return { lines: ['No one changed their score.', ...moves], changed };
+  }
+  return { lines: [...lines, ...kept], changed };
+}
+
 function CouncilPanel({ s }: { s: LiveState }) {
   const cards = s.cards.filter(c => s.councilIds.includes(c.id));
+  const talking = s.stage === 'council' && !s.report && !s.error;
   return (
     <section className="card glass council">
-      <h2>The council is talking</h2>
-      <p className="small mut">The reviewers disagreed on {cards.length} clause{cards.length === 1 ? '' : 's'}. Each one reads the others' reasons without names and may change its score.</p>
+      <h2>{talking ? 'The council is talking' : 'What the council did'}</h2>
+      <p className="small mut">When the reviewers disagree on a clause, each one reads the others' reasons, without names, and may change its score. If they still disagree, the judge decides.</p>
       <div className="clist">
-        {cards.map(c => (
-          <div className="crow" key={c.id}>
-            <b className="ellip">{short(c)}</b>
-            <span className="moves">
-              {s.models.map((m, i) => {
-                const a = c.first[m]; const b = c.scores[m];
-                return (
-                  <span key={m} className="move">
-                    <Face who={i} mood="talking" size={22} />
-                    {a != null ? <span className="mono">{a}</span> : '-'}
-                    {b != null && b !== a && <><span aria-hidden>→</span><Reaction score={b} size={12} /></>}
-                  </span>
-                );
-              })}
-            </span>
-            <span className="small mut">{c.state === 'final' ? (s.arbitrateIds.includes(c.id) ? `Still split, the judge ruled ${c.final}` : `Settled at ${c.final}`) : c.state === 'arbitration' ? 'Still split: to the judge' : 'Talking...'}</span>
-          </div>
-        ))}
+        {cards.map(c => {
+          const happened = whatHappened(s, c);
+          const judged = s.arbitrateIds.includes(c.id);
+          const ruling = lastOf(s.thoughts[c.id]?.[JUDGE], 'arbitrate');
+          const status = judged ? (c.state === 'final' ? 'sent to the judge' : 'with the judge')
+            : c.state === 'final' ? 'settled by the council' : 'talking';
+          const filedOnly = s.councilReasons[c.id] === 'type_conflict';
+          return (
+            <article className="ccard" key={c.id}>
+              <div className="cchead">
+                <b>{short(c)}</b>
+                <span className={`cstatus ${judged ? 'cs-judge' : c.state === 'final' ? 'cs-done' : 'cs-live'}`}>{status}</span>
+              </div>
+              <p><span className="clabel">Why it came here:</span> {whyLine(s, c)}</p>
+              {happened ? (
+                <div>
+                  <span className="clabel">What happened:</span>
+                  {happened.lines.length === 1 ? <> {happened.lines[0]}</> : <ul>{happened.lines.map((l, k) => <li key={k}>{l}</li>)}</ul>}
+                </div>
+              ) : <p className="mut">The reviewers are reading each other's reasons...</p>}
+              {happened && !judged && c.final != null && (
+                <p><span className="clabel">Result:</span> {happened.changed ? 'they now agree' : 'agreed'}. {fmtScore(c.final)} of 10, {levelWord(c.final)} risk.</p>
+              )}
+              {happened && judged && (
+                <p><span className="clabel">Result:</span> {filedOnly ? 'still filed differently' : 'still split'}, so the judge decided.</p>
+              )}
+              {judged && ruling && ruling.score != null && (
+                <div className="ruling">
+                  <b>The judge ruled: {fmtScore(ruling.score)} of 10, {levelWord(ruling.score)} risk.</b>
+                  {ruling.risks[0] && <div>Risk noted: {asSentence(ruling.risks[0])}</div>}
+                  {ruling.why && <div>Why: {asSentence(firstSentences(plainNote(ruling.why), 2))}</div>}
+                </div>
+              )}
+            </article>
+          );
+        })}
       </div>
     </section>
   );
 }
 
-function JudgeCard({ s }: { s: LiveState }) {
-  const said = s.said[JUDGE];
+function JudgeCard({ s, speed, onPick }: { s: LiveState; speed: number; onPick: (id: string) => void }) {
   const done = s.cards.filter(c => s.arbitrateIds.includes(c.id) && c.state === 'final').length;
   return (
     <section className="card glass judgecard">
       <Face who="judge" mood={s.stage === 'arbitrate' && !s.report ? 'thinking' : 'happy'} size={60} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <b>The judge</b>{s.judge && <ModelLabel label={s.judge} />}
-        <div className="bubble">{said ? line(said, s.cards) : `Reading every view on ${s.arbitrateIds.length} clause${s.arbitrateIds.length === 1 ? '' : 's'} the council could not settle...`}</div>
+        <Bubble s={s} who={JUDGE} speed={speed} onPick={onPick}
+          idle={`Reading every view on ${s.arbitrateIds.length} clause${s.arbitrateIds.length === 1 ? '' : 's'} the council could not settle...`} />
         <div className="small mut">{done} of {s.arbitrateIds.length} ruled</div>
       </div>
     </section>

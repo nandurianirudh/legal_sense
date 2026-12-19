@@ -184,7 +184,7 @@ export function Setup({ doc, onBack, onStart }: SetupProps) {
         {error && <div className="err">{error}</div>}
         <div className="startrow">
           <button className="btn pri" onClick={start} disabled={split === 'loading'}>Start review</button>
-          <span className="small mut">Keys stay in this tab and pass through the LegalSense server for this review only. Never stored. A key with a spending limit is a good idea.</span>
+          <span className="small mut">Keys stay in this tab and pass through the LegalSense server for this review only. Never stored. A key with a spending limit is a good idea. By starting a review you agree to the <a href="/terms" target="_blank" rel="noopener">terms and privacy</a>.</span>
         </div>
       </section>
     </main>

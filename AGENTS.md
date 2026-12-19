@@ -16,10 +16,10 @@ first, and suggested wording side by side with the original, which you can
 download as a Word redline.
 
 - Live site: https://legalsense-navy.vercel.app (Vercel project `legalsense`)
-- Built by Nanduri VPS Anirudh (also known as Anirudh Nanduri), who designed
-  and leads it and built the AI side. It started as a team project with
-  Ragini Bhayana, who built the original front end:
-  https://github.com/rrb-ragini/AIAP_15_AI-Powered-Contract-Risk-Management
+- Built by Nanduri VPS Anirudh (also known as Anirudh Nanduri). Public credit
+  on the site names only him: the footer says "LegalSense by Nanduri VPS
+  Anirudh", and the FAQ's "Who built this" credits him, with one small line
+  that it started as a team project.
 - Visitors bring their own API keys. The site owner pays nothing for model
   calls, and no key is ever stored.
 
@@ -123,6 +123,29 @@ npm run build && npm run typecheck                                  # before eve
   clauses are waiting. There is no "Fine" line because the schema has no field
   for what is fair, and we chose not to add one. Older recordings without
   `reasoning` fall back to the short note.
+- **2026-12-19 Majority settles the kind of clause.** `disagreement()` no
+  longer flags a type conflict on its own. If the scores agree (gap 2 or less,
+  confidence fine), `merge()` takes the majority type. Why: in the rental
+  sample the council and the judge ran only over the label while all three
+  reviewers agreed the risk was low. Older recordings still carry
+  `type_conflict` reasons, and the UI still words them.
+- **2026-12-19 Plain wording on the live run.** Clauses are named "Clause 13,
+  Handing over" (capitals turned to sentence case). Bubbles carry a First
+  read, Council or Ruling tag and a score line ("Changed 2 → 3 of 10", "Kept 3
+  of 10"); they cycle the latest batch riskiest first every 4 s. The council
+  panel is one card per clause: why it came, what happened, the result, the
+  judge's ruling. "Analysis A" in model notes is shown as "another reviewer".
+  Why: Anirudh could not read "Revised 13 HANDING OVER to 3" or tell the
+  council apart from the reviewers.
+- **2026-12-19 CSS names must not collide.** Stage and status classes use
+  prefixes (`st-council`, `cs-done`, `notechips`), because plain names like
+  `.council`, `.judge`, `.chips` and `.done` are already layout classes.
+- **2026-12-19 Terms and privacy.** One combined page at /terms: who runs it,
+  not legal advice, own key and costs, upload rules, privacy (browser, server,
+  IP rate limit, AI providers, Vercel logs), security at the user's own risk,
+  no warranty, limit of liability, contact via LinkedIn. No governing-law or
+  courts clause and no email, by Anirudh's choice. It is a template, not
+  reviewed by a lawyer.
 - **2026-12-19 Board corner is pinned.** The top-left "Clause" cell and the
   reviewer column are sticky with a solid background. Why: clause numbers used
   to scroll over the R1 to R3 labels on phones.

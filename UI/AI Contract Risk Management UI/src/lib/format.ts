@@ -10,7 +10,7 @@ export const PROVIDER_NAME: Record<string, string> = { openai: 'OpenAI', anthrop
 export const modelName = (label: string) => label.split(':').slice(1).join(':') || label;
 
 export const clauseTitle = (c: Pick<ClauseResult, 'number' | 'heading' | 'clause_id'>) =>
-  [c.number, c.heading].filter(Boolean).join(' ') || `Clause ${c.clause_id}`;
+  [c.number, niceHeading(c.heading)].filter(Boolean).join(' ') || `Clause ${c.clause_id}`;
 
 /** The rule set type, or a note when a risky clause fits none of them. */
 export const typeLabel = (c: Pick<ClauseResult, 'clause_type' | 'risk_level'>) =>
@@ -86,3 +86,60 @@ export function downloadBlob(blob: Blob, filename: string) {
 }
 
 export const baseName = (f: string) => f.replace(/\.[^.]+$/, '');
+
+// ── Plain wording for the live run ──────────────────────────────────────────
+
+/** "HANDING OVER" -> "Handing over". Headings already in mixed case are kept. */
+export function niceHeading(h: string | null | undefined): string {
+  if (!h) return '';
+  const letters = h.replace(/[^A-Za-z]/g, '');
+  if (letters.length < 4 || letters !== letters.toUpperCase()) return h;
+  const low = h.toLowerCase();
+  return low.charAt(0).toUpperCase() + low.slice(1);
+}
+
+/** "Clause 13, Handing over". */
+export function clauseLabel(number: string | null | undefined, heading: string | null | undefined, id?: string): string {
+  const head = niceHeading(heading);
+  if (number) return head ? `Clause ${number}, ${head}` : `Clause ${number}`;
+  return head || `Clause ${id ?? ''}`.trim();
+}
+
+/** "Term, Lock-in and Termination" -> "Term, lock-in and termination". Acronyms such as IP stay. */
+export function kindName(type: string | null | undefined): string {
+  if (!type) return '';
+  const words = type.split(' ').map((w, i) => (i === 0 || w === w.toUpperCase() ? w : w.toLowerCase()));
+  return words.join(' ');
+}
+
+/**
+ * The council prompt shows each reviewer the others' views as "Analysis A",
+ * "Analysis B" and so on. People reading the live run know them as reviewers.
+ */
+export function plainNote(text: string | null | undefined): string {
+  if (!text) return '';
+  return text
+    .replace(/\bthe other analyses\b/gi, m => (m[0] === 'T' ? 'The other reviewers' : 'the other reviewers'))
+    .replace(/\bother analyses\b/gi, 'other reviewers')
+    .replace(/\banalyses [A-C](?:,? (?:and|or) [A-C])?\b/gi, 'other reviewers')
+    .replace(/\banalysis [A-C]'s\b/gi, "another reviewer's")
+    .replace(/\banalysis [A-C]\b/gi, 'another reviewer')
+    .replace(/\banother reviewer\b/g, (m, at: number, all: string) => (at === 0 || /[.!?]\s*$/.test(all.slice(0, at)) ? 'Another reviewer' : m));
+}
+
+/** A sentence that starts with a capital and ends with a full stop. */
+export function asSentence(text: string | null | undefined): string {
+  const t = (text || '').trim();
+  if (!t) return '';
+  const s = t.charAt(0).toUpperCase() + t.slice(1);
+  return /[.!?…]$/.test(s) ? s : `${s}.`;
+}
+
+/** "I raised the score from 2 to 3 because X" -> "X". Other notes are kept as they are. */
+export function becausePart(note: string): string {
+  const m = note.match(/^I (?:have )?(?:raised|lowered|increased|reduced|decreased|adjusted|changed|moved)\b[^.]*?\bbecause\s+(.+)$/i);
+  return asSentence(m ? m[1] : note);
+}
+
+export const fmtScore = (v: number) => (v % 1 ? v.toFixed(1) : String(v));
+export const levelWord = (v: number) => (v < 4 ? 'low' : v < 8 ? 'medium' : 'high');

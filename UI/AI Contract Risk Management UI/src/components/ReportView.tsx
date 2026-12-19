@@ -5,7 +5,7 @@ import { wordDiff } from '../lib/diff';
 import { rulesetName } from '../lib/rulesets';
 import { Disclaimer, Face, LEVEL_SHORT, ModelLabel, Reaction, Redline } from './common';
 
-type Filter = 'all' | 'high' | 'medium' | 'low';
+type Filter = 'all' | 'high' | 'medium' | 'low' | 'none';
 
 export function ReportView({ run, decisions, setDecision, onRedline }: {
   run: RunResult;
@@ -60,9 +60,19 @@ export function ReportView({ run, decisions, setDecision, onRedline }: {
         <div className="sumtext">
           <div className="kicker">In plain words</div>
           <p>{lead.replace(/ Start with these:$/, '')}</p>
-          <div className="levels">
-            {(['high', 'medium', 'low', 'none'] as RiskLevel[]).map(k => (
-              <span key={k} className={`lv ${k}`}><b>{s.by_level[k] || 0}</b> {LEVEL_NAME[k].toLowerCase()}</span>
+          <div className="levels" role="toolbar" aria-label="Show clauses by risk">
+            {(['high', 'medium', 'low', 'none'] as Filter[]).map(k => (
+              <button key={k} className={`lv ${k} ${filter === k ? 'on' : ''}`} aria-pressed={filter === k} disabled={!s.by_level[k as RiskLevel]}
+                title={`Show only ${LEVEL_NAME[k as RiskLevel].toLowerCase()} clauses`}
+                onClick={() => {
+                  const next = filter === k ? 'all' : k;
+                  setFilter(next);
+                  const first = next === 'all' ? ordered[0] : ordered.find(c => c.risk_level === next);
+                  if (first) setSel(first.clause_id);
+                  document.querySelector('.clausegrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }}>
+                <b>{s.by_level[k as RiskLevel] || 0}</b> {LEVEL_NAME[k as RiskLevel].toLowerCase()}
+              </button>
             ))}
           </div>
           {report.judge && <div className="small mut">Judge: <ModelLabel label={report.judge} /></div>}
@@ -90,7 +100,7 @@ export function ReportView({ run, decisions, setDecision, onRedline }: {
       <div className="clausegrid">
         <nav className="card glass pinned" aria-label="Clauses">
           <div className="filters" role="toolbar" aria-label="Filter by risk">
-            {(['all', 'high', 'medium', 'low'] as Filter[]).map(f => (
+            {(['all', 'high', 'medium', 'low', 'none'] as Filter[]).filter(f => f !== 'none' || (s.by_level.none || 0) > 0).map(f => (
               <button key={f} className={filter === f ? 'on' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
                 {f === 'all' ? `All ${s.clauses}` : `${LEVEL_SHORT[f]} ${s.by_level[f] || 0}`}
               </button>

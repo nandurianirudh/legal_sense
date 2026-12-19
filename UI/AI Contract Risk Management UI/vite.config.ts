@@ -8,11 +8,12 @@ export default defineConfig({
     target: 'es2022',
     outDir: 'build',
     rollupOptions: {
-      // The app plus two static pages that search engines can read without JavaScript.
+      // The app plus three static pages that search engines can read without JavaScript.
       input: {
         main: resolve(__dirname, 'index.html'),
         faq: resolve(__dirname, 'faq.html'),
         council: resolve(__dirname, 'how-the-council-works.html'),
+        terms: resolve(__dirname, 'terms.html'),
       },
     },
   },

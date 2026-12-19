@@ -46,8 +46,27 @@ All notable changes to LegalSense. Newest first. The format follows
 - Recorded samples now keep that reasoning, so a re-recording shows each
   reviewer's own words.
 - `AGENTS.md` with the project's rules and decisions, and this changelog.
+- A Terms and privacy page at /terms, linked from every footer and from the
+  Start review line.
 
 ### Changed
+- Reviewers that agree on a clause's risk but file it under different kinds no
+  longer go to the council or the judge: the majority kind is used. This saves
+  two AI calls on such clauses. Samples recorded before this change still show
+  those council rounds until they are recorded again.
+- Reviewer cards: a one-line guide above them, and a speech bubble that steps
+  through the reviewer's latest batch riskiest first every 4 seconds, with a
+  First read, Council or Ruling tag, "Clause 13, Handing over" names, a score
+  line ("Changed 2 → 3 of 10 · looks fine", "Kept 3 of 10"), and the
+  reviewer's own words. Hover pauses it; a tap opens the clause in Clause notes.
+  The tally reads "So far: 12 look fine · 2 worth a look · 1 push back".
+- The council panel shows one card per clause in plain words: why it came to
+  the council, who changed what and why, the result, and the judge's ruling.
+- Reviewers' notes say "another reviewer" instead of "Analysis A".
+- Clause headings in capitals show in sentence case.
+- The report's High, Medium, Low and Not covered counts filter the clause list.
+- Credits: the footer and the site's search data name only Nanduri VPS
+  Anirudh; the FAQ keeps a small line that it started as a team project.
 - "How it works" and the GitHub link left the header; the Demo/Live pill
   shows only during a run or on a report.
 - The separate Compare screen is now part of the report.
@@ -61,6 +80,9 @@ All notable changes to LegalSense. Newest first. The format follows
   to plain JSON.
 
 ### Fixed
+- The sample list on the home page stays two columns with even rows; a style
+  added for Clause notes had put all samples in one row and pushed the upload
+  card off screen.
 - A judge that names no clause type no longer turns a scored clause into
   "not covered"; the reviewers' type is kept.
 

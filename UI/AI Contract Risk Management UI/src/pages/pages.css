@@ -16,6 +16,7 @@
 .doc details[open] summary:after{content:"−"}
 .doc details>div{margin-top:8px}
 .who{display:flex;gap:18px;align-items:flex-start}
+.teamnote{font-size:12.5px;color:var(--mut);margin-top:14px}
 .links .findon{align-self:center;font-size:14px;font-weight:700;color:var(--mut);margin-right:2px}
 .links{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .links a{padding:8px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);font-weight:700;font-size:14px;text-decoration:none}
@@ -26,3 +27,4 @@
 .cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
 .cta a{text-decoration:none}
 @media (max-width:860px){.doc h1{font-size:30px}.flow{grid-template-columns:1fr 1fr}.who{flex-direction:column}}
+.terms h2{margin-top:24px;font-size:19px}.terms h2:first-child{margin-top:0}.terms ul{margin-top:8px}.terms li+li{margin-top:6px}

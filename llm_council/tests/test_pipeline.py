@@ -426,3 +426,18 @@ async def test_reviewers_on_one_key_share_a_client(monkeypatch):
         assert backends[0]._client is backends[1]._client is not backends[2]._client
         assert backends[0]._key_semaphore is backends[1]._key_semaphore
     assert made.count("closed") == 2 and made[:2] == ["k1", "k2"]
+
+
+def test_kind_of_clause_is_settled_by_majority_when_scores_agree():
+    from pipeline.schemas import ClauseAssessment
+    from pipeline.stages import disagreement, merge
+    from tests.fakes import assessment
+
+    a = [ClauseAssessment(**assessment("C1", "Term, Lock-in and Termination", 2.0)),
+         ClauseAssessment(**assessment("C1", "Term, Lock-in and Termination", 1.0)),
+         ClauseAssessment(**assessment("C1", "Liability, Damage and Insurance", 3.0))]
+    assert disagreement(a) is None
+    assert merge(a).clause_type == "Term, Lock-in and Termination"
+    # A real gap in the scores still goes to the council, whatever the kinds.
+    b = a[:2] + [ClauseAssessment(**assessment("C1", "Liability, Damage and Insurance", 8.0))]
+    assert disagreement(b) == "score_gap"

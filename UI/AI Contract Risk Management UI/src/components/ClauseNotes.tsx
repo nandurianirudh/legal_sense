@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { band, JUDGE, type LiveCard, type LiveState, type Thought } from '../lib/live';
 import { Face, ModelLabel, Reaction } from './common';
+import { clauseLabel, plainNote } from '../lib/format';
 
 /** How long each clause stays up while following live, in real seconds at 1x. */
 const STEP_SECS = 4;
@@ -8,8 +9,7 @@ const STEP_SECS = 4;
 const MAX_BEHIND = 16;
 
 const fmt = (v: number) => (v % 1 ? v.toFixed(1) : String(v));
-export const clauseName = (c: LiveCard | undefined, id?: string) =>
-  c ? [c.number, c.heading].filter(Boolean).join(' ') || `Clause ${c.id}` : `Clause ${id ?? ''}`;
+export const clauseName = (c: LiveCard | undefined, id?: string) => clauseLabel(c?.number, c?.heading, c?.id ?? id);
 
 /**
  * What each reviewer thought about one clause, while the run goes.
@@ -81,7 +81,7 @@ export function ClauseNotes({ s, speed, pick, setPick }: {
           : <button className="btn sm" onClick={resume}>Follow live</button>}
       </div>
 
-      <div className="chips" role="tablist" aria-label="Clauses">
+      <div className="notechips" role="tablist" aria-label="Clauses">
         <button className="btn sm arrow" aria-label="Previous clause" onClick={() => go(-1)}>‹</button>
         <div className="chiprow">
           {seen.map(c => {
@@ -99,7 +99,7 @@ export function ClauseNotes({ s, speed, pick, setPick }: {
       </div>
 
       <div className="notetitle">
-        <b>{card?.number ? clauseName(card) : `${byId.get(shown)?.n}. ${clauseName(card, shown)}`}</b>
+        <b>{clauseName(card, shown)}</b>
         <span className={`small chipstate ${head != null ? band(head) : ''}`}>{status}</span>
       </div>
 
@@ -147,7 +147,7 @@ function ReviewerNote({ i, model, steps, failed, waiting }: { i: number; model: 
         <div className="councilnote">
           <b className="small">After the council{first?.score != null && council.score != null && council.score !== first.score
             ? <>: {fmt(first.score)} → {fmt(council.score)}</> : council.score != null ? <>: kept {fmt(council.score)}</> : null}</b>
-          {council.note && <p>{council.note}</p>}
+          {council.note && <p>{plainNote(council.note)}</p>}
         </div>
       )}
     </div>
@@ -163,7 +163,7 @@ function Body({ th }: { th: Thought }) {
           <ul>{th.risks.map((r, k) => <li key={k}>{r}</li>)}</ul>
         </div>
       )}
-      {th.why && <div className="nrow"><span className="nlabel">Why</span><p>{th.why}</p></div>}
+      {th.why && <div className="nrow"><span className="nlabel">Why</span><p>{plainNote(th.why)}</p></div>}
     </>
   );
 }

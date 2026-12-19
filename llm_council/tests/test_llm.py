@@ -233,3 +233,11 @@ async def test_auth_error_stops_the_provider():
         await b.complete([], {}, 30)
     assert info.value.stops_backend is True
     await b.aclose()
+
+
+def test_scrubber_hides_long_tokens_and_other_key_styles():
+    from pipeline.llm import _SECRET_RE
+    for secret in ["xai-ABCDEFGH12345678", "gsk_ABCDEFGH12345678", "api_key=abc123",
+                   "a1b2c3d4e5f6g7h8i9j0k1l2m3n4", "Bearer eyJhbGciOi"]:
+        assert secret not in _SECRET_RE.sub("[hidden]", f"error near {secret} here"), secret
+    assert _SECRET_RE.sub("[hidden]", "model gemini-3.8-flash not found") == "model gemini-3.8-flash not found"

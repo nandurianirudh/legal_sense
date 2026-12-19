@@ -24,7 +24,7 @@ from .schemas import (BoundaryOutput, ClauseAssessment, ClauseResult, PipelineEv
 from .segmentation import (SEGMENTATION_SYSTEM, numbered_lines, segment_by_rules,
                            segment_from_boundaries)
 from .stages import (Assessments, analysis_jobs, arbitration_jobs, council_jobs, disagreement,
-                     merge, run_jobs, verdict_to_assessment)
+                     majority_type, merge, run_jobs, verdict_to_assessment)
 
 log = logging.getLogger("legalsense.pipeline")
 
@@ -114,10 +114,12 @@ async def check_document(
     ctx = ctx or RunContext()
     warnings: list[str] = []
 
-    def warn(msg: str) -> PipelineEvent:
+    def warn(msg: str, data: dict | None = None) -> PipelineEvent:
         warnings.append(msg)
-        log.warning(msg)
-        return PipelineEvent(type="warning", message=msg)
+        # The message can carry a provider's own error text. The server log
+        # gets only the kind of problem, never that text.
+        log.warning("warning: %s", (data or {}).get("kind", "general"))
+        return PipelineEvent(type="warning", message=msg, data=data)
 
     if not backends:
         yield PipelineEvent(type="error", message="No models configured.")
@@ -261,8 +263,13 @@ async def check_document(
                     return [warn(f"Arbitration failed for part of the document ({error}); "
                                  "using the council's average instead.")]
                 for v in result.verdicts:
-                    bal = merge(list(assessments[v.clause_id].values())).balanced
-                    final[v.clause_id], resolution[v.clause_id] = verdict_to_assessment(v, bal), "arbitration"
+                    merged = merge(list(assessments[v.clause_id].values()))
+                    a = verdict_to_assessment(v, merged.balanced)
+                    if a.clause_type is None:
+                        # An arbitrator that names no type would turn a scored
+                        # clause into "not covered". Keep the reviewers' type.
+                        a = a.model_copy(update={"clause_type": majority_type(assessments[v.clause_id].values())})
+                    final[v.clause_id], resolution[v.clause_id] = a, "arbitration"
                     pending.discard(v.clause_id)
                 return [PipelineEvent(type="progress", stage="arbitrate", message="Arbitrator ruled on a batch",
                                       data={"clauses": [v.clause_id for v in result.verdicts],

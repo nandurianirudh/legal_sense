@@ -33,6 +33,11 @@ from pipeline.rulesets import DEFAULT_RULESET, UnknownRuleSet, available_ruleset
 
 load_dotenv()
 logging.basicConfig(level=logging.INFO)
+# The HTTP client libraries log every request URL at INFO. Nothing sensitive is
+# in those lines today, but keep them quiet so a library change cannot start
+# writing request details into the server log.
+for _noisy in ("httpx", "httpcore", "openai"):
+    logging.getLogger(_noisy).setLevel(logging.WARNING)
 logger = logging.getLogger("legalsense.api")
 
 app = FastAPI(title="LegalSense API")

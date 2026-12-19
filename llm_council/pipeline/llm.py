@@ -57,8 +57,12 @@ class FatalError(LLMError):
         self.stops_backend = stops_backend
 
 
-# Anything that looks like a credential is cut out of provider error text.
-_SECRET_RE = re.compile(r"(sk-[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{10,}|Bearer\s+\S+|key=[^\s&\"']+)")
+# Anything that looks like a credential is cut out of provider error text:
+# known key prefixes, bearer tokens, key=... query parameters, and any long
+# unbroken run of key-like characters (24 or more) that a provider might echo.
+_SECRET_RE = re.compile(
+    r"(sk-[A-Za-z0-9_-]{8,}|AIza[0-9A-Za-z_-]{10,}|xai-[A-Za-z0-9_-]{8,}|gsk_[A-Za-z0-9_-]{8,}"
+    r"|Bearer\s+\S+|(?:api[_-]?)?key=[^\s&\"']+|[A-Za-z0-9_\-]{24,})")
 
 
 def provider_detail(e: Any, limit: int = 200) -> str:

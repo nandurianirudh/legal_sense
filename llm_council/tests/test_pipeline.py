@@ -318,3 +318,31 @@ async def test_an_unexpected_bug_in_one_job_is_reported_not_raised():
     await run_jobs([("a", boom), ("b", fine)], lambda label, res, err: seen.append((label, res, type(err))))
     assert ("b", "ok", type(None)) in seen
     assert ("a", None, LLMError) in seen
+
+
+async def test_judge_naming_no_type_keeps_the_reviewers_type(numbered_doc, saved_report):
+    """The Alterations bug: a judge that returns no clause type must not turn a scored clause into 'not covered'."""
+    gt = truth(saved_report)
+
+    def stubborn(label, delta):
+        def handler(schema, payload, messages):
+            key = "assessments" if schema == "AnalysisOutput" else "revisions"
+            if schema == "ArbitrationOutput":
+                return {"verdicts": [
+                    {k: v for k, v in assessment(c["clause_id"], None, 2.0).items() if k != "balanced"}
+                    for c in payload["clauses"]]}
+            items = []
+            for c in payload["clauses"]:
+                r = gt[c["number"]]
+                score = r["final_risk_score"] + (delta if c["number"] == "4" else 0)
+                extra = {"review_note": "Holding my view."} if key == "revisions" else {}
+                items.append(assessment(c["clause_id"], r["golden_clause_type"], max(0, min(10, score)), **extra))
+            return {key: items}
+        return FakeBackend(label, handler)
+
+    backends = [stubborn("openai:m", -3), stubborn("anthropic:m", 0), stubborn("gemini:m", 3)]
+    report = Report.model_validate((await run(numbered_doc, backends))[-1].data)
+    c4 = next(c for c in report.clauses if c.number == "4")
+    assert c4.resolution == "arbitration"
+    assert c4.clause_type == truth(saved_report)["4"]["golden_clause_type"]
+    assert c4.risk_level == "low" and c4.risk_score == 2.0

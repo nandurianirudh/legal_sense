@@ -153,5 +153,11 @@ def arbitration_jobs(arbitrator: ChatBackend, clauses: list[Segment], text: str,
             arbitrator, system=system, payload=p, schema=ArbitrationOutput, ctx=ctx, validation_context=v))
 
 
+def majority_type(items: Iterable[ClauseAssessment]) -> str | None:
+    """The clause type most reviewers named, ignoring reviewers that named none."""
+    counts = Counter(a.clause_type for a in items if a.clause_type)
+    return counts.most_common(1)[0][0] if counts else None
+
+
 def verdict_to_assessment(v: ArbitrationVerdict, balanced: bool) -> ClauseAssessment:
     return ClauseAssessment(balanced=balanced, **v.model_dump())

@@ -40,6 +40,8 @@ export default function App() {
   const [speed, setSpeedState] = useState(DEFAULT_REPLAY_SPEED);
   const [demoTotal, setDemoTotal] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // The settings of a live run that was left to change a model. In memory only, like lastLive.
+  const [prefill, setPrefill] = useState<{ ruleset: string; req: LiveRequest } | null>(null);
   const ended = useRef(false);
   const liveRunning = view === 'run' && !!runInfo && !runInfo.demo && !live.report && !live.error;
 
@@ -147,29 +149,35 @@ export default function App() {
   return (
     <>
       <Blobs />
-      <TopBar mode={mode} onHome={home} right={downloads || undefined} />
+      <TopBar mode={mode} finished={live.report ? 'Finished' : live.error ? 'Stopped' : null} onHome={home} />
       {view === 'home' && loadError && <div className="wrap" style={{ paddingBottom: 0 }}><div className="err">{loadError}</div></div>}
-      {view === 'home' && <Home speed={speed} setSpeed={changeSpeed} onDemo={startDemo} onDoc={d => { setDoc(d); go('setup'); }} />}
-      {view === 'setup' && doc && <Setup doc={doc} onBack={() => go('home')} onStart={startLive} />}
+      {view === 'home' && <Home speed={speed} setSpeed={changeSpeed} onDemo={startDemo} onDoc={d => { setDoc(d); setPrefill(null); go('setup'); }} />}
+      {view === 'setup' && doc && <Setup doc={doc} initial={prefill} onBack={() => { setPrefill(null); go('home'); }} onStart={(d, r, q) => { setPrefill(null); startLive(d, r, q); }} />}
       {view === 'run' && runInfo && (
         <LiveRun s={live} filename={runInfo.filename} elapsed={elapsed}
           replay={runInfo.demo ? { total: demoTotal, speed, setSpeed: changeSpeed, skip: skipReplay } : undefined}
           onCancel={() => leave(toHome)} onReport={() => go('report')}
-          onRetry={!runInfo.demo && lastLive.current ? retry : undefined} />
+          onRetry={!runInfo.demo && lastLive.current ? retry : undefined}
+          onSetup={!runInfo.demo && doc ? () => leave(() => {
+            const l = lastLive.current;
+            stop(); lastLive.current = null;
+            setPrefill(l ? { ruleset: l.ruleset, req: l.req } : null);
+            go('setup');
+          }) : undefined} />
       )}
       {view === 'report' && result && (
         <>
           <div className="wrap backrow"><button className="link small" onClick={() => go('run')}>&#8592; Back to the review</button></div>
-          <ReportView run={result} decisions={decisions} setDecision={setDecision} onRedline={() => downloadWord(result, decisions, 'redline')} />
+          <ReportView run={result} decisions={decisions} setDecision={setDecision} onRedline={() => downloadWord(result, decisions, 'redline')} actions={downloads} />
         </>
       )}
       {leaving && <LeaveDialog onStay={() => setLeaving(null)} onLeave={() => { const f = leaving; setLeaving(null); f(); }} />}
       <footer className="site noprint">
         <span>LegalSense by <a href="/faq#who-built-this">Nanduri VPS Anirudh</a></span>
-        <span>·</span><a href="/how-the-council-works">How the council works</a>
-        <span>·</span><a href="/faq">FAQ</a>
-        <span>·</span><a href="/terms">Terms and privacy</a>
-        <span>·</span><span>Not legal advice</span>
+        <a href="/how-the-council-works">How the council works</a>
+        <a href="/faq">FAQ</a>
+        <a href="/terms">Terms and privacy</a>
+        <span>Not legal advice</span>
       </footer>
     </>
   );

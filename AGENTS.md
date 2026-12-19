@@ -77,6 +77,24 @@ npm run build && npm run typecheck                                  # before eve
 
 ## Decisions (newest first)
 
+- **2026-12-19 One set of risk words.** Every screen says High risk, Medium
+  risk or Looks fine (`LEVEL_NAME`, `BAND_WORD`, `levelWord` in `lib/`). No
+  "worth a look", "push back", "low risk" or single letters. Clauses with no
+  answer are "Not checked". Why: the same clause read four ways in one run.
+- **2026-12-19 One look per kind of thing.** Buttons: main (`.btn.pri`),
+  secondary (`.btn`), small (`.btn.sm`), round icon (`.iconbtn`), text link
+  (`.link`). Colours come only from `docs/brand/tokens/tokens.css`, including
+  the ink shades for words on a risk background, coral for the council and navy
+  for the judge. Inner corners use `--ls-radius`, small ones `--ls-radius-sm`.
+  Message boxes share one shape. Don't add hard-coded hex colours.
+- **2026-12-19 Screen widths live in two blocks.** One tablet block and one
+  phone block (`max-width: 860px`) at the end of `styles.css`, phone last, so
+  no later rule overrides the phone layout. On phones the header is one row
+  with a menu, main buttons fill the width and tap targets are at least 40px.
+- **2026-12-19 Change model keeps the settings.** When a reviewer stops, its
+  card and notice offer Change model, which goes back to setup with the same
+  keys and models filled in, from memory only (like Try again). Nothing is
+  stored.
 - **2026-12-19 One-key council and reviewers per model.** A council no longer
   needs three providers. A request sends `connections` (one per key) and
   `reviewers` (a model on a connection), up to three reviewers in total. The
@@ -139,7 +157,10 @@ npm run build && npm run typecheck                                  # before eve
   council apart from the reviewers.
 - **2026-12-19 CSS names must not collide.** Stage and status classes use
   prefixes (`st-council`, `cs-done`, `notechips`), because plain names like
-  `.council`, `.judge`, `.chips` and `.done` are already layout classes.
+  `.council`, `.judge`, `.chips` and `.done` are already layout classes. The
+  council panel is `.councilpanel` and a board cell in the council is
+  `.fin.incouncil`; `.menu` is the download menu and the site menu is
+  `.sitemenu`.
 - **2026-12-19 Licence and links.** The repo is public with a LICENSE that
   reserves all rights (view only; reuse needs Anirudh's written permission).
   The site does not link the repo. Public credit names only him.
@@ -159,7 +180,8 @@ npm run build && npm run typecheck                                  # before eve
   reviewer column are sticky with a solid background. Why: clause numbers used
   to scroll over the R1 to R3 labels on phones.
 - **2026-12-19 Thumbs by score.** Each reviewer's reaction to a clause: thumbs
-  up for 0 to 3, sideways for 4 to 7, down for 8 to 10, drawn as SVG.
+  up under 4, sideways 4 to under 8, down 8 and up (half scores such as 7.5
+  occur), drawn as SVG.
 - **2026-12-19 Markdown first.** `.md` uploads are recommended because they give
   the cleanest clause split. Markdown is turned into plain numbered text in the
   browser before it is sent, so clause offsets match what the UI shows.

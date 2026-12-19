@@ -21,6 +21,15 @@
   --ls-low-bg: #E9F8F0;
   --ls-none: #6E6987;
   --ls-none-bg: #F1EEF8;
+  /* Text on a light risk background: one shade per level, used for words, not fills. */
+  --ls-low-ink: #0F6B45;
+  --ls-medium-ink: #8A5A00;
+  --ls-high-ink: #A3162B;
+
+  /* Stages of the run: the council is coral, the judge is navy. */
+  --ls-council: #C2415D;
+  --ls-council-bg: #FFE9EE;
+  --ls-judge-bg: #ECE8F7;
 
   /* Reviewer characters: [main, light] */
   --ls-r1: #7C5CFF; --ls-r1-light: #A993FF;

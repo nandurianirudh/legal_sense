@@ -1,6 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { band, JUDGE, moodOf, stepStates, type LiveCard, type LiveState, type StepKey, type Thought } from '../lib/live';
-import { asSentence, becausePart, clauseLabel, firstSentences, fmtScore, kindName, levelWord, plainNote } from '../lib/format';
+import { asSentence, becausePart, clauseLabel, firstSentences, fmtScore, kindName, levelWord, plainNote, secondsText } from '../lib/format';
 import { Bubble } from './Bubble';
 import { fmtRange, remaining, totalRange } from '../lib/estimate';
 import { REPLAY_SPEEDS } from '../lib/demo';
@@ -25,11 +25,20 @@ const STEPS: { key: StepKey; name: string; text: string; skipped: string }[] = [
   { key: 'report', name: 'Report', text: 'Your results', skipped: '' },
 ];
 
+/** "0 high risk, 2 medium risk, 13 look fine." */
+function doneLine(s: LiveState): string {
+  const b = s.report!.summary.by_level;
+  const fine = (b.low || 0) + (b.none || 0);
+  return `${b.high || 0} high risk, ${b.medium || 0} medium risk, ${fine} ${fine === 1 ? 'looks' : 'look'} fine.`;
+}
+
 const short = (c: LiveCard | undefined) => (c ? clauseLabel(c.number, c.heading, c.id) : 'a clause');
 
-export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRetry }: {
+export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRetry, onSetup }: {
   s: LiveState; filename: string; elapsed: number; replay?: ReplayControls;
   onCancel: () => void; onReport: () => void; onRetry?: () => void;
+  /** Back to the reviewer settings, to change a model that failed. Live runs only. */
+  onSetup?: () => void;
 }) {
   const running = !s.report && !s.error;
   const steps = stepStates(s);
@@ -66,7 +75,7 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
       if (!r) continue;
       const k = `${m}|retry`;
       out.push({ key: k, kind: r.kind === 'timed_out' ? 'timed_out' : r.kind === 'rate_limited' ? 'rate_limited' : r.kind, model: m,
-        text: `Waiting ${Math.round(r.wait)} s, then try ${r.attempt} of ${r.max}.` });
+        text: `Waiting ${secondsText(r.wait)}, then try ${r.attempt} of ${r.max}.` });
     }
     return out;
   }, [s.warnings, s.retry, running]);
@@ -77,17 +86,20 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
   return (
     <main className="wrap run">
       <div className="runhead">
-        <div style={{ minWidth: 0 }}>
+        <div className="runtitle">
           <div className="small mut">{s.report ? 'Review finished' : s.error ? 'Review stopped' : 'Reviewing'}</div>
           <h1 className="ellip">{filename}</h1>
         </div>
-        <div className="sp" />
-        <span className="small mut timer">
-          {replay ? <>{running && <>About {fmtT(left)} left · </>}{fmtT(elapsed)} of {fmtT(replay.total)} real run</>
-            : <>{est && <>{est.late ? 'Taking longer than usual · ' : <>About {fmtRange(est, fmtT)} left · </>}</>}{fmtT(elapsed)}</>}
-        </span>
-        {s.report ? <button className="btn pri" onClick={onReport}>Open the full report</button>
-          : <button className="btn sm" onClick={onCancel}>{s.error ? 'Back' : 'Stop'}</button>}
+        <div className="runmeta">
+          <span className="small mut timer">
+            {replay ? <>{running && <>About {fmtT(left)} left · </>}{fmtT(elapsed)} of {fmtT(replay.total)} real run</>
+              : s.report ? <>Took {secondsText(s.report.duration_secs)}</>
+              : s.error ? <>Stopped after {secondsText(elapsed)}</>
+              : <>{est && <>{est.late ? 'Taking longer than usual · ' : <>About {fmtRange(est, fmtT)} left · </>}</>}{fmtT(elapsed)}</>}
+          </span>
+          {s.report ? <button className="btn pri runcta" onClick={onReport}>Open the full report</button>
+            : running ? <button className="btn sm runstop" onClick={onCancel}>Stop</button> : null}
+        </div>
       </div>
 
       {replay && running && (
@@ -102,8 +114,8 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
         <div className="replaybar">
           <span className="spin" aria-hidden />
           <span className="small mut">{typical
-            ? <>{s.cards.length} clauses with {s.models.length} reviewer{single ? '' : 's'} usually take {fmtRange(typical, fmtT)}.</>
-            : <>Splitting the document. Most reviews finish in under 2 minutes; the limit is 4.</>}</span>
+            ? <>Reading {s.cards.length} clauses with {s.models.length} reviewer{single ? '' : 's'}. Keep this tab open until the report is ready.</>
+            : <>Splitting the document into clauses.</>}</span>
         </div>
       )}
 
@@ -112,7 +124,7 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
           const state = steps[st.key];
           return (
             <li key={st.key} className={`stage ${state}`} aria-current={state === 'active' ? 'step' : undefined}>
-              <b>{state === 'done' ? '✓ ' : ''}{i + 1}. <span className={state === 'skipped' ? 'struck' : ''}>{st.name}</span></b>
+              <b>{state === 'done' ? '✓ ' : ''}{i + 1}. <span>{st.name}</span></b>
               <span>{state === 'skipped' ? (single && st.key !== 'report' ? 'One reviewer: not needed' : st.skipped) : st.text}</span>
             </li>
           );
@@ -132,7 +144,8 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
         const i = reviewerIndex(n.model);
         return (
           <ProblemCard key={n.key} tone={n.kind === 'judge_replaced' || n.kind === 'timed_out' ? 'info' : 'warn'} who={i >= 0 ? i : 1}
-            title={`${i >= 0 ? `Reviewer ${i + 1}: ` : ''}${p.title}`}>
+            title={`${i >= 0 ? `Reviewer ${i + 1}: ` : ''}${p.title}`}
+            actions={onSetup && n.model && s.failedModels[n.model] ? <button className="btn sm" onClick={onSetup}>Change model</button> : undefined}>
             {p.body} {n.kind === 'rate_limited' || n.kind === 'timed_out' ? n.text : ''} <span className="mut">{p.fix}</span>
           </ProblemCard>
         );
@@ -146,7 +159,7 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
           </p>
           <section className={`reviewers n${s.models.length}`} aria-label="Reviewers">
             {s.models.map((m, i) => (
-              <ReviewerCard key={m} i={i} model={m} s={s} speed={speed} onPick={openNotes} />
+              <ReviewerCard key={m} i={i} model={m} s={s} speed={speed} onPick={openNotes} onSetup={onSetup} judgeNeeded={steps.judge !== 'skipped'} />
             ))}
           </section>
         </>
@@ -166,8 +179,8 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
         <section className="card glass donecard">
           <Face who={s.arbitrateIds.length ? 'judge' : 0} mood="happy" size={56} />
           <div style={{ flex: 1 }}>
-            <h2>Done. {s.report.summary.by_level.high || 0} high risk, {s.report.summary.by_level.medium || 0} medium risk, {(s.report.summary.by_level.low || 0) + (s.report.summary.by_level.none || 0)} look fine.</h2>
-            <p className="small mut">{s.report.clauses.filter(c => c.resolution === 'council').length} settled by the council, {s.report.clauses.filter(c => c.resolution === 'arbitration').length} by the judge, in {Math.round(s.report.duration_secs)} seconds.</p>
+            <h2>Done. {doneLine(s)}</h2>
+            <p className="small mut">{single ? `One reviewer, in ${secondsText(s.report.duration_secs)}.` : `${s.report.clauses.filter(c => c.resolution === 'council').length} settled by the council, ${s.report.clauses.filter(c => c.resolution === 'arbitration').length} settled by the judge, in ${secondsText(s.report.duration_secs)}.`}</p>
           </div>
           <button className="btn pri" onClick={onReport}>Open the full report</button>
         </section>
@@ -179,7 +192,7 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
           {s.feed.map((e, i) => (
             <div key={i} className={`ev ${e.kind}`}>
               <span className="t mono">{fmtT(e.t)}</span><span className="ic" aria-hidden>{FEED_ICON[e.kind]}</span>
-              <span>{e.text}{e.secs != null && <span className="took"> {e.secs.toFixed(1)}s</span>}</span>
+              <span>{e.text}{e.secs != null && <span className="took"> ({e.secs.toFixed(1)} seconds)</span>}</span>
             </div>
           ))}
         </div>
@@ -188,37 +201,44 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
   );
 }
 
-function ReviewerCard({ i, model, s, speed, onPick }: { i: number; model: string; s: LiveState; speed: number; onPick: (id: string) => void }) {
-  const mood = s.failedModels[model] ? 'worried' : moodOf(s, model);
+function ReviewerCard({ i, model, s, speed, onPick, onSetup, judgeNeeded }: {
+  i: number; model: string; s: LiveState; speed: number; onPick: (id: string) => void; onSetup?: () => void; judgeNeeded: boolean;
+}) {
+  const mood = moodOf(s, model);
   const batches = s.batchState[model] || [];
   const back = batches.filter(b => b === 'done').length;
   const mine = s.cards.map(c => c.scores[model]).filter((v): v is number => typeof v === 'number');
   const counts = { up: 0, side: 0, down: 0 };
   mine.forEach(v => { counts[band(v)]++; });
-  const isJudge = s.judge === model;
+  const isJudge = s.judge === model && judgeNeeded;
+  const failed = s.failedModels[model];
   return (
-    <article className="card glass rcard">
+    <article className={`card glass rcard ${s.failedModels[model] ? 'rfail' : ''}`}>
       <div className="rtop">
         <Face who={i} mood={mood} size={56} />
         <div style={{ minWidth: 0, flex: 1 }}>
-          <b>Reviewer {i + 1}{isJudge && <span className="judgetag"> · judge</span>}</b>
+          <b>Reviewer {i + 1}{isJudge && <span className="judgetag"> · Judge</span>}</b>
           <ModelLabel label={model} />
         </div>
       </div>
-      <p className="rexplain small mut">
+      {!s.failedModels[model] && <p className="rexplain small mut">
         {batches.length > 1
           ? <>Reads groups of up to 8 clauses at the same time, so the review finishes faster. {back} of {batches.length} groups back.</>
           : <>Reads all {s.cards.length} clauses in one go.</>}
-      </p>
+      </p>}
       {s.failedModels[model]
-        ? <div className="bubble">{problemFor(s.failedModels[model]).title}.</div>
+        ? <div className="failnote" role="status">
+            <b>Stopped: {problemFor(failed).title.replace(/^That /, 'the ').replace(/^The /, 'the ')}.</b>
+            <span>{s.models.length > 1 ? 'The other reviewers covered its clauses.' : 'No other reviewer was running.'}</span>
+            {onSetup && <button className="btn sm" onClick={onSetup}>Change model</button>}
+          </div>
         : <Bubble s={s} who={model} speed={speed} onPick={onPick} idle="Reading the clauses..." />}
       {mine.length > 0 && (
         <div className="tally small">
           <span className="mut">So far:</span>
-          <span className="react up">{counts.up} look{counts.up === 1 ? 's' : ''} fine</span>
-          <span className="react side">{counts.side} worth a look</span>
-          <span className="react down">{counts.down} push back</span>
+          <span className="react up">{counts.up} {counts.up === 1 ? 'looks' : 'look'} fine</span>
+          <span className="react side">{counts.side} medium risk</span>
+          <span className="react down">{counts.down} high risk</span>
         </div>
       )}
     </article>
@@ -233,14 +253,16 @@ function Board({ s, pick, onPick }: { s: LiveState; pick: string | null; onPick:
     <section className="card glass board" aria-label="How each reviewer scored each clause">
       <div className="boardhead">
         <h2>Agreement board</h2>
-        <span className="small mut">Thumbs up 0 to 3 · sideways 4 to 7 · down 8 to 10. Tap a clause number to read the notes.</span>
+        <span className="small mut">Thumbs up under 4 · sideways 4 to under 8 · down 8 and up. Tap a clause number to read the notes.</span>
       </div>
       <div className="boardscroll">
         <table>
           <thead>
             <tr><th className="corner" scope="col">Clause</th>{groups.flat().map(id => {
               const x = byId.get(id);
-              const cls = [x && s.councilIds.includes(id) ? 'hot' : '', pick === id ? 'sel' : ''].join(' ').trim();
+              const fin = x?.c.final;
+              const tone = fin != null ? band(fin) : x && s.councilIds.includes(id) ? 'hot' : '';
+              const cls = [tone, pick === id ? 'sel' : ''].join(' ').trim();
               return <th key={id} scope="col" className={cls}>
                 {s.thoughts[id] ? <button className="colbtn" title={x ? short(x.c) : id} aria-label={`Notes for ${x ? short(x.c) : id}`} onClick={() => onPick(id)}>{x?.n}</button> : x?.n}
               </th>;
@@ -262,8 +284,8 @@ function Board({ s, pick, onPick }: { s: LiveState; pick: string | null; onPick:
                 {groups.flat().map(id => {
                   const c = byId.get(id)?.c;
                   return <td key={id}>{c?.final != null ? <span className={`fin ${band(c.final)}`}>{c.final % 1 ? c.final.toFixed(1) : c.final}</span>
-                    : c?.state === 'council' ? <span className="fin council" title="In the council">↔</span>
-                    : c?.state === 'arbitration' ? <span className="fin council" title="With the judge">J</span> : null}</td>;
+                    : c?.state === 'council' ? <span className="fin incouncil" title="In the council">↔</span>
+                    : c?.state === 'arbitration' ? <span className="fin incouncil" title="With the judge">J</span> : null}</td>;
                 })}
               </tr>
             )}
@@ -336,7 +358,7 @@ function CouncilPanel({ s }: { s: LiveState }) {
   const cards = s.cards.filter(c => s.councilIds.includes(c.id));
   const talking = s.stage === 'council' && !s.report && !s.error;
   return (
-    <section className="card glass council">
+    <section className="card glass councilpanel">
       <h2>{talking ? 'The council is talking' : 'What the council did'}</h2>
       <p className="small mut">When the reviewers disagree on a clause, each one reads the others' reasons, without names, and may change its score. If they still disagree, the judge decides.</p>
       <div className="clist">
@@ -344,8 +366,8 @@ function CouncilPanel({ s }: { s: LiveState }) {
           const happened = whatHappened(s, c);
           const judged = s.arbitrateIds.includes(c.id);
           const ruling = lastOf(s.thoughts[c.id]?.[JUDGE], 'arbitrate');
-          const status = judged ? (c.state === 'final' ? 'sent to the judge' : 'with the judge')
-            : c.state === 'final' ? 'settled by the council' : 'talking';
+          const status = judged ? (c.state === 'final' ? 'Settled by the judge' : 'With the judge')
+            : c.state === 'final' ? 'Settled by the council' : 'In the council';
           const filedOnly = s.councilReasons[c.id] === 'type_conflict';
           return (
             <article className="ccard" key={c.id}>
@@ -361,14 +383,14 @@ function CouncilPanel({ s }: { s: LiveState }) {
                 </div>
               ) : <p className="mut">The reviewers are reading each other's reasons...</p>}
               {happened && !judged && c.final != null && (
-                <p><span className="clabel">Result:</span> {happened.changed ? 'they now agree' : 'agreed'}. {fmtScore(c.final)} of 10, {levelWord(c.final)} risk.</p>
+                <p><span className="clabel">Result:</span> {happened.changed ? 'They now agree' : 'Agreed'}. {fmtScore(c.final)} of 10, {levelWord(c.final)}.</p>
               )}
               {happened && judged && (
-                <p><span className="clabel">Result:</span> {filedOnly ? 'still filed differently' : 'still split'}, so the judge decided.</p>
+                <p><span className="clabel">Result:</span> {filedOnly ? 'Still filed differently' : 'Still split'}, so the judge decided.</p>
               )}
               {judged && ruling && ruling.score != null && (
                 <div className="ruling">
-                  <b>The judge ruled: {fmtScore(ruling.score)} of 10, {levelWord(ruling.score)} risk.</b>
+                  <b>The judge ruled: {fmtScore(ruling.score)} of 10, {levelWord(ruling.score)}.</b>
                   {ruling.risks[0] && <div>Risk noted: {asSentence(ruling.risks[0])}</div>}
                   {ruling.why && <div>Why: {asSentence(firstSentences(plainNote(ruling.why), 2))}</div>}
                 </div>

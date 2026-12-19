@@ -30,7 +30,13 @@ async function errorMessage(res: Response): Promise<string> {
   try {
     const j = await res.json();
     if (typeof j.detail === 'string') msg = j.detail;
-    else if (Array.isArray(j.detail)) msg = j.detail.map((d: any) => `${(d.loc || []).slice(1).join('.')}: ${d.msg}`).join('; ');
+    // A form check failed on the server (a field too short or missing). Say it in plain words, not field paths.
+    else if (Array.isArray(j.detail)) {
+      const where = j.detail.map((d: any) => String((d.loc || []).slice(-1)[0] ?? ''));
+      msg = where.includes('api_key') ? 'A key looks too short or incomplete. Copy the whole key and try again.'
+        : where.includes('model') ? 'A model name is missing or not valid. Pick a model for each reviewer.'
+        : 'Part of the review settings was not accepted. Check your keys and models, then try again.';
+    }
   } catch { /* keep the generic message */ }
   return msg;
 }

@@ -1,15 +1,20 @@
 import type { ClauseResult, Report, RiskLevel } from './types';
 
 export const LEVEL_NAME: Record<RiskLevel, string> = {
-  high: 'High risk', medium: 'Medium risk', low: 'Looks fine', none: 'Looks fine', unknown: 'Not scored',
+  high: 'High risk', medium: 'Medium risk', low: 'Looks fine', none: 'Looks fine', unknown: 'Not checked',
 };
 
-export const PROVIDER_NAME: Record<string, string> = { openai: 'OpenAI', anthropic: 'Anthropic', gemini: 'Gemini' };
+export const PROVIDER_NAME: Record<string, string> = { openai: 'OpenAI', anthropic: 'Anthropic', gemini: 'Google' };
 
 /** "openai:gpt-6-luna" -> "gpt-6-luna" */
 export const modelName = (label: string) => label.split(':').slice(1).join(':') || label;
 
+/** "Clause 1, Term", the same form the live run uses. */
 export const clauseTitle = (c: Pick<ClauseResult, 'number' | 'heading' | 'clause_id'>) =>
+  clauseLabel(c.number, c.heading, c.clause_id);
+
+/** "1 Term": the short form for tight lists. */
+export const clauseShort = (c: Pick<ClauseResult, 'number' | 'heading' | 'clause_id'>) =>
   [c.number, niceHeading(c.heading)].filter(Boolean).join(' ') || `Clause ${c.clause_id}`;
 
 /** The rule set type, or a note when a clause fits none of them. */
@@ -69,9 +74,28 @@ export function plainSummary(report: Report): { lead: string; watch: ClauseResul
 /** The headline for the overall level. "Clear" only when every clause was checked. */
 export function overallLabel(s: Report['summary']): string {
   const unchecked = s.by_level.unknown || 0;
-  if (s.overall_level === 'unknown') return 'Not scored';
-  if (s.overall_level === 'none') return unchecked ? 'Incomplete' : 'Clear';
-  return s.overall_level.charAt(0).toUpperCase() + s.overall_level.slice(1);
+  if (s.overall_level === 'unknown') return 'Not checked';
+  if (s.overall_level === 'none') return unchecked ? 'Incomplete' : 'Looks fine';
+  return LEVEL_NAME[s.overall_level];
+}
+
+/**
+ * Why the headline is above what the average alone would show: the level comes
+ * from the riskiest clauses, so one high clause makes the whole contract high.
+ */
+export function overallBecause(s: Report['summary']): string | null {
+  const avg = s.average_score;
+  if (avg == null) return null;
+  const n = s.overall_level === 'high' ? s.by_level.high || 0 : s.overall_level === 'medium' ? s.by_level.medium || 0 : 0;
+  const below = s.overall_level === 'high' ? avg < 8 : s.overall_level === 'medium' ? avg < 4 : false;
+  if (!below || !n) return null;
+  return `Because ${n} ${n === 1 ? 'clause is' : 'clauses are'} ${s.overall_level} risk`;
+}
+
+/** "11 seconds", "1 second", "under 1 second". */
+export function secondsText(secs: number | null | undefined): string {
+  const v = Math.round(secs || 0);
+  return v < 1 ? 'under 1 second' : `${v} second${v === 1 ? '' : 's'}`;
 }
 
 export function resolutionText(c: ClauseResult, modelCount: number): string | null {
@@ -154,4 +178,4 @@ export function becausePart(note: string): string {
 }
 
 export const fmtScore = (v: number) => (v % 1 ? v.toFixed(1) : String(v));
-export const levelWord = (v: number) => (v < 4 ? 'low' : v < 8 ? 'medium' : 'high');
+export const levelWord = (v: number) => (v < 4 ? 'looks fine' : v < 8 ? 'medium risk' : 'high risk');

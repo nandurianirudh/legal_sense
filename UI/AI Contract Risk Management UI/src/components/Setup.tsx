@@ -18,22 +18,33 @@ function newConnection(provider: Provider): Connection {
   };
 }
 
+/** The keys and models of the run just left, so "Change model" keeps them. In memory only. */
+function fromRequest(req: LiveRequest): Connection[] {
+  return req.connections.map(c => {
+    const counts = new Map<string, number>();
+    for (const r of req.reviewers) if (r.connection === c.id) counts.set(r.model, (counts.get(r.model) || 0) + 1);
+    return { ...newConnection(c.provider), api_key: c.api_key, base_url: c.base_url ?? '', models: [...counts].map(([model, count]) => ({ model, count })) };
+  });
+}
+
 export interface SetupProps {
   doc: Doc;
+  /** The settings of the run just left, when coming back to change a model. */
+  initial?: { ruleset: string; req: LiveRequest } | null;
   onBack: () => void;
   onStart: (doc: Doc, ruleset: string, req: LiveRequest) => void;
 }
 
-export function Setup({ doc, onBack, onStart }: SetupProps) {
+export function Setup({ doc, initial, onBack, onStart }: SetupProps) {
   const [split, setSplit] = useState<SplitPreview | null | 'loading'>('loading');
   const [picked, setPicked] = useState<Set<string> | null>(null);
   const [rulesets, setRulesets] = useState<RuleSetInfo[]>(FALLBACK_RULESETS);
-  const [ruleset, setRuleset] = useState(DEFAULT_RULESET);
+  const [ruleset, setRuleset] = useState(initial?.ruleset ?? DEFAULT_RULESET);
   const [guessed, setGuessed] = useState(false);
-  const [conns, setConns] = useState<Connection[]>(() => [newConnection('openai')]);
-  const [judge, setJudge] = useState<number | null>(null);
+  const [conns, setConns] = useState<Connection[]>(() => (initial ? fromRequest(initial.req) : [newConnection('openai')]));
+  const [judge, setJudge] = useState<number | null>(initial?.req.judge ?? null);
   const [error, setError] = useState<string | null>(null);
-  const userPickedType = useRef(false);
+  const userPickedType = useRef(!!initial);
 
   useEffect(() => {
     splitPreview(doc.text).then(setSplit);
@@ -80,10 +91,12 @@ export function Setup({ doc, onBack, onStart }: SetupProps) {
     }
   };
 
+  const missingKey = conns.some(c => c.models.some(m => m.count > 0) && !c.api_key.trim());
+
   const start = () => {
     setError(null);
-    if (!text.trim()) return setError(tooLong ? 'Pick at least one section to review.' : 'The document is empty.');
-    if (text.length > MAX_DOCUMENT_CHARS) return setError(`The selected text has ${text.length.toLocaleString()} characters; the limit is ${MAX_DOCUMENT_CHARS.toLocaleString()}. Untick a few sections.`);
+    if (!text.trim()) return setError(tooLong ? 'Pick at least one clause to review.' : 'The document is empty.');
+    if (text.length > MAX_DOCUMENT_CHARS) return setError(`The selected text has ${text.length.toLocaleString()} characters; the limit is ${MAX_DOCUMENT_CHARS.toLocaleString()}. Untick a few clauses.`);
     if (!total) return setError('Add at least one reviewer.');
     for (const c of conns) {
       const name = providerInfo(c.provider).name;
@@ -109,7 +122,7 @@ export function Setup({ doc, onBack, onStart }: SetupProps) {
           <div className="small mut">
             {split === 'loading' ? 'Checking the clauses...'
               : !sp ? `${doc.text.length.toLocaleString()} characters`
-              : sp.passed ? `${sp.clauses.length} numbered clauses found, no key used`
+              : sp.passed ? `${sp.clauses.length} numbered clauses found without using your key`
               : 'The numbering is unclear. The first reviewer will find the clauses before the review starts.'}
           </div>
         </div>
@@ -136,7 +149,7 @@ export function Setup({ doc, onBack, onStart }: SetupProps) {
             <p className="mut">Add one or more keys, pick models, and choose how many reviewers each model gets. Up to {MAX_REVIEWERS} reviewers in all.</p>
           </div>
           <div className="count"><b>{total}</b> <span className="mut">of {MAX_REVIEWERS} reviewers</span>
-            <div className="small mut">{conns.length} key{conns.length === 1 ? '' : 's'} · up to 3 calls at a time per key</div></div>
+            <div className="small mut">{conns.length} key{conns.length === 1 ? '' : 's'}</div></div>
         </div>
 
         <div className="field">
@@ -164,7 +177,7 @@ export function Setup({ doc, onBack, onStart }: SetupProps) {
           </div>
         )}
 
-        {total === 1 && <p className="small mut">With one reviewer there is no council or judge: that reviewer's scores are final. Add a second reviewer, even on the same key, to have them check each other.</p>}
+        {total === 1 && <p className="small mut onenote">With one reviewer there is no council or judge: that reviewer's scores are final. Add a second reviewer, even on the same key, to have them check each other.</p>}
         {total > 1 && (
           <>
             <h2>Who is the judge?</h2>
@@ -183,8 +196,8 @@ export function Setup({ doc, onBack, onStart }: SetupProps) {
 
         {error && <div className="err">{error}</div>}
         <div className="startrow">
-          <button className="btn pri" onClick={start} disabled={split === 'loading'}>Start review</button>
-          <span className="small mut">Keys stay in this tab and pass through the LegalSense server for this review only. Never stored. A key with a spending limit is a good idea. By starting a review you agree to the <a href="/terms" target="_blank" rel="noopener">terms and privacy</a>.</span>
+          <button className="btn pri" onClick={start} disabled={split === 'loading' || missingKey}>Start review</button>
+          <span className="small mut">{missingKey && <><b className="needkey">Add your key to start.</b> </>}Keys stay in this tab and pass through the LegalSense server for this review only. Never stored. A key with a spending limit is a good idea. By starting a review you agree to the <a href="/terms" target="_blank" rel="noopener">terms and privacy</a>.</span>
         </div>
       </section>
     </main>
@@ -205,7 +218,7 @@ function ConnectionCard({ c, left, canRemove, onChange, onTest, onRemove }: {
       <div className="conn-head">
         <div style={{ flex: 1, minWidth: 0 }}>
           <b className="cname">{info.name}</b>
-          <div className="small mut">{info.preferred ? 'Preferred' : 'OpenAI-compatible'}{c.provider === 'custom' ? ' · your own address' : ''}</div>
+          <div className="small mut">{info.preferred ? 'Works best' : 'OpenAI-compatible'}{c.provider === 'custom' ? ' · your own address' : ''}</div>
         </div>
         {c.status !== 'untested' && <span className={`status ${c.status}`} role="status">{c.status === 'ok' ? '✓ ' : ''}{c.statusText}</span>}
         {canRemove && <button className="iconbtn" aria-label={`Remove the ${info.name} key`} onClick={onRemove}>×</button>}
@@ -255,7 +268,7 @@ function SameModelNote({ model, count }: { model: string; count: number }) {
       <b>{count} reviewers on {model}: worth knowing</b>
       <ul>
         <li><b>Less variety:</b> copies of one model tend to agree with each other, so the council catches fewer mistakes than with different models.</li>
-        <li><b>Shared rate limit:</b> they use one key, so batches may wait their turn and the review can take longer.</li>
+        <li><b>Shared speed limit:</b> they use one key, so batches may wait their turn and the review can take longer.</li>
         <li><b>Same cost per reviewer:</b> each reviewer is billed as a full read of the contract.</li>
       </ul>
       <div className="small mut">For the strongest check, give each reviewer a different model, even on the same key.</div>
@@ -266,7 +279,7 @@ function SameModelNote({ model, count }: { model: string; count: number }) {
 function LongPicker({ doc, sp, picked, setPicked }: {
   doc: Doc; sp: SplitPreview; picked: Set<string> | null; setPicked: (s: Set<string>) => void;
 }) {
-  // Start with as many sections from the top as fit.
+  // Start with as many clauses from the top as fit.
   useEffect(() => {
     if (picked) return;
     const s = new Set<string>();
@@ -284,15 +297,15 @@ function LongPicker({ doc, sp, picked, setPicked }: {
   const toggle = (id: string) => { const n = new Set(sel); if (n.has(id)) n.delete(id); else n.add(id); setPicked(n); };
   return (
     <section className="card glass picker">
-      <h2>This contract is long. Pick the sections to review</h2>
-      <p className="small mut">It has {doc.text.length.toLocaleString()} characters in {sp.clauses.length} sections. One review takes up to {MAX_DOCUMENT_CHARS.toLocaleString()} characters and {MAX_CLAUSES} sections, so it finishes within four minutes.</p>
+      <h2>This contract is long. Pick the clauses to review</h2>
+      <p className="small mut">It has {doc.text.length.toLocaleString()} characters in {sp.clauses.length} clauses. One review takes up to {MAX_DOCUMENT_CHARS.toLocaleString()} characters and {MAX_CLAUSES} clauses, so it finishes within four minutes.</p>
       <div className={`meter ${over ? 'over' : ''}`}><i style={{ width: `${Math.min(100, (chars / MAX_DOCUMENT_CHARS) * 100)}%` }} /></div>
-      <div className="small"><b>{sel.size}</b> sections, {chars.toLocaleString()} of {MAX_DOCUMENT_CHARS.toLocaleString()} characters{over && <span className="errtext"> · too much, untick a few</span>}</div>
+      <div className="small"><b>{sel.size}</b> clauses, {chars.toLocaleString()} of {MAX_DOCUMENT_CHARS.toLocaleString()} characters{over && <span className="errtext"> · too much, untick a few</span>}</div>
       <div className="picklist">
         {sp.clauses.map(c => (
           <label key={c.id} className={sel.has(c.id) ? 'on' : ''}>
             <input type="checkbox" checked={sel.has(c.id)} onChange={() => toggle(c.id)} />
-            <span className="ellip">{[c.number, c.heading].filter(Boolean).join(' ') || `Section ${c.id}`}</span>
+            <span className="ellip">{[c.number, c.heading].filter(Boolean).join(' ') || `Clause ${c.id}`}</span>
             <span className="small mut">{(c.end - c.start).toLocaleString()}</span>
           </label>
         ))}

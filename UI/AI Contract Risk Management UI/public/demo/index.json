@@ -29,8 +29,8 @@
   {
     "id": "mutual-nda",
     "title": "Mutual NDA",
-    "subtitle": "Balanced terms, Bengaluru and Coimbatore",
-    "icon": "nda",
+    "subtitle": "Balanced terms, two cities",
+    "icon": "handshake",
     "filename": "mutual nda.pdf",
     "ruleset": "nda",
     "recorded": "2026-12-19"
@@ -48,7 +48,7 @@
     "id": "consulting-agreement",
     "title": "Consulting agreement",
     "subtitle": "Mostly fair, Kochi data analyst",
-    "icon": "briefcase",
+    "icon": "chart",
     "filename": "consulting agreement.docx",
     "ruleset": "freelance",
     "recorded": "2026-12-19"

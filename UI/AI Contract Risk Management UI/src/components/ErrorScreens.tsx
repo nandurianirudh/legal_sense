@@ -61,7 +61,7 @@ export const PROBLEM: Record<string, { title: string; body: string; fix: string 
   bad_request: {
     title: 'The provider turned the request down',
     body: 'The service rejected part of the review.',
-    fix: 'Check the model supports JSON answers, or try another model.',
+    fix: 'This model may not support the answer format LegalSense needs. Try another model.',
   },
 };
 

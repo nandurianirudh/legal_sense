@@ -44,6 +44,17 @@ export function ClauseNotes({ s, speed, pick, setPick }: {
   const byId = useMemo(() => new Map(s.cards.map((c, i) => [c.id, { c, n: i + 1 }])), [s.cards]);
   const seen = s.cards.filter(c => s.thoughts[c.id]);
   const shown = pick ?? flat[Math.min(pos, flat.length - 1)] ?? null;
+  // Keep the open clause's chip in view inside the strip, without scrolling the page.
+  const stripRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const strip = stripRef.current;
+    const chip = strip?.querySelector<HTMLElement>('.cchip.sel');
+    if (!strip || !chip) return;
+    const left = chip.offsetLeft - strip.offsetLeft;
+    if (left < strip.scrollLeft || left + chip.offsetWidth > strip.scrollLeft + strip.clientWidth) {
+      strip.scrollTo({ left: Math.max(0, left - strip.clientWidth / 2 + chip.offsetWidth / 2), behavior: 'smooth' });
+    }
+  }, [shown]);
   if (!shown) return null;
 
   const idx = seen.findIndex(c => c.id === shown);
@@ -65,7 +76,7 @@ export function ClauseNotes({ s, speed, pick, setPick }: {
   const head = card?.final != null ? card.final : null;
   const status = card?.state === 'council' ? 'In the council'
     : card?.state === 'arbitration' ? 'With the judge'
-    : head != null ? `Final ${fmt(head)}` : 'Still coming in';
+    : head != null ? `Final ${fmt(head)} of 10` : 'Still coming in';
 
   return (
     <section className="card glass notes" aria-label="Clause notes" onClick={e => {
@@ -77,13 +88,13 @@ export function ClauseNotes({ s, speed, pick, setPick }: {
         <span className="small mut">What each reviewer found risky, and why.</span>
         <div className="sp" />
         {following
-          ? <span className={`livepill ${running ? 'on' : ''}`}>{running ? 'Following live' : 'Showing the last clause'}</span>
+          ? <span className={`livepill ${running ? 'on' : ''}`}>{running ? 'Following live' : `Showing clause ${byId.get(shown)?.n ?? ''}`}</span>
           : <button className="btn sm" onClick={resume}>Follow live</button>}
       </div>
 
       <div className="notechips" role="tablist" aria-label="Clauses">
-        <button className="btn sm arrow" aria-label="Previous clause" onClick={() => go(-1)}>‹</button>
-        <div className="chiprow">
+        <button className="iconbtn" aria-label="Previous clause" onClick={() => go(-1)}>‹</button>
+        <div className="chiprow" ref={stripRef}>
           {seen.map(c => {
             const scores = Object.values(s.thoughts[c.id] || {}).flat().map(t => t.score).filter((v): v is number => v != null);
             const v = c.final ?? (scores.length ? Math.max(...scores) : null);
@@ -95,7 +106,7 @@ export function ClauseNotes({ s, speed, pick, setPick }: {
             );
           })}
         </div>
-        <button className="btn sm arrow" aria-label="Next clause" onClick={() => go(1)}>›</button>
+        <button className="iconbtn" aria-label="Next clause" onClick={() => go(1)}>›</button>
       </div>
 
       <div className="notetitle">
@@ -133,7 +144,7 @@ function ReviewerNote({ i, model, steps, failed, waiting }: { i: number; model: 
   return (
     <div className="notecard">
       <div className="nctop">
-        <Face who={i} mood={council ? 'talking' : first?.score != null && first.score >= 8 ? 'worried' : 'happy'} size={32} />
+        <Face who={i} mood={failed || (first?.score != null && first.score >= 8) ? 'worried' : council ? 'talking' : 'happy'} size={32} />
         <div style={{ minWidth: 0 }}>
           <b>Reviewer {i + 1}</b>
           <ModelLabel label={model} />

@@ -22,7 +22,7 @@ export function DownloadMenu({ onPdf, onRedline, onClean, onJson, hasFixes }: {
     { key: 'json', icon: '{ }', title: 'Raw data (JSON)', text: 'The full report, for developers.', f: onJson, on: true },
   ].filter(i => i.on);
   return (
-    <span ref={ref} style={{ position: 'relative' }}>
+    <span ref={ref} className="dlwrap">
       <button className="btn sm pri" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen(o => !o)}>Download &#9662;</button>
       {open && (
         <div className="menu" role="menu">
@@ -32,7 +32,7 @@ export function DownloadMenu({ onPdf, onRedline, onClean, onJson, hasFixes }: {
               <div><b>{i.title}</b><p>{i.text}</p></div>
             </button>
           ))}
-          <div className="priv" style={{ margin: '6px 4px 4px' }}><span aria-hidden>&#128274;</span><div>Files are built in your browser. Nothing is uploaded or kept.</div></div>
+          <div className="priv"><span aria-hidden>&#128274;</span><div>Files are built in your browser. Nothing is uploaded or kept.</div></div>
         </div>
       )}
     </span>

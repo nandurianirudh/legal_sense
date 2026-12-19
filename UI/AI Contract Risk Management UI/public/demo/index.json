@@ -1,5 +1,14 @@
 [
   {
+    "id": "offer-letter",
+    "title": "Job offer letter",
+    "subtitle": "Notice, bond, non-compete",
+    "icon": "letter",
+    "filename": "offer letter.pdf",
+    "ruleset": "employment_offer",
+    "recorded": "2026-12-19"
+  },
+  {
     "id": "residential-lease",
     "title": "Rental agreement",
     "subtitle": "Bengaluru flat, 11 months",
@@ -42,15 +51,6 @@
     "icon": "briefcase",
     "filename": "consulting agreement.docx",
     "ruleset": "freelance",
-    "recorded": "2026-12-19"
-  },
-  {
-    "id": "offer-letter",
-    "title": "Job offer letter",
-    "subtitle": "Notice, bond, non-compete",
-    "icon": "letter",
-    "filename": "offer letter.pdf",
-    "ruleset": "employment_offer",
     "recorded": "2026-12-19"
   },
   {

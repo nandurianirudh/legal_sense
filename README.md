@@ -1,5 +1,11 @@
 # LegalSense
 
+[![Tests](https://github.com/nandurianirudh/legal_sense/actions/workflows/tests.yml/badge.svg)](https://github.com/nandurianirudh/legal_sense/actions/workflows/tests.yml)
+[![Live site](https://img.shields.io/badge/live-legalsense--navy.vercel.app-7C5CFF)](https://legalsense-navy.vercel.app)
+[![License: all rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey)](LICENSE)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)
+![React and TypeScript](https://img.shields.io/badge/React%2018-TypeScript-3178C6)
+
 Contract review by an AI council. LegalSense splits a contract into clauses,
 has one to three AI reviewers score each one against a checklist of fair
 terms, sends only the clauses they disagree on to a council, and lets a judge
@@ -13,7 +19,11 @@ law and market practice.
 
 Not legal advice.
 
-![Report view](docs/screenshots/report.png)
+![The report: risk gauge, the clauses to fix first, and each clause with safer wording](docs/screenshots/report.png)
+
+| Home | Live review | On a phone |
+|---|---|---|
+| ![Home page with your own key and the samples](docs/screenshots/home.png) | ![Three reviewers in the council round, with the agreement board](docs/screenshots/live-council.png) | ![The report on a phone](docs/screenshots/mobile-report.png) |
 
 ## Two ways to try it
 
@@ -72,7 +82,7 @@ UI/AI Contract Risk Management UI/   React + Vite app (see its README)
 vercel.json         build, function and cache settings for Vercel
 requirements.txt    Python packages for the Vercel function
 .env.example        local settings
-docs/screenshots/   screenshots of the UI (from before the Council glow redesign)
+docs/screenshots/   screenshots of the UI used in this README
 docs/brand/         logo, colours, type, reviewer characters and design tokens
 AGENTS.md           rules, decisions and open work, for people and coding agents
 CHANGELOG.md        what changed
@@ -234,3 +244,9 @@ and running them at the same time.
 Thanks to the original team for the shared starting point, including the
 "10 Golden Clauses" rule set (`Golden Clause/10 Golden Clauses.pdf`), which
 the `b2b_services` rule set is based on.
+
+## License
+
+All rights reserved. You may view the code, but copying, changing, reusing or
+deploying it needs written permission from Nanduri VPS Anirudh. See
+[LICENSE](LICENSE).

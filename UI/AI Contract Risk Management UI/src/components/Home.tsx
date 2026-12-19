@@ -35,8 +35,8 @@ export function Home({ speed, setSpeed, onDemo, onDoc }: HomeProps) {
         </p>
       </section>
       <div className="starts">
-        <SampleCard speed={speed} setSpeed={setSpeed} onDemo={onDemo} />
         <OwnCard onDoc={onDoc} />
+        <SampleCard speed={speed} setSpeed={setSpeed} onDemo={onDemo} />
       </div>
       <div className="priv">
         <b>Private by design.</b> Your file is read in this browser. Your key stays in this tab and passes through
@@ -55,7 +55,7 @@ function SampleCard({ speed, setSpeed, onDemo }: { speed: number; setSpeed: (s: 
   }, []);
   const sel = samples?.find(s => s.id === picked);
   return (
-    <section className="card glass start">
+    <section className="card glass start samples">
       <div className="kicker">No key needed</div>
       <h2>Watch a sample</h2>
       <p className="mut">A replay of a real run with three reviewers, council and judge included. The documents are fictional samples written for this demo.</p>
@@ -69,13 +69,13 @@ function SampleCard({ speed, setSpeed, onDemo }: { speed: number; setSpeed: (s: 
           ))}
         </div>
       )}
-      <div className="row-between">
+      <div className="watchrow">
         <span className="small mut">Replay speed</span>
         <Speeds speeds={REPLAY_SPEEDS} value={speed} onChange={setSpeed} />
+        <button className="btn pri" disabled={!sel} onClick={() => sel && onDemo(sel.id)}>
+          Watch the council review it
+        </button>
       </div>
-      <button className="btn pri wide" disabled={!sel} onClick={() => sel && onDemo(sel.id)}>
-        Watch the council review it
-      </button>
       <div className="small mut center">You can change the speed or skip to the results at any time.</div>
     </section>
   );
@@ -105,10 +105,15 @@ function OwnCard({ onDoc }: { onDoc: (doc: Doc) => void }) {
   };
 
   return (
-    <section className="card glass start">
-      <div className="kicker">Your own key</div>
-      <h2>Check your own contract</h2>
-      <p className="mut">Bring a key from OpenAI, Anthropic or Google, or any OpenAI-compatible service. One key can run a full council.</p>
+    <section className="card glass start own">
+      <div className="ownleft">
+        <div className="kicker">Your own key</div>
+        <h2>Check your own contract</h2>
+        <p className="mut">Bring a key from OpenAI, Anthropic or Google, or any OpenAI-compatible service. One key can run a full council.</p>
+        <div className="tip"><b>Tip:</b> Markdown (.md) gives the fewest errors, because its headings mark where each clause starts.</div>
+        {!scanned && <button className="link small" onClick={() => setPaste(p => !p)}>{paste ? 'Upload a file instead' : 'Or paste the text'}</button>}
+      </div>
+      <div className="ownright">
       {scanned ? <ScannedPdf filename={scanned} onPaste={() => { setScanned(null); setPaste(true); }} onOther={() => setScanned(null)} />
         : !paste ? (
           <label
@@ -129,9 +134,8 @@ function OwnCard({ onDoc }: { onDoc: (doc: Doc) => void }) {
             <button className="btn pri wide" disabled={!pasted.trim()} onClick={() => onDoc({ text: pasted.trim(), filename: 'Pasted text' })}>Next: set up reviewers</button>
           </>
         )}
-      <div className="tip"><b>Tip:</b> Markdown (.md) gives the fewest errors, because its headings mark where each clause starts.</div>
-      {!scanned && <button className="link small" onClick={() => setPaste(p => !p)}>{paste ? 'Upload a file instead' : 'Or paste the text'}</button>}
-      {error && <div className="err">{error}</div>}
+        {error && <div className="err">{error}</div>}
+      </div>
     </section>
   );
 }

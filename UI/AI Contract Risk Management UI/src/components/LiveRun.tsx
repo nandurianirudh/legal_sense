@@ -166,7 +166,7 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
         <section className="card glass donecard">
           <Face who={s.arbitrateIds.length ? 'judge' : 0} mood="happy" size={56} />
           <div style={{ flex: 1 }}>
-            <h2>Done. {s.report.summary.by_level.high || 0} high, {s.report.summary.by_level.medium || 0} medium, {s.report.summary.by_level.low || 0} low risk.</h2>
+            <h2>Done. {s.report.summary.by_level.high || 0} high risk, {s.report.summary.by_level.medium || 0} medium risk, {(s.report.summary.by_level.low || 0) + (s.report.summary.by_level.none || 0)} look fine.</h2>
             <p className="small mut">{s.report.clauses.filter(c => c.resolution === 'council').length} settled by the council, {s.report.clauses.filter(c => c.resolution === 'arbitration').length} by the judge, in {Math.round(s.report.duration_secs)} seconds.</p>
           </div>
           <button className="btn pri" onClick={onReport}>Open the full report</button>

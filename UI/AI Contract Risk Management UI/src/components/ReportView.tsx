@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { ClauseResult, Decision, RiskLevel, RunResult } from '../lib/types';
-import { byRisk, clauseTitle, firstSentences, LEVEL_NAME, overallLabel, plainSummary, reasons, resolutionText, scoreText, typeLabel } from '../lib/format';
+import { byRisk, clauseTitle, firstSentences, LEVEL_NAME, overallLabel, plainSummary, reasons, resolutionText, scoreText, shownCounts, shownLevel, typeLabel } from '../lib/format';
 import { wordDiff } from '../lib/diff';
 import { rulesetName } from '../lib/rulesets';
 import { Disclaimer, Face, LEVEL_SHORT, ModelLabel, Reaction, Redline } from './common';
 
-type Filter = 'all' | 'high' | 'medium' | 'low' | 'none';
+type Filter = 'all' | 'high' | 'medium' | 'low';
+const LEGEND: Record<'high' | 'medium' | 'low', (n: number) => string> = {
+  high: () => 'high risk', medium: () => 'medium risk', low: n => (n === 1 ? 'looks fine' : 'look fine'),
+};
 
 export function ReportView({ run, decisions, setDecision, onRedline }: {
   run: RunResult;
@@ -18,7 +21,8 @@ export function ReportView({ run, decisions, setDecision, onRedline }: {
   const { lead, watch } = plainSummary(report);
   const [filter, setFilter] = useState<Filter>('all');
   const ordered = useMemo(() => [...report.clauses].sort(byRisk), [report]);
-  const list = filter === 'all' ? ordered : ordered.filter(c => c.risk_level === filter);
+  const counts = shownCounts(s);
+  const list = filter === 'all' ? ordered : ordered.filter(c => shownLevel(c.risk_level) === filter);
   const [sel, setSel] = useState<string>(() => (watch[0] ?? ordered[0])?.clause_id);
   const selected = report.clauses.find(c => c.clause_id === sel) ?? ordered[0];
   const fixes = report.clauses.filter(c => c.suggested_correction);
@@ -61,55 +65,55 @@ export function ReportView({ run, decisions, setDecision, onRedline }: {
           <div className="kicker">In plain words</div>
           <p>{lead.replace(/ Start with these:$/, '')}</p>
           <div className="levels" role="toolbar" aria-label="Show clauses by risk">
-            {(['high', 'medium', 'low', 'none'] as Filter[]).map(k => (
-              <button key={k} className={`lv ${k} ${filter === k ? 'on' : ''}`} aria-pressed={filter === k} disabled={!s.by_level[k as RiskLevel]}
-                title={`Show only ${LEVEL_NAME[k as RiskLevel].toLowerCase()} clauses`}
+            {(['high', 'medium', 'low'] as const).map(k => (
+              <button key={k} className={`lv ${k} ${filter === k ? 'on' : ''}`} aria-pressed={filter === k} disabled={!counts[k]}
+                title={`Show only the clauses that ${k === 'low' ? 'look fine' : `are ${k} risk`}`}
                 onClick={() => {
                   const next = filter === k ? 'all' : k;
                   setFilter(next);
-                  const first = next === 'all' ? ordered[0] : ordered.find(c => c.risk_level === next);
+                  const first = next === 'all' ? ordered[0] : ordered.find(c => shownLevel(c.risk_level) === next);
                   if (first) setSel(first.clause_id);
                   document.querySelector('.clausegrid')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }}>
-                <b>{s.by_level[k as RiskLevel] || 0}</b> {LEVEL_NAME[k as RiskLevel].toLowerCase()}
+                <b>{counts[k]}</b> {LEGEND[k](counts[k])}
               </button>
             ))}
           </div>
           {report.judge && <div className="small mut">Judge: <ModelLabel label={report.judge} /></div>}
         </div>
-      </section>
-
-      {watch.length > 0 && (
-        <section className="fixfirst" aria-label="Fix these first">
-          <h2>Fix these first</h2>
-          <div className="fixcards">
+        {watch.length > 0 && (
+          <div className="sumfix" aria-label="Fix these first">
+            <div className="kicker">Fix these first</div>
             {watch.map((c, i) => (
-              <button key={c.clause_id} className={`card glass fixcard ${c.risk_level}`} onClick={() => { setFilter('all'); pick(c.clause_id, true); }}>
+              <button key={c.clause_id} className={`fixrow ${c.risk_level}`} onClick={() => { setFilter('all'); pick(c.clause_id, true); }}>
                 <span className="rank">{i + 1}</span>
-                <span className={`riskpill ${c.risk_level}`}>{LEVEL_NAME[c.risk_level]} · {scoreText(c)}</span>
-                <b>{clauseTitle(c)}</b>
-                <span className="small">{c.key_risks[0] || firstSentences(c.business_risk_if_ignored) || firstSentences(c.rationale)}</span>
-                {c.suggested_correction && <span className="small vio">See the safer wording</span>}
+                <span style={{ minWidth: 0 }}>
+                  <b>{clauseTitle(c)}</b>
+                  <span className="small">{c.key_risks[0] || firstSentences(c.business_risk_if_ignored) || firstSentences(c.rationale)}</span>
+                </span>
+                <span className={`riskpill ${c.risk_level}`}>{scoreText(c)}</span>
               </button>
             ))}
           </div>
-        </section>
-      )}
+        )}
+      </section>
+
       {report.warnings.length > 0 && <div className="note">{report.warnings.map((w, i) => <div key={i}>{w}</div>)}</div>}
 
       <div className="clausegrid">
         <nav className="card glass pinned" aria-label="Clauses">
           <div className="filters" role="toolbar" aria-label="Filter by risk">
-            {(['all', 'high', 'medium', 'low', 'none'] as Filter[]).filter(f => f !== 'none' || (s.by_level.none || 0) > 0).map(f => (
-              <button key={f} className={filter === f ? 'on' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}>
-                {f === 'all' ? `All ${s.clauses}` : `${LEVEL_SHORT[f]} ${s.by_level[f] || 0}`}
+            {(['all', 'high', 'medium', 'low'] as Filter[]).map(f => (
+              <button key={f} className={filter === f ? 'on' : ''} aria-pressed={filter === f} onClick={() => setFilter(f)}
+                title={f === 'all' ? 'All clauses' : f === 'low' ? 'Looks fine' : `${f === 'high' ? 'High' : 'Medium'} risk`}>
+                {f === 'all' ? `All ${s.clauses}` : `${LEVEL_SHORT[f]} ${counts[f]}`}
               </button>
             ))}
           </div>
           <div className="plist">
             {list.map(c => (
               <button key={c.clause_id} className={`pit ${c.clause_id === selected?.clause_id ? 'on' : ''}`} onClick={() => pick(c.clause_id)} aria-current={c.clause_id === selected?.clause_id}>
-                <span className={`lt ${c.risk_level}`} aria-label={LEVEL_NAME[c.risk_level]}>{LEVEL_SHORT[c.risk_level]}</span>
+                <span className={`lt ${shownLevel(c.risk_level)}`} aria-label={LEVEL_NAME[c.risk_level]}>{LEVEL_SHORT[shownLevel(c.risk_level)]}</span>
                 <span className="ellip">{clauseTitle(c)}</span>
                 {decisions[c.clause_id] === 'accepted' && <span className="acc" aria-label="accepted">✓</span>}
                 {decisions[c.clause_id] === 'skipped' && <span className="skp">skip</span>}
@@ -158,7 +162,7 @@ function ClauseDetail({ c, models, judge, decision, setDecision, onPrev, onNext 
   return (
     <article className="card glass detail">
       <div className="dhead">
-        <span className={`ring ${c.risk_level}`}>{scoreText(c)}</span>
+        <span className={`ring ${shownLevel(c.risk_level)}`}>{scoreText(c)}</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2>{clauseTitle(c)}</h2>
           <div className="small mut">{[LEVEL_NAME[c.risk_level], typeLabel(c), res, c.confidence != null ? `confidence ${Math.round(c.confidence * 100)}%` : null].filter(Boolean).join(' · ')}</div>

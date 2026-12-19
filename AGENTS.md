@@ -140,6 +140,15 @@ npm run build && npm run typecheck                                  # before eve
 - **2026-12-19 CSS names must not collide.** Stage and status classes use
   prefixes (`st-council`, `cs-done`, `notechips`), because plain names like
   `.council`, `.judge`, `.chips` and `.done` are already layout classes.
+- **2026-12-19 Licence and links.** The repo is public with a LICENSE that
+  reserves all rights (view only; reuse needs Anirudh's written permission).
+  The site does not link the repo. Public credit names only him.
+- **2026-12-19 "Looks fine" replaces "Not covered".** The report data still has
+  `risk_level: "none"` for low clauses outside the checklist; the UI shows them
+  with low ones via `shownLevel()` and `shownCounts()` in `lib/format.ts`.
+- **2026-12-19 Default sample.** The offer letter is first in
+  `examples/manifest.json` and `public/demo/index.json`, because it shows the
+  council and the judge under the majority rule.
 - **2026-12-19 Terms and privacy.** One combined page at /terms: who runs it,
   not legal advice, own key and costs, upload rules, privacy (browser, server,
   IP rate limit, AI providers, Vercel logs), security at the user's own risk,

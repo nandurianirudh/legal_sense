@@ -1,7 +1,7 @@
 import type { ClauseResult, Report, RiskLevel } from './types';
 
 export const LEVEL_NAME: Record<RiskLevel, string> = {
-  high: 'High risk', medium: 'Medium risk', low: 'Low risk', none: 'Not covered', unknown: 'Not scored',
+  high: 'High risk', medium: 'Medium risk', low: 'Looks fine', none: 'Looks fine', unknown: 'Not scored',
 };
 
 export const PROVIDER_NAME: Record<string, string> = { openai: 'OpenAI', anthropic: 'Anthropic', gemini: 'Gemini' };
@@ -12,12 +12,24 @@ export const modelName = (label: string) => label.split(':').slice(1).join(':') 
 export const clauseTitle = (c: Pick<ClauseResult, 'number' | 'heading' | 'clause_id'>) =>
   [c.number, niceHeading(c.heading)].filter(Boolean).join(' ') || `Clause ${c.clause_id}`;
 
-/** The rule set type, or a note when a risky clause fits none of them. */
+/** The rule set type, or a note when a clause fits none of them. */
 export const typeLabel = (c: Pick<ClauseResult, 'clause_type' | 'risk_level'>) =>
-  c.clause_type || (c.risk_level === 'none' || c.risk_level === 'unknown' ? '' : 'Outside the checklist');
+  c.clause_type || (c.risk_level === 'unknown' ? '' : 'Outside the checklist');
 
-export const scoreText = (c: ClauseResult) =>
-  c.risk_level === 'none' ? 'n/a' : c.risk_score == null ? '?' : c.risk_score.toFixed(1);
+export const scoreText = (c: ClauseResult) => (c.risk_score == null ? '?' : c.risk_score.toFixed(1));
+
+/**
+ * The level people see. A low-scored clause outside the checklist ("none" in
+ * the report data, such as a joining date) reads as "Looks fine" like any other
+ * low clause; risky clauses outside the checklist already carry their level.
+ */
+export const shownLevel = (level: RiskLevel): Exclude<RiskLevel, 'none'> => (level === 'none' ? 'low' : level);
+
+/** Counts by shown level: low includes the routine clauses outside the checklist. */
+export const shownCounts = (s: Report['summary']) => ({
+  high: s.by_level.high || 0, medium: s.by_level.medium || 0,
+  low: (s.by_level.low || 0) + (s.by_level.none || 0), unknown: s.by_level.unknown || 0,
+});
 
 export function firstSentences(s: string | null | undefined, n = 1): string {
   if (!s) return '';

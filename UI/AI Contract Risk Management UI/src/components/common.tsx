@@ -5,7 +5,6 @@ import type { Part } from '../lib/diff';
 import { band, type Band, type Mood } from '../lib/live';
 import { providerInfo } from '../lib/providers';
 
-export const REPO_URL = 'https://github.com/nandurianirudh/legal_sense';
 
 /** The marked-up page: a contract page with one clause highlighted. */
 export function Mark({ size = 30 }: { size?: number }) {
@@ -144,10 +143,10 @@ export function Disclaimer({ compact }: { compact?: boolean }) {
   );
 }
 
-export const LEVEL_SHORT: Record<RiskLevel, string> = { high: 'H', medium: 'M', low: 'L', none: '-', unknown: '?' };
+export const LEVEL_SHORT: Record<RiskLevel, string> = { high: 'H', medium: 'M', low: 'L', none: 'L', unknown: '?' };
 
 export function Badge({ c }: { c: ClauseResult }) {
-  return <span className={`badge b-${c.risk_level === 'unknown' ? 'none' : c.risk_level}`}>{scoreText(c)}</span>;
+  return <span className={`badge b-${c.risk_level === 'unknown' ? 'none' : c.risk_level === 'none' ? 'low' : c.risk_level}`}>{scoreText(c)}</span>;
 }
 
 export function Blobs() {

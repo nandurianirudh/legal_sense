@@ -46,10 +46,25 @@ All notable changes to LegalSense. Newest first. The format follows
 - Recorded samples now keep that reasoning, so a re-recording shows each
   reviewer's own words.
 - `AGENTS.md` with the project's rules and decisions, and this changelog.
+- LICENSE: all rights reserved; the code may be viewed, and reuse needs
+  written permission. README badges (tests, live site, licence) and new
+  screenshots, and a GitHub Actions workflow that runs the tests and the UI
+  build.
 - A Terms and privacy page at /terms, linked from every footer and from the
   Start review line.
 
 ### Changed
+- Home: your own key comes first as one wide card, and the samples sit below
+  it, four to a row, with the speed picker and Watch button on one centred
+  row. The offer letter is the first and default sample, because it shows the
+  council and the judge.
+- Reviewer and judge bubbles have back and forward arrows and a pause button,
+  and keep one height while they cycle a batch, so the tally below stays put.
+- Report: the three "Fix these first" clauses sit beside the gauge. Low
+  clauses and routine clauses outside the checklist (once "Not covered") are
+  one group, "Looks fine".
+- The FAQ credits only Nanduri VPS Anirudh and drops "Is the code open?". The
+  site no longer links the repository.
 - Reviewers that agree on a clause's risk but file it under different kinds no
   longer go to the council or the judge: the majority kind is used. This saves
   two AI calls on such clauses. Samples recorded before this change still show

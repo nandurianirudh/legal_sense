@@ -1,0 +1,148 @@
+# AGENTS.md
+
+Notes for anyone, person or coding agent, who picks up work on LegalSense.
+Read this first. It says what the project is, where things live, the rules
+that must keep holding, and why the big decisions were made. Add a dated line
+under "Decisions" whenever you make a choice someone could later undo by
+accident.
+
+## What LegalSense is
+
+A contract risk reviewer. The browser reads a contract, the server splits it
+into clauses, one to three AI reviewers score every clause against a rule set,
+a council settles the clauses they disagree on, and a judge rules on what the
+council cannot settle. The report shows a risk gauge, the clauses to fix
+first, and suggested wording side by side with the original, which you can
+download as a Word redline.
+
+- Live site: https://legalsense-navy.vercel.app (Vercel project `legalsense`)
+- Built by Nanduri VPS Anirudh (also known as Anirudh Nanduri), who designed
+  and leads it and built the AI side. It started as a team project with
+  Ragini Bhayana, who built the original front end:
+  https://github.com/rrb-ragini/AIAP_15_AI-Powered-Contract-Risk-Management
+- Visitors bring their own API keys. The site owner pays nothing for model
+  calls, and no key is ever stored.
+
+## Where things live
+
+```
+api/index.py                          Vercel entry point, mounts the FastAPI app under /api
+llm_council/app.py                    HTTP API: request shapes, limits, SSE stream, /split, /test-connection
+llm_council/pipeline/providers.py     Providers, address rules, public-only connections, reviewer labels
+llm_council/pipeline/llm.py           Calls to models: retries, error kinds, JSON format fallback, secret scrubber
+llm_council/pipeline/run.py           The check itself: split, analyze, council, judge, report
+llm_council/pipeline/stages.py        Batches, disagreement test, merge
+llm_council/pipeline/segmentation.py  Rule-based clause split (model fallback only if checks fail)
+llm_council/rulesets/                 One rule set per document type
+llm_council/tests/                    Pytest suite; models are scripted, no network, no keys
+UI/AI Contract Risk Management UI/    React + Vite front end
+  src/App.tsx                         Views and navigation
+  src/lib/                            API client, event reducer, demo replay, file extraction
+  public/demo/                        Recorded real runs that the demo replays
+docs/brand/                           Brand guide: logo, colours, type, characters, voice
+CHANGELOG.md                          What changed, newest first
+vercel.json                           Build, headers (CSP), function settings
+```
+
+## Run and test
+
+```bash
+cd llm_council && pip install -r requirements-dev.txt && pytest     # backend, no keys needed
+uvicorn app:app --reload                                            # API on :8000
+cd "UI/AI Contract Risk Management UI" && npm ci && npm run dev     # UI on :3000
+npm run build && npm run typecheck                                  # before every push
+```
+
+## Rules that must keep holding
+
+1. **Keys are never stored, cached or logged.** They live in `SecretStr` for
+   one request, in a React ref in the browser tab, and nowhere else: no
+   localStorage, no cookies, no server log, no error message. The secret
+   scrubber in `llm.py` cleans provider error text before it reaches the user.
+2. **The server log never holds document text or provider text.** Warnings log
+   only their kind. The HTTP client libraries are kept at WARNING.
+3. **Calls only go to public addresses.** Known providers stay on their own
+   host. A custom service must be https on a public DNS name, and the socket
+   is opened only to an IP that was checked as public (see
+   `public_only_transport`). Redirects are not followed.
+4. **The page loads nothing from other sites.** The CSP is `default-src
+   'self'`. Fonts are self-hosted with `@fontsource`. Do not add CDNs, analytics
+   or remote images.
+5. **Tests never touch the network.** Use `tests/fakes.py` or stub the client.
+6. **Not legal advice** stays on every report and download.
+7. **The demo replays real runs only.** Never hand-write or edit the numbers in
+   `public/demo/*.json`; record them with `scripts/record_demo`.
+8. **Nothing merges to main or deploys to production without Anirudh's review
+   of a preview.**
+
+## Decisions (newest first)
+
+- **2026-12-19 One-key council and reviewers per model.** A council no longer
+  needs three providers. A request sends `connections` (one per key) and
+  `reviewers` (a model on a connection), up to three reviewers in total. The
+  same model can be picked twice; labels get `#2`, `#3`. Why: most people have
+  one key, and some want two different models from one provider. The UI warns
+  that the same model twice gives less variety, shares one rate limit, and
+  costs the same per reviewer.
+- **2026-12-19 Reviewers on one key share a client and three calls at once.**
+  Why: three reviewers on one key would otherwise triple the load on that
+  key's rate limit and hit 429s.
+- **2026-12-19 Any OpenAI-compatible service.** OpenAI, Anthropic and Gemini
+  are preferred and listed first; xAI Grok, OpenRouter, Groq, Mistral and a
+  custom address also work. Services that reject strict `json_schema` fall
+  back to `json_object`, then to plain JSON with the schema in the prompt.
+- **2026-12-19 The user picks the judge.** With two or three reviewers the user
+  chooses which one rules on what the council cannot settle. If that reviewer
+  failed, another one judges and a warning says so. Without a choice, the first
+  Gemini reviewer that answered judges, else the first that answered. Caveat
+  shown on the council page: the judge is also on the panel.
+- **2026-12-19 Errors carry a kind.** `rate_limited`, `out_of_credit`,
+  `model_not_found`, `key_refused`, `timed_out`, `connection`, `server_error`,
+  `bad_request`, `bad_output`, `budget`, `judge_replaced`. The UI maps each
+  kind to one of the error screens. Retries stream as progress events with the
+  wait and the attempt number.
+- **2026-12-19 A judge that names no clause type keeps the reviewers' type.**
+  Why: it used to turn a scored clause into "not covered".
+- **2026-12-19 Council glow redesign.** Soft violet, coral and peach on a near
+  white background, frosted cards, Plus Jakarta Sans and JetBrains Mono.
+  Reviewers are friendly faces labelled with provider and model (never provider
+  logos). The run shows Read, Council, Judge, Report; with one reviewer the
+  council and judge steps are struck out. Why: earlier plain designs looked
+  dull; Anirudh liked the playful look. Details in `docs/brand/`.
+- **2026-12-19 Logo: a marked-up page.** A page with one highlighted line,
+  next to the wordmark "Legal" in ink and "Sense" in the gradient.
+- **2026-12-19 Batches stay parallel.** Clauses are reviewed 8 per call, all
+  batches at once. The live view shows a chip per batch per reviewer, rather
+  than pretending clauses run one by one.
+- **2026-12-19 Thumbs by score.** Each reviewer's reaction to a clause: thumbs
+  up for 0 to 3, sideways for 4 to 7, down for 8 to 10, drawn as SVG.
+- **2026-12-19 Markdown first.** `.md` uploads are recommended because they give
+  the cleanest clause split. Markdown is turned into plain numbered text in the
+  browser before it is sent, so clause offsets match what the UI shows.
+- **2026-12-19 No auto-jump to the report.** The run stays on screen when it
+  finishes, with "Open the full report". Why: the jump hid the council and judge.
+- **2026-12-19 Header and pages.** "How it works" and the GitHub link left the
+  header. A FAQ page carries "Who built this" with the full name and other
+  names people search for, and a "How the council works" page explains the idea
+  (multiagent debate, Du et al. 2023, arXiv 2305.14325; and karpathy/llm-council).
+  The Demo/Live pill shows only during a run or on a report.
+- **2026-12-14 Bring your own key.** No server keys on the public site, so the
+  owner pays nothing.
+- **2026-12 Speed.** Rule-based splitting, 8 clauses per call, parallel calls,
+  council only on disagreement, judge only if the council still disagrees.
+  A whole document now takes about 30 to 70 seconds instead of about
+  40 seconds per clause.
+
+## Limits
+
+- 60,000 characters and 60 clauses per document; 5 MB and 40 PDF pages per file.
+- 75 seconds per call, 3 retries, 4 minutes per document (Vercel limit 250 s).
+- 5 live runs per 10 minutes per visitor, 4 at once (in memory, per instance).
+- Up to 3 reviewers per run.
+
+## Open work
+
+- Record new demo runs that include per-clause notes, so the demo's speech
+  bubbles use real model words instead of score-based summaries.
+- A front-end test runner (vitest) for the pure functions in `src/lib`.
+- A custom domain (a subdomain of nandurianirudh.com) once Anirudh picks one.

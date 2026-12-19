@@ -2,4 +2,4 @@ User-agent: *
 Allow: /
 Disallow: /api/
 
-Sitemap: https://legalsense-navy.vercel.app/sitemap.xml
+Sitemap: https://legalsense.nandurianirudh.com/sitemap.xml

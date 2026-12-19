@@ -15,7 +15,9 @@ council cannot settle. The report shows a risk gauge, the clauses to fix
 first, and suggested wording side by side with the original, which you can
 download as a Word redline.
 
-- Live site: https://legalsense-navy.vercel.app (Vercel project `legalsense`)
+- Live site: https://legalsense.nandurianirudh.com (Vercel project `legalsense`).
+  The old address, legalsense-navy.vercel.app, redirects there (`redirects` in
+  `vercel.json`; `/api` is left alone). DNS: a DNS-only CNAME on Cloudflare.
 - Built by Nanduri VPS Anirudh (also known as Anirudh Nanduri). Public credit
   on the site names only him: the footer says "LegalSense by Nanduri VPS
   Anirudh", and the FAQ's "Who built this" credits him, with one small line
@@ -77,6 +79,14 @@ npm run build && npm run typecheck                                  # before eve
 
 ## Decisions (newest first)
 
+- **2026-12-19 Own address.** The site is legalsense.nandurianirudh.com, the
+  same pattern as saarathi.nandurianirudh.com. DNS is a DNS-only (grey cloud)
+  CNAME on Cloudflare to the target Vercel shows for the project, so Vercel
+  issues the certificate. The old legalsense-navy.vercel.app address stays on
+  the project and redirects page by page through `redirects` in `vercel.json`
+  (kept in code, so it is reviewed and versioned with the site). `/api` is not redirected. Canonical links, JSON-LD, the sitemap,
+  robots.txt and the terms use the new address; keep them in step if it
+  changes.
 - **2026-12-19 One set of risk words.** Every screen says High risk, Medium
   risk or Looks fine (`LEVEL_NAME`, `BAND_WORD`, `levelWord` in `lib/`). No
   "worth a look", "push back", "low risk" or single letters. Clauses with no
@@ -208,8 +218,4 @@ npm run build && npm run typecheck                                  # before eve
 
 ## Open work
 
-- Re-record the samples (`python -m scripts.record_demo` from `llm_council/`)
-  so they carry full reasoning; the current recordings only have scores, so
-  Clause notes in the samples shows scores without words until then.
 - A front-end test runner (vitest) for the pure functions in `src/lib`.
-- A custom domain (a subdomain of nandurianirudh.com) once Anirudh picks one.

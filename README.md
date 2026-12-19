@@ -1,7 +1,7 @@
 # LegalSense
 
 [![Tests](https://github.com/nandurianirudh/legal_sense/actions/workflows/tests.yml/badge.svg)](https://github.com/nandurianirudh/legal_sense/actions/workflows/tests.yml)
-[![Live site](https://img.shields.io/badge/live-legalsense--navy.vercel.app-7C5CFF)](https://legalsense-navy.vercel.app)
+[![Live site](https://img.shields.io/badge/live-legalsense.nandurianirudh.com-7C5CFF)](https://legalsense.nandurianirudh.com)
 [![License: all rights reserved](https://img.shields.io/badge/license-all%20rights%20reserved-lightgrey)](LICENSE)
 ![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB)
 ![React and TypeScript](https://img.shields.io/badge/React%2018-TypeScript-3178C6)
@@ -67,7 +67,7 @@ Not legal advice.
 Progress streams to the browser as Server-Sent Events. Details, limits and
 guardrails are in [llm_council/README.md](llm_council/README.md). The idea and
 its limits are explained on the site's
-[How the council works](https://legalsense-navy.vercel.app/how-the-council-works) page.
+[How the council works](https://legalsense.nandurianirudh.com/how-the-council-works) page.
 
 Working on the code? Start with [AGENTS.md](AGENTS.md) for the rules and the
 reasons behind past decisions, and see [CHANGELOG.md](CHANGELOG.md) and the
@@ -165,6 +165,12 @@ browser calls `/api/...` on its own domain.
    `MAX_CONCURRENT_RUNS` (see `.env.example`).
 3. Deploy, then check `https://<your-domain>/api/health` returns
    `{"status": "ok"}` and that the demo plays.
+4. Custom domain (optional). The live site uses legalsense.nandurianirudh.com:
+   add the name under the project's Domains in Vercel, then add the DNS record
+   Vercel shows (here a CNAME on Cloudflare, set to DNS only so Vercel can
+   issue the certificate). If you fork this, change the host names in
+   `vercel.json`, the canonical links in the HTML pages, `public/sitemap.xml`
+   and `public/robots.txt`.
 
 What `vercel.json` does:
 
@@ -175,6 +181,9 @@ What `vercel.json` does:
   screenshots and docs are left out of the function bundle.
 - Skips a build when a push changes nothing the site uses (docs, tests,
   scripts).
+- Sends anyone who opens the old address, legalsense-navy.vercel.app, to the
+  same page on legalsense.nandurianirudh.com with a permanent redirect. Calls
+  under `/api` are not redirected.
 
 Limits worth knowing:
 

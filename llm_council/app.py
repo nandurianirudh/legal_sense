@@ -359,7 +359,8 @@ async def test_connection(req: TestConnectionIn, request: Request):
         cause = e.__cause__ or e.__context__
         if isinstance(cause, PrivateAddressError) or "private or internal" in str(cause or ""):
             return {"ok": False, "kind": "bad_address", "message": "That address points to a private or internal network."}
-        return {"ok": False, "kind": "connection", "message": "Could not reach the service. Check the address."}
+        hint = " Check the address." if req.provider == Provider.CUSTOM else " Try again in a moment."
+        return {"ok": False, "kind": "connection", "message": "Could not reach the service." + hint}
     except openai.APIStatusError as e:
         return {"ok": False, "kind": "other", "message": f"The service answered with an error ({e.status_code})."}
     except Exception as e:  # never let a key reach the log

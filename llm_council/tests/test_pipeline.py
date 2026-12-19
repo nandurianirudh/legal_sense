@@ -160,7 +160,7 @@ async def test_single_byok_model(numbered_doc, saved_report):
 async def test_all_models_failing_is_an_error(numbered_doc):
     backends = [failing("openai:m", FatalError("401")), failing("gemini:m", FatalError("401"))]
     events = await run(numbered_doc, backends)
-    assert events[-1].type == "error" and "Every model failed" in events[-1].message
+    assert events[-1].type == "error" and "Every reviewer failed" in events[-1].message
 
 
 async def test_llm_boundaries_used_when_numbering_is_unclear(sla_text, saved_report):

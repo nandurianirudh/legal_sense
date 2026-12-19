@@ -65,12 +65,12 @@ export function overallLabel(s: Report['summary']): string {
 export function resolutionText(c: ClauseResult, modelCount: number): string | null {
   if (!Object.keys(c.model_scores).length) return null;
   switch (c.resolution) {
-    case 'consensus': return `All ${modelCount} models agreed`;
+    case 'consensus': return `All ${modelCount} reviewers agreed`;
     case 'council': return 'Settled by the council';
-    case 'arbitration': return 'Settled by arbitration';
-    case 'single_model': return 'One model';
-    case 'fallback': return 'Only one model answered';
-    case 'failed': return 'No model answered';
+    case 'arbitration': return 'Settled by the judge';
+    case 'single_model': return 'One reviewer';
+    case 'fallback': return 'Only one reviewer answered';
+    case 'failed': return 'No reviewer answered';
   }
 }
 

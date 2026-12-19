@@ -25,7 +25,7 @@ const STEPS: { key: StepKey; name: string; text: string; skipped: string }[] = [
 const short = (c: LiveCard | undefined) => (c ? [c.number, c.heading].filter(Boolean).join(' ') || `Clause ${c.id}` : 'a clause');
 
 /** A reviewer's line. Uses the model's own words when the run sent them; older recordings fall back to the score. */
-function line(said: Said | undefined, cards: LiveCard[], single: boolean): string {
+function line(said: Said | undefined, cards: LiveCard[]): string {
   if (!said) return 'Reading the clauses...';
   const c = cards.find(x => x.id === said.clause);
   const s = said.score;
@@ -34,7 +34,7 @@ function line(said: Said | undefined, cards: LiveCard[], single: boolean): strin
   if (s == null) return head;
   if (said.stage === 'council') return `Revised ${short(c)} to ${s}.`;
   if (said.stage === 'arbitrate') return `Ruled on ${short(c)}: ${s}.`;
-  return `${head} ${BAND_WORD[band(s)]}${single ? '' : s >= 8 ? ', I would push back.' : '.'}`;
+  return `${head} ${BAND_WORD[band(s)]}.`;
 }
 
 export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRetry }: {
@@ -56,9 +56,12 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
   const notices = useMemo(() => {
     const out: { key: string; kind: string; model: string | null; text?: string }[] = [];
     const seen = new Set<string>();
+    const fatal = (m: string | null) => !!m && !!s.failedModels[m];
     for (const w of s.warnings) {
-      const k = `${w.model}|${w.kind}`;
+      // One notice per reviewer: a reviewer that stopped shows only why it stopped.
+      const k = fatal(w.model) ? `${w.model}|fatal` : `${w.model}|${w.kind}`;
       if (seen.has(k) || w.kind === 'general') continue;
+      if (fatal(w.model) && w.kind !== s.failedModels[w.model!]) continue;
       seen.add(k); out.push({ key: k, kind: w.kind, model: w.model, text: w.text });
     }
     if (running) for (const [m, r] of Object.entries(s.retry)) {
@@ -156,8 +159,8 @@ export function LiveRun({ s, filename, elapsed, replay, onCancel, onReport, onRe
       {s.arbitrateIds.length > 0 && <JudgeCard s={s} />}
 
       {s.report && (
-        <section className="card glass done">
-          <Face who={s.judge ? 'judge' : 0} mood="happy" size={56} />
+        <section className="card glass donecard">
+          <Face who={s.arbitrateIds.length ? 'judge' : 0} mood="happy" size={56} />
           <div style={{ flex: 1 }}>
             <h2>Done. {s.report.summary.by_level.high || 0} high, {s.report.summary.by_level.medium || 0} medium, {s.report.summary.by_level.low || 0} low risk.</h2>
             <p className="small mut">{s.report.clauses.filter(c => c.resolution === 'council').length} settled by the council, {s.report.clauses.filter(c => c.resolution === 'arbitration').length} by the judge, in {Math.round(s.report.duration_secs)} seconds.</p>
@@ -205,7 +208,7 @@ function ReviewerCard({ i, model, s, single }: { i: number; model: string; s: Li
           return <span key={k} className={`bchip ${b}`}>{b === 'done' ? '✓ ' : ''}Clauses {range}{b === 'done' && secs[k] != null ? ` · ${secs[k]!.toFixed(0)}s` : b === 'reading' ? ' · reading' : b === 'failed' ? ' · not back' : ''}</span>;
         })}
       </div>
-      <div className="bubble" aria-live="polite">{s.failedModels[model] ? problemFor(s.failedModels[model]).title + '.' : line(s.said[model], s.cards, single)}</div>
+      <div className="bubble" aria-live="polite">{s.failedModels[model] ? problemFor(s.failedModels[model]).title + '.' : line(s.said[model], s.cards)}</div>
       {mine.length > 0 && (
         <div className="tally small">
           <span className="react up">{counts.up} fine</span>
@@ -236,10 +239,10 @@ function Board({ s }: { s: LiveState }) {
           <tbody>
             {s.models.map((m, i) => (
               <tr key={m}>
-                <th scope="row"><span className="rowlabel"><Face who={i} mood={moodOf(s, m)} size={24} /><ModelLabel label={m} /></span></th>
+                <th scope="row"><span className="rowlabel"><Face who={i} mood={moodOf(s, m)} size={24} /><span className="rshort">R{i + 1}</span><ModelLabel label={m} /></span></th>
                 {groups.flat().map(id => {
                   const v = byId.get(id)?.c.scores[m];
-                  return <td key={id}>{typeof v === 'number' ? <Reaction score={v} size={13} /> : <span className="cellwait" aria-label="waiting" />}</td>;
+                  return <td key={id}>{typeof v === 'number' ? <Reaction score={v} size={13} /> : s.failedModels[m] || s.error || s.report ? <span className="cellnone" aria-label="no answer">–</span> : <span className="cellwait" aria-label="waiting" />}</td>;
                 })}
               </tr>
             ))}
@@ -283,7 +286,7 @@ function CouncilPanel({ s }: { s: LiveState }) {
                 );
               })}
             </span>
-            <span className="small mut">{c.state === 'final' ? `Settled at ${c.final}` : c.state === 'arbitration' ? 'Still split: to the judge' : 'Talking...'}</span>
+            <span className="small mut">{c.state === 'final' ? (s.arbitrateIds.includes(c.id) ? `Still split, the judge ruled ${c.final}` : `Settled at ${c.final}`) : c.state === 'arbitration' ? 'Still split: to the judge' : 'Talking...'}</span>
           </div>
         ))}
       </div>
@@ -299,7 +302,7 @@ function JudgeCard({ s }: { s: LiveState }) {
       <Face who="judge" mood={s.stage === 'arbitrate' && !s.report ? 'thinking' : 'happy'} size={60} />
       <div style={{ flex: 1, minWidth: 0 }}>
         <b>The judge</b>{s.judge && <ModelLabel label={s.judge} />}
-        <div className="bubble">{said ? line(said, s.cards, false) : `Reading every view on ${s.arbitrateIds.length} clause${s.arbitrateIds.length === 1 ? '' : 's'} the council could not settle...`}</div>
+        <div className="bubble">{said ? line(said, s.cards) : `Reading every view on ${s.arbitrateIds.length} clause${s.arbitrateIds.length === 1 ? '' : 's'} the council could not settle...`}</div>
         <div className="small mut">{done} of {s.arbitrateIds.length} ruled</div>
       </div>
     </section>

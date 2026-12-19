@@ -151,7 +151,7 @@ function ClauseDetail({ c, models, judge, decision, setDecision, onPrev, onNext 
         <span className={`ring ${c.risk_level}`}>{scoreText(c)}</span>
         <div style={{ flex: 1, minWidth: 0 }}>
           <h2>{clauseTitle(c)}</h2>
-          <div className="small mut">{[LEVEL_NAME[c.risk_level], typeLabel(c), res === 'Settled by arbitration' ? 'Settled by the judge' : res, c.confidence != null ? `confidence ${Math.round(c.confidence * 100)}%` : null].filter(Boolean).join(' · ')}</div>
+          <div className="small mut">{[LEVEL_NAME[c.risk_level], typeLabel(c), res, c.confidence != null ? `confidence ${Math.round(c.confidence * 100)}%` : null].filter(Boolean).join(' · ')}</div>
         </div>
         <span className="navbtns">
           <button className="iconbtn" onClick={onPrev} disabled={!onPrev} aria-label="Previous clause">‹</button>

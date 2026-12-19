@@ -103,7 +103,7 @@ export function Setup({ doc, onBack, onStart }: SetupProps) {
     <main className="wrap setup">
       <button className="link small" onClick={onBack}>&#8592; Choose another document</button>
       <div className="card glass filechip">
-        <span className="ext">{(doc.filename.split('.').pop() || 'txt').slice(0, 4)}</span>
+        <span className="ext">{doc.filename.includes('.') ? doc.filename.split('.').pop()!.slice(0, 4) : 'txt'}</span>
         <div style={{ minWidth: 0, flex: 1 }}>
           <b className="ellip">{doc.filename}</b>
           <div className="small mut">

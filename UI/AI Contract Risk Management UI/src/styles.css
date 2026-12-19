@@ -135,6 +135,7 @@ textarea.in{min-height:180px;resize:vertical;line-height:1.5}
 .panel{margin-top:16px;padding:26px}
 .panel-head{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;flex-wrap:wrap}
 .panel-head p{margin-top:6px}
+.panel-head>div:first-child{flex:1;min-width:260px}
 .count{text-align:right}.count>b{font-size:26px}
 .panel h2{margin-top:22px}
 .conns{display:flex;flex-direction:column;gap:12px;margin-top:16px}
@@ -176,6 +177,7 @@ textarea.in{min-height:180px;resize:vertical;line-height:1.5}
 .meter.over i{background:var(--hi)}
 .picklist{margin-top:12px;max-height:320px;overflow:auto;display:flex;flex-direction:column;gap:4px}
 .picklist label{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#fff;border:1px solid var(--line);cursor:pointer}
+.picklist input{accent-color:var(--vio);width:16px;height:16px}
 .picklist label.on{border-color:#CFC4F2;background:var(--ls-tint)}
 .picklist label .ellip{flex:1}
 
@@ -216,15 +218,17 @@ textarea.in{min-height:180px;resize:vertical;line-height:1.5}
 .board .grp{border-radius:8px;padding:3px 6px;font-size:11px;font-weight:800}
 .board .grp.g0{background:#F1ECFF;color:var(--vio)}.board .grp.g1{background:#FFE9EE;color:#C2415D}
 .rowlabel{display:flex;align-items:center;gap:8px;max-width:190px}
+.rowlabel .rshort{display:none;font-weight:800;color:var(--ink)}
 .board td{text-align:center;min-width:46px}
 .board .react{padding:3px 6px;flex-direction:column;gap:0;border-radius:9px;min-width:40px}
 .cellwait{display:inline-block;width:40px;height:34px;border-radius:9px;background:repeating-linear-gradient(90deg,#F1EEF8,#F8F6FC 40%,#F1EEF8 80%);background-size:200% 100%;animation:shimmer 1.4s linear infinite}
+.cellnone{display:inline-block;width:40px;color:var(--mut)}
 @keyframes shimmer{to{background-position:-200% 0}}
 .board tr.final th{color:var(--ink)}
 .fin{display:inline-block;min-width:40px;padding:4px 6px;border-radius:9px;font-family:var(--ls-mono);font-weight:700}
 .fin.up{background:var(--lo);color:#fff}.fin.side{background:var(--me);color:#fff}.fin.down{background:var(--hi);color:#fff}
 .fin.council{background:#F1ECFF;color:var(--vio)}
-.council,.judgecard,.done{margin-top:16px;padding:18px}
+.council,.judgecard,.donecard{margin-top:16px;padding:18px}
 .council p{margin-top:4px}
 .clist{display:flex;flex-direction:column;gap:8px;margin-top:12px}
 .crow{display:grid;grid-template-columns:minmax(0,200px) 1fr auto;gap:12px;align-items:center;padding:10px 12px;border-radius:14px;background:#fff;border:1px solid var(--line)}
@@ -232,8 +236,8 @@ textarea.in{min-height:180px;resize:vertical;line-height:1.5}
 .move{display:inline-flex;align-items:center;gap:5px;font-size:13px}
 .judgecard{display:flex;gap:14px;align-items:flex-start;background:linear-gradient(120deg,rgba(42,31,92,.06),rgba(91,61,217,.08))}
 .judgecard>div>b{display:block;font-size:16px}
-.done{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
-.done h2{font-size:18px}
+.donecard{display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.donecard h2{font-size:18px}
 .feed{margin-top:16px;padding:14px 18px;background:rgba(255,255,255,.7)}
 .feed summary{cursor:pointer;font-weight:700;font-size:14px}
 .ev{display:flex;gap:10px;padding:6px 0;border-bottom:1px dashed var(--line);font-size:13px}
@@ -374,6 +378,11 @@ footer.site a{color:var(--mut)}
   .side2{grid-template-columns:1fr}
   .detail{padding:16px}
   .keyrow{flex-direction:column;align-items:stretch}
+  .conn-head{flex-wrap:wrap}
+  .status{order:3;max-width:none;white-space:normal;flex-basis:100%}
+  .redlinebar .btn{width:100%}
+  .rowlabel .mlabel{display:none}
+  .rowlabel .rshort{display:inline}
   .modelrow{flex-wrap:wrap}
   .modelrow .in{flex-basis:100%}
   .judges{grid-template-columns:1fr}

@@ -237,7 +237,7 @@ async def check_document(
         yield ev
 
     if not any(assessments.values()):
-        yield PipelineEvent(type="error", message="Every model failed. Check the API keys and try again.")
+        yield PipelineEvent(type="error", message="Every reviewer failed. Check the keys and model names, then try again.")
         return
 
     resolution: dict[str, str] = {}

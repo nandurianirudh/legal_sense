@@ -128,7 +128,9 @@ export function applyEvent(s: LiveState, ev: PipelineEvent, t: number): LiveStat
     // The bubble shows the riskiest clause of this batch.
     const top = ids.reduce((a, b) => (d.scores[b] > d.scores[a] ? b : a), ids[0]);
     if (top) n.said = { ...s.said, [model]: { clause: top, score: d.scores[top], text: notes[top] ?? null, stage: ev.stage as Stage } };
-    n.retry = { ...n.retry, [model]: undefined };
+    // A retry notice stays up until its wait is over, even if another batch of the same reviewer lands meanwhile.
+    const r = n.retry[model];
+    if (r && t >= r.t + r.wait) n.retry = { ...n.retry, [model]: undefined };
     if (ev.stage === 'analyze') {
       const bi = n.batches.findIndex(b => b.includes(ids[0]));
       if (bi >= 0 && n.batchState[model]) {
@@ -177,7 +179,7 @@ export function applyEvent(s: LiveState, ev: PipelineEvent, t: number): LiveStat
     n.retry = {};
     n.feed = [...n.feed, { t, kind: 'done', text: 'Report ready' }];
   }
-  if (ev.type === 'error') n.error = ev.message;
+  if (ev.type === 'error') { n.error = ev.message; n.batchState = closeBatches(n); n.retry = {}; }
   return n;
 }
 
@@ -190,7 +192,7 @@ export function stepStates(s: LiveState): Record<StepKey, StepState> {
   const single = s.models.length === 1;
   const one = (st: Stage, alsoActive?: Stage): StepState => {
     const i = ORDER.indexOf(st);
-    if ((s.stage === st || s.stage === alsoActive) && !s.report) return 'active';
+    if ((s.stage === st || s.stage === alsoActive) && !s.report) return s.error ? 'todo' : 'active';
     if (s.stagesSeen.includes(st)) return 'done';
     if (single && (st === 'council' || st === 'arbitrate')) return 'skipped';
     if (cur > i || s.report) return 'skipped';

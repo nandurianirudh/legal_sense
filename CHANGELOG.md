@@ -5,6 +5,11 @@ All notable changes to LegalSense. Newest first. The format follows
 
 ## [Unreleased]
 
+### Added: link preview card
+- Shared links to any LegalSense page now show a picture card with the
+  wordmark, the reviewer faces and the judge. The terms page also gets its
+  sharing description.
+
 ### Changed: own address
 - LegalSense now lives at legalsense.nandurianirudh.com. The old
   legalsense-navy.vercel.app address redirects there, page by page. Canonical

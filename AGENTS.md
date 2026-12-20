@@ -79,6 +79,11 @@ npm run build && npm run typecheck                                  # before eve
 
 ## Decisions (newest first)
 
+- **2026-12-20 Link preview card.** Every page sets `og:image` to
+  `/og-image.jpg` (1200 by 630) with `twitter:card` summary_large_image, so a
+  shared link shows the card. The card is drawn from
+  `docs/brand/social/link-preview-card.html`; redraw it there and replace
+  `UI/AI Contract Risk Management UI/public/og-image.jpg`.
 - **2026-12-19 Own address.** The site is legalsense.nandurianirudh.com, the
   same pattern as saarathi.nandurianirudh.com. DNS is a DNS-only (grey cloud)
   CNAME on Cloudflare to the target Vercel shows for the project, so Vercel

@@ -28,6 +28,10 @@ Do not:
 - recolour the page or the highlight, add a shadow or outline, or rotate it
 - put provider logos (OpenAI, Anthropic, Google) next to it or in the UI
 
+The link preview card (shown when a link is shared) is
+[`social/link-preview-card.html`](social/link-preview-card.html), saved as a
+1200 by 630 picture to `UI/AI Contract Risk Management UI/public/og-image.jpg`.
+
 ## Colour
 
 | Name | Hex | Use |
